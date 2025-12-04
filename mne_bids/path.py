@@ -1257,14 +1257,14 @@ class BIDSPath:
         if self.root is None or self.subject is None:
             raise ValueError("root and subject must be set.")
         if self.datatype not in (None, "meg"):
-            raise ValueError("Can only find fine-calibration file for MEG datasets.")
+            raise ValueError("Can only find calibration file for MEG datasets.")
 
         path = BIDSPath(
             subject=self.subject,
             session=self.session,
             acquisition="calibration",
             suffix="meg",
-            extension=".dat",
+            extension=".fif",
             datatype="meg",
             root=self.root,
         ).fpath
