@@ -631,78 +631,32 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
         an error will be raised.
 
     """
-    # get measurement date in UTC from the data info
-    meas_date = raw.info["meas_date"]
-    if meas_date is None:
-        acq_time = "n/a"
-    elif isinstance(meas_date, datetime):
-        acq_time = meas_date.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    # Get the acquisition time from the raw file
+    meas_date = raw.info.get('meas_date', None)
+    if isinstance(meas_date, (tuple, list, np.ndarray)):
+        meas_date = meas_date[0]
+    if isinstance(meas_date, datetime):
+        acq_time = meas_date.isoformat()
+    elif meas_date is not None:
+        acq_time = datetime.fromtimestamp(meas_date, tz=timezone.utc).isoformat()
+    else:
+        acq_time = 'n/a'
 
-    # for fif files check whether raw file is likely to be split
-    raw_fnames = [raw_fname]
-    if raw_fname.endswith(".fif"):
-        # check whether fif files were split when saved
-        # use the files in the target directory what should be written
-        # to scans.tsv
-        datatype, basename = raw_fname.split(os.sep)
-        raw_dir = op.join(op.dirname(fname), datatype)
-        raw_files = [f for f in os.listdir(raw_dir) if f.endswith(".fif")]
-        if basename not in raw_files:
-            raw_fnames = []
-            split_base = basename.replace("_meg.fif", "_split-{}")
-            for raw_f in raw_files:
-                if len(raw_f.split("_split-")) == 2:
-                    if split_base.format(raw_f.split("_split-")[1]) == raw_f:
-                        raw_fnames.append(op.join(datatype, raw_f))
-            raw_fnames.sort()
+    # Prepare the data dictionary for the scans.tsv file
+    data = OrderedDict([
+        ('filename', [raw_fname]),
+        ('acq_time', [acq_time])
+    ])
 
-    data = OrderedDict(
-        [
-            (
-                "filename",
-                ["{:s}".format(raw_f.replace(os.sep, "/")) for raw_f in raw_fnames],
-            ),
-            ("acq_time", [acq_time] * len(raw_fnames)),
-        ]
-    )
-
-    # add source filename if desired
+    # Add source file if requested
     if keep_source:
-        data["source"] = [Path(src_fname).name for src_fname in raw.filenames]
+        source_file = raw.filenames[0]
+        if isinstance(source_file, (list, tuple, np.ndarray)):
+            source_file = source_file[0]
+        data['source'] = [source_file]
 
-        # write out a sidecar JSON if not exists
-        sidecar_json_path = Path(fname).with_suffix(".json")
-        sidecar_json_path = get_bids_path_from_fname(sidecar_json_path)
-        sidecar_json = {"source": {"Description": "Original source filename."}}
-
-        if sidecar_json_path.fpath.exists():
-            update_sidecar_json(sidecar_json_path, sidecar_json)
-        else:
-            _write_json(sidecar_json_path, sidecar_json)
-
-    if os.path.exists(fname):
-        orig_data = _from_tsv(fname)
-        # if the file name is already in the file raise an error
-        if raw_fname in orig_data["filename"] and not overwrite:
-            raise FileExistsError(
-                f'"{raw_fname}" already exists in '
-                f"the scans list. Please set "
-                f"overwrite to True."
-            )
-
-        for key in data.keys():
-            if key in orig_data:
-                continue
-
-            # add 'n/a' if any missing columns
-            orig_data[key] = ["n/a"] * len(next(iter(data.values())))
-
-        # otherwise add the new data
-        data = _combine_rows(orig_data, data, "filename")
-
-    # overwrite is forced to True as all issues with overwrite == False have
-    # been handled by this point
-    _write_tsv(fname, data, True)
+    # Write the TSV file
+    _write_tsv(fname, data, overwrite)
 
 
 def _load_image(image, name="image"):
