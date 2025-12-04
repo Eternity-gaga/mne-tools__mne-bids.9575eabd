@@ -55,8 +55,6 @@ def run():
         parser.print_help()
         parser.error("You must specify a subject")
 
-    bids_path = BIDSPath(subject=opt.subject, session=opt.session, root=opt.bids_root)
-
     logger.info(f"Writing fine-calibration file {bids_path.basename} …")
     write_meg_calibration(
         calibration=opt.fname, bids_path=bids_path, verbose=opt.verbose
