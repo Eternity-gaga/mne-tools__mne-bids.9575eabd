@@ -344,15 +344,6 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
 
     title = "Save changes?"
     message = "You have modified "
-    if bads is not None and annotations is None:
-        message += "the bad channel selection "
-        figsize = (7.5, 2.5)
-    elif bads is None and annotations is not None:
-        message += "the bad segments selection "
-        figsize = (7.5, 2.5)
-    else:
-        message += "the bad channel and\nannotations selection "
-        figsize = (8.5, 3)
 
     message += (
         f"of\n"
@@ -407,9 +398,6 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
     def _save_callback(event):
         plt.close(event.canvas.figure)  # Close dialog
         _global_vars["dialog_fig"] = None
-
-        if bads is not None:
-            _save_bads(bads=bads, descriptions=bad_descriptions, bids_path=bids_path)
         if annotations is not None:
             _save_annotations(annotations=annotations, bids_path=bids_path)
 
@@ -420,17 +408,12 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
     def _keypress_callback(event):
         if event.key in ["enter", "return"]:
             _save_callback(event)
-        elif event.key == _global_vars["mne_close_key"]:
-            _dont_save_callback(event)
 
     # Connect events to callback functions.
     save_button.on_clicked(_save_callback)
     dont_save_button.on_clicked(_dont_save_callback)
     fig.canvas.mpl_connect("close_event", _dont_save_callback)
     fig.canvas.mpl_connect("key_press_event", _keypress_callback)
-
-    if matplotlib.get_backend().lower() != "agg":
-        fig.show()
 
     _global_vars["dialog_fig"] = fig
 
