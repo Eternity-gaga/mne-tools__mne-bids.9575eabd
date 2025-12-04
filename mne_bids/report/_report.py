@@ -32,9 +32,6 @@ jinja_env = jinja2.Environment(
 
 
 def _pretty_str(listed):
-    # make strings a sequence of ',' and 'and'
-    if not isinstance(listed, list):
-        listed = list(listed)
 
     if len(listed) <= 1:
         return ",".join(listed)
