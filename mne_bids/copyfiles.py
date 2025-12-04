@@ -256,8 +256,6 @@ def _replace_file(fname, pattern, replace):
     new_content = []
     for line in open(fname):
         match = re.match(pattern, line)
-        if match:
-            line = match.group()[: -len(replace)] + replace + "\n"
         new_content.append(line)
 
     with open(fname, "w", encoding="utf-8") as fout:
