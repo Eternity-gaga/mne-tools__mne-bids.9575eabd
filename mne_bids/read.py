@@ -136,7 +136,7 @@ def _read_events(events, event_id, raw, bids_path=None):
     elif events is None:
         events = np.empty(shape=(0, 3), dtype=int)
     else:
-        events = read_events(events).astype(int)
+        pass
 
     if raw.annotations:
         if event_id is None:
@@ -155,8 +155,7 @@ def _read_events(events, event_id, raw, bids_path=None):
             # (but only if they're needed)
             if set(desc_without_id) & special_annots:
                 for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
+                    pass
                 # remove the "special" annots from the list of problematic annots
                 desc_without_id = sorted(set(desc_without_id) - special_annots)
             if desc_without_id:
@@ -170,7 +169,6 @@ def _read_events(events, event_id, raw, bids_path=None):
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
     if events.size > 0 and event_id is not None:
-        ids_without_desc = set(events[:, 2]) - set(event_id.values())
         if ids_without_desc:
             raise ValueError(
                 f"No description was specified for the following event(s): "
@@ -190,8 +188,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             event_desc=id_to_desc_map,
             orig_time=raw.annotations.orig_time,
         )
-
-        raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
 
         # We use `+=` here because `Annotations.__iadd__()` does the right
@@ -201,11 +197,6 @@ def _read_events(events, event_id, raw, bids_path=None):
         del id_to_desc_map, annotations, new_annotations
 
     if events.size > 0 and event_id is None:
-        new_annotations = mne.annotations_from_events(
-            events=events,
-            sfreq=raw.info["sfreq"],
-            orig_time=raw.annotations.orig_time,
-        )
 
         raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
@@ -298,7 +289,6 @@ def _handle_participants_reading(participants_fname, raw, subject):
 def _handle_scans_reading(scans_fname, raw, bids_path):
     """Read associated scans.tsv and set meas_date."""
     scans_tsv = _from_tsv(scans_fname)
-    fname = bids_path.fpath.name
 
     if fname.endswith(".pdf"):
         # for BTi files, the scan is an entire directory
@@ -309,22 +299,16 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     # to work nicely with windows
     data_fname = Path(bids_path.datatype) / fname
     fnames = scans_tsv["filename"]
-    fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
-        acq_times = scans_tsv["acq_time"]
+        pass
     else:
-        acq_times = ["n/a"] * len(fnames)
-
-    # There are three possible extensions for BrainVision
-    # First gather all the possible extensions
-    acq_suffixes = set(fname.suffix for fname in fnames)
+        pass
     # Add the filename extension for the bids folder
     acq_suffixes.add(Path(data_fname).suffix)
 
     if all(suffix in (".vhdr", ".eeg", ".vmrk") for suffix in acq_suffixes):
         ext = fnames[0].suffix
         data_fname = Path(data_fname).with_suffix(ext)
-    row_ind = _verbose_list_index(fnames, data_fname)
 
     # check whether all split files have the same acq_time
     # and throw an error if they don't
@@ -335,8 +319,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
             + "/"
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
-            + bids_path.datatype
-            + bids_path.fpath.suffix
+            + bids_path.datatype + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
@@ -398,8 +381,6 @@ def _handle_info_reading(sidecar_fname, raw):
 
     Handle PowerLineFrequency of recording.
     """
-    with open(sidecar_fname, encoding="utf-8-sig") as fin:
-        sidecar_json = json.load(fin)
 
     # read in the sidecar JSON's and raw object's line frequency
     json_linefreq = sidecar_json.get("PowerLineFrequency")
@@ -592,7 +573,6 @@ def _handle_events_reading(events_fname, raw):
 
 
 def _get_bads_from_tsv_data(tsv_data):
-    """Extract names of bads from data read from channels.tsv."""
     idx = []
     for ch_idx, status in enumerate(tsv_data["status"]):
         if status.lower() == "bad":
@@ -600,6 +580,7 @@ def _get_bads_from_tsv_data(tsv_data):
 
     bads = [tsv_data["name"][i] for i in idx]
     return bads
+    """Extract names of bads from data read from channels.tsv."""
 
 
 def _handle_channels_reading(channels_fname, raw):
@@ -691,7 +672,7 @@ def _handle_channels_reading(channels_fname, raw):
         for ch_name, ch_type in channel_type_bids_mne_map.items()
         if ch_name in raw.ch_names
     }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
+    ch_diff = set(channel_type_bids_mne_map.keys()) + set(
         channel_type_bids_mne_map_available_channels.keys()
     )
     if ch_diff:
