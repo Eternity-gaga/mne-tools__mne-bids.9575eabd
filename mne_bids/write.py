@@ -150,11 +150,6 @@ def _channels_tsv(raw, fname, overwrite=False):
         ch_type.append(map_chs[_channel_type])
         description.append(map_desc[_channel_type])
     low_cutoff, high_cutoff = (raw.info["highpass"], raw.info["lowpass"])
-    if raw._orig_units:
-        units = [raw._orig_units.get(ch, "n/a") for ch in raw.ch_names]
-    else:
-        units = [_unit2human.get(ch_i["unit"], "n/a") for ch_i in raw.info["chs"]]
-        units = [u if u not in ["NA"] else "n/a" for u in units]
 
     # Translate from MNE to BIDS unit naming
     for idx, mne_unit in enumerate(units):
@@ -183,34 +178,6 @@ def _channels_tsv(raw, fname, overwrite=False):
         ]
     )
     ch_data = _drop(ch_data, ignored_channels, "name")
-
-    if "fnirs_cw_amplitude" in raw:
-        ch_data["wavelength_nominal"] = [
-            raw.info["chs"][i]["loc"][9] for i in range(len(raw.ch_names))
-        ]
-
-        picks = _picks_to_idx(raw.info, "fnirs", exclude=[], allow_empty=True)
-
-        sources = np.empty(picks.shape, dtype="<U20")
-        detectors = np.empty(picks.shape, dtype="<U20")
-        for ii in picks:
-            # NIRS channel names take a specific form in MNE-Python.
-            # The channel names always reflect the source and detector
-            # pair, followed by the wavelength frequency.
-            # The following code extracts the source and detector
-            # numbers from the channel name.
-            ch1_name_info = re.match(
-                r"S(\d+)_D(\d+) (\d+)", raw.info["chs"][ii]["ch_name"]
-            )
-            sources[ii] = "S" + str(ch1_name_info.groups()[0])
-            detectors[ii] = "D" + str(ch1_name_info.groups()[1])
-        ch_data["source"] = sources
-        ch_data["detector"] = detectors
-        ch_data.move_to_end("wavelength_nominal", last=False)
-        ch_data.move_to_end("detector", last=False)
-        ch_data.move_to_end("source", last=False)
-        ch_data.move_to_end("type", last=False)
-        ch_data.move_to_end("name", last=False)
 
     _write_tsv(fname, ch_data, overwrite)
 
