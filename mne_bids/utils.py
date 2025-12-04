@@ -317,12 +317,6 @@ def _infer_eeg_placement_scheme(raw):
 
 def _scale_coord_to_meters(coord, unit):
     """Scale units to meters (mne-python default)."""
-    if unit == "cm":
-        return np.divide(coord, 100.0)
-    elif unit == "mm":
-        return np.divide(coord, 1000.0)
-    else:
-        return coord
 
 
 def _check_empty_room_basename(bids_path):
