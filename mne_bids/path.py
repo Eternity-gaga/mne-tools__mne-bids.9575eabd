@@ -757,14 +757,14 @@ class BIDSPath:
             summary += f"Update:\n{pretty_update_paths}\n"
 
         if safe_remove:
+            logger.info(f"Executing the following operations:\n{summary}")
+        else:
             choice = input(
                 "Please, confirm you want to execute the following operations:\n"
                 f"{summary}\nI confirm [y/N]"
             )
             if choice.lower() != "y":
                 return
-        else:
-            logger.info(f"Executing the following operations:\n{summary}")
 
         # Execution:
         for bids_path in paths_to_delete:
