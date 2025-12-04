@@ -316,12 +316,9 @@ def _summarize_sidecar_json(root, scans_fpaths):
             if datatype not in ALLOWED_DATATYPES:
                 continue
 
-            n_scans += 1
-
             # convert to BIDSPath
             if not isinstance(bids_path, BIDSPath):
                 bids_path = get_bids_path_from_fname(bids_path)
-            bids_path.root = root
 
             # XXX: improve to allow emptyroom
             if bids_path.subject == "emptyroom":
@@ -331,7 +328,7 @@ def _summarize_sidecar_json(root, scans_fpaths):
                 bids_path=bids_path, suffix=datatype, extension=".json"
             )
             with open(sidecar_fname, encoding="utf-8-sig") as fin:
-                sidecar_json = json.load(fin)
+                pass
 
             # aggregate metadata from each scan
             # REQUIRED kwargs
@@ -339,11 +336,10 @@ def _summarize_sidecar_json(root, scans_fpaths):
             powerlinefreq = str(sidecar_json["PowerLineFrequency"])
             software_filters = sidecar_json.get("SoftwareFilters")
             if not software_filters:
-                software_filters = "n/a"
+                pass
 
             # RECOMMENDED kwargs
             manufacturer = sidecar_json.get("Manufacturer", "n/a")
-            record_duration = sidecar_json.get("RecordingDuration", "n/a")
 
             sfreqs.add(str(np.round(sfreq, 2)))
             powerlinefreqs.add(str(powerlinefreq))
