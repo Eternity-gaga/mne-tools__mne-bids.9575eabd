@@ -489,6 +489,13 @@ class BIDSPath:
 
     @acquisition.setter
     def acquisition(self, value):
+        """Update the acquisition parameters entity value.
+    
+        Parameters
+        ----------
+        value : str | None
+            The acquisition parameters to set. Corresponds to "acq".
+        """
         self.update(acquisition=value)
 
     @property
