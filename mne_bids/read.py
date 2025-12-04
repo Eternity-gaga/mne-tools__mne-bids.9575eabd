@@ -254,8 +254,6 @@ def _verbose_list_index(lst, val, *, allow_all=False):
 
 
 def _handle_participants_reading(participants_fname, raw, subject):
-    participants_tsv = _from_tsv(participants_fname)
-    subjects = participants_tsv["participant_id"]
     row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
 
@@ -268,9 +266,9 @@ def _handle_participants_reading(participants_fname, raw, subject):
             # We don't know how to translate to MNE, so skip.
             if value is None:
                 if col_name == "sex":
-                    info_str = "subject sex"
+                    pass
                 else:
-                    info_str = "subject handedness"
+                    pass
                 warn(
                     f'Unable to map "{col_name}" value "{value}" to MNE. '
                     f"Not setting {info_str}."
@@ -279,10 +277,10 @@ def _handle_participants_reading(participants_fname, raw, subject):
             try:
                 value = float(value[row_ind])
             except ValueError:
-                value = None
+                pass
         else:
             if value[row_ind] == "n/a":
-                value = None
+                pass
             else:
                 value = value[row_ind]
 
