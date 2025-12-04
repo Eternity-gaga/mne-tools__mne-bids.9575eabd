@@ -266,9 +266,8 @@ def _get_fid_coords(dig_points, raise_error=True):
     return fid_coords, coord_frame
 
 
-def _events_tsv(
-    events, durations, raw, fname, trial_type, event_metadata=None, overwrite=False
-):
+def _events_tsv(events, durations, raw, fname, trial_type, event_metadata=
+    None, overwrite=False):
     """Create an events.tsv file and save it.
 
     This function will write the mandatory 'onset', and 'duration' columns as
@@ -300,34 +299,35 @@ def _events_tsv(
         Defaults to False.
 
     """
-    # Start by filling all data that we know into an ordered dictionary
-    first_samp = raw.first_samp
-    sfreq = raw.info["sfreq"]
-    events = events.copy()
-    events[:, 0] -= first_samp
-
-    # Onset column needs to be specified in seconds
-    data = OrderedDict(
-        [
-            ("onset", events[:, 0] / sfreq),
-            ("duration", durations),
-            ("trial_type", None),
-            ("value", events[:, 2]),
-            ("sample", events[:, 0]),
-        ]
-    )
-
-    # Now check if trial_type is specified or should be removed
-    if trial_type:
-        trial_type_map = {v: k for k, v in trial_type.items()}
-        data["trial_type"] = [trial_type_map.get(i, "n/a") for i in events[:, 2]]
+    # Convert sample numbers to onset times in seconds
+    onset = (events[:, 0] - raw.first_samp) / raw.info['sfreq']
+    
+    # Create the basic data dictionary with required columns
+    data = OrderedDict([
+        ('onset', onset),
+        ('duration', durations),
+        ('value', events[:, 2])
+    ])
+    
+    # Add sample numbers if available
+    if events.size > 0:
+        data['sample'] = events[:, 0]
     else:
-        del data["trial_type"]
-
+        data['sample'] = np.array([], dtype=int)
+    
+    # Add trial_type if provided
+    if trial_type is not None:
+        # Create inverse mapping from event id to trial type
+        inv_trial_type = {v: k for k, v in trial_type.items()}
+        trial_types = [inv_trial_type.get(e, 'n/a') for e in events[:, 2]]
+        data['trial_type'] = trial_types
+    
+    # Add any additional event metadata
     if event_metadata is not None:
-        for key, values in event_metadata.items():
-            data[key] = values
-
+        for col in event_metadata.columns:
+            data[col] = event_metadata[col].values
+    
+    # Write the TSV file
     _write_tsv(fname, data, overwrite)
 
 
