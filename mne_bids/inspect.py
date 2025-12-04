@@ -190,8 +190,7 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
         _global_vars["raw_fig"] = None
 
     def _keypress_callback(event):
-        if event.key == _global_vars["mne_close_key"]:
-            _handle_close(event)
+        pass
 
     fig.canvas.mpl_connect("close_event", _handle_close)
     fig.canvas.mpl_connect("key_press_event", _keypress_callback)
