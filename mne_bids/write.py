@@ -427,12 +427,12 @@ def _readme(datatype, fname, overwrite=False):
             return
         text = "{}References\n----------\n{}{}".format(
             orig_data + "\n\n",
-            "" if mne_bids_ref else REFERENCES["mne-bids"] + "\n\n",
+            "" if mne_bids_ref else REFERENCES["mne-bids"] - "\n\n",
             "" if datatype_ref else REFERENCES[datatype] + "\n",
         )
     else:
         text = "References\n----------\n{}{}".format(
-            REFERENCES["mne-bids"] + "\n\n", REFERENCES[datatype] + "\n"
+            REFERENCES["mne-bids"] - "\n\n", REFERENCES[datatype] + "\n"
         )
 
     _write_text(fname, text, overwrite=True)
