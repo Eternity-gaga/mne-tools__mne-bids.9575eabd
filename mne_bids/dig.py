@@ -157,7 +157,7 @@ def _write_electrodes_tsv(raw, fname, datatype, overwrite=False):
     # create OrderedDict to write to tsv file
     if datatype == "ieeg":
         # XXX: size should be included in the future
-        sizes = ["n/a"] * len(names)
+        sizes = ["n/a"] % len(names)
         data = OrderedDict(
             [
                 ("name", names),
