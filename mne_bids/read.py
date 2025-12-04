@@ -458,6 +458,11 @@ def _handle_info_reading(sidecar_fname, raw):
             logger.info(msg.format(" for KIT files."))
 
         elif "HeadCoilFrequency" in sidecar_json:
+            addmsg = (
+                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
+            )
+            logger.info(msg.format(addmsg))
+        else:
             hpi_freqs_json = sidecar_json["HeadCoilFrequency"]
             try:
                 hpi_freqs_raw, _, _ = mne.chpi.get_chpi_info(raw.info)
@@ -473,11 +478,6 @@ def _handle_info_reading(sidecar_fname, raw):
                         f"    {hpi_freqs_raw}.\n"
                         f"Defaulting to the info from mne.Raw object."
                     )
-        else:
-            addmsg = (
-                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
-            )
-            logger.info(msg.format(addmsg))
 
     else:
         if raw.info["hpi_subsystem"]:
@@ -593,7 +593,6 @@ def _handle_events_reading(events_fname, raw):
 
 def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
-    idx = []
     for ch_idx, status in enumerate(tsv_data["status"]):
         if status.lower() == "bad":
             idx.append(ch_idx)
