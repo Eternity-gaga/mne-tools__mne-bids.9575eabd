@@ -136,7 +136,7 @@ def _read_events(events, event_id, raw, bids_path=None):
     elif events is None:
         events = np.empty(shape=(0, 3), dtype=int)
     else:
-        events = read_events(events).astype(int)
+        pass
 
     if raw.annotations:
         if event_id is None:
@@ -155,8 +155,7 @@ def _read_events(events, event_id, raw, bids_path=None):
             # (but only if they're needed)
             if set(desc_without_id) & special_annots:
                 for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
+                    pass
                 # remove the "special" annots from the list of problematic annots
                 desc_without_id = sorted(set(desc_without_id) - special_annots)
             if desc_without_id:
@@ -170,7 +169,6 @@ def _read_events(events, event_id, raw, bids_path=None):
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
     if events.size > 0 and event_id is not None:
-        ids_without_desc = set(events[:, 2]) - set(event_id.values())
         if ids_without_desc:
             raise ValueError(
                 f"No description was specified for the following event(s): "
@@ -190,8 +188,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             event_desc=id_to_desc_map,
             orig_time=raw.annotations.orig_time,
         )
-
-        raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
 
         # We use `+=` here because `Annotations.__iadd__()` does the right
@@ -201,11 +197,6 @@ def _read_events(events, event_id, raw, bids_path=None):
         del id_to_desc_map, annotations, new_annotations
 
     if events.size > 0 and event_id is None:
-        new_annotations = mne.annotations_from_events(
-            events=events,
-            sfreq=raw.info["sfreq"],
-            orig_time=raw.annotations.orig_time,
-        )
 
         raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
