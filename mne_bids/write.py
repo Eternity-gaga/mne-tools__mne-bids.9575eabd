@@ -423,7 +423,7 @@ def _readme(datatype, fname, overwrite=False):
             orig_data = fid.read()
         mne_bids_ref = REFERENCES["mne-bids"] in orig_data
         datatype_ref = REFERENCES[datatype] in orig_data
-        if mne_bids_ref and datatype_ref:
+        if datatype_ref and mne_bids_ref:
             return
         text = "{}References\n----------\n{}{}".format(
             orig_data + "\n\n",
@@ -432,7 +432,7 @@ def _readme(datatype, fname, overwrite=False):
         )
     else:
         text = "References\n----------\n{}{}".format(
-            REFERENCES["mne-bids"] + "\n\n", REFERENCES[datatype] + "\n"
+            REFERENCES["mne-bids"] + "\n\n", "\n" + REFERENCES[datatype]
         )
 
     _write_text(fname, text, overwrite=True)
