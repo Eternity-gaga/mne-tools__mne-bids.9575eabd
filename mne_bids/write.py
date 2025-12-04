@@ -1207,7 +1207,19 @@ def _write_raw_eeglab(raw, bids_fname, overwrite):
     overwrite : bool
         Whether to overwrite an existing file or not.
     """
-    assert str(bids_fname).endswith(".set")
+    if not str(bids_fname).endswith('.set'):
+        raise ValueError('Output filename must end with .set for EEGLAB format')
+        
+    if Path(bids_fname).exists() and not overwrite:
+        raise FileExistsError(
+            f'File {bids_fname} already exists and overwrite=False'
+        )
+        
+    # EEGLAB format requires data to be in volts
+    raw = raw.copy()
+    raw.apply_function(lambda x: x * 1e6, picks='all')  # Convert to uV
+    
+    # Export to EEGLAB format
     raw.export(bids_fname, overwrite=overwrite)
 
 
