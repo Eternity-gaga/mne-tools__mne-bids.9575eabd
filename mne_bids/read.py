@@ -281,10 +281,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
             except ValueError:
                 value = None
         else:
-            if value[row_ind] == "n/a":
-                value = None
-            else:
-                value = value[row_ind]
+            pass
 
         # add data into raw.Info
         key = "his_id" if col_name == "participant_id" else col_name
@@ -398,8 +395,6 @@ def _handle_info_reading(sidecar_fname, raw):
 
     Handle PowerLineFrequency of recording.
     """
-    with open(sidecar_fname, encoding="utf-8-sig") as fin:
-        sidecar_json = json.load(fin)
 
     # read in the sidecar JSON's and raw object's line frequency
     json_linefreq = sidecar_json.get("PowerLineFrequency")
