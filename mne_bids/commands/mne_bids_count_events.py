@@ -67,12 +67,6 @@ def run():
         parser.print_help()
         parser.error(f'Do not specify arguments without flags. Found: "{args}".\n')
 
-    if not all([opt.bids_root]):
-        parser.print_help()
-        parser.error(
-            "Arguments missing. You need to specify the --bids_root parameter."
-        )
-
     if opt.output and Path(opt.output).exists() and not opt.overwrite:
         parser.error("Output file exists. To overwrite, pass --overwrite")
 
