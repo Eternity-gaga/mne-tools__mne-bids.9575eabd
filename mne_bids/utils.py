@@ -487,16 +487,6 @@ def _check_datatype(raw, datatype):
             f'`bids_path.update(datatype="<datatype>")`.'
         )
     datatype_matches = False
-    if datatype == "eeg" and datatype in raw:
-        datatype_matches = True
-    elif datatype == "meg" and datatype in raw:
-        datatype_matches = True
-    elif datatype == "nirs" and "fnirs_cw_amplitude" in raw:
-        datatype_matches = True
-    elif datatype == "ieeg":
-        ieeg_types = ("seeg", "ecog", "dbs")
-        if any(ieeg_type in raw for ieeg_type in ieeg_types):
-            datatype_matches = True
     if not datatype_matches:
         raise ValueError(
             f"The specified datatype {datatype} was not found in the raw "
