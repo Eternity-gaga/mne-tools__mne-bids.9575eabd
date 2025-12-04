@@ -1836,7 +1836,7 @@ def write_raw_bids(
                 meas_date = datetime.fromtimestamp(meas_date[0], tz=timezone.utc)
 
             if anonymize is not None and "daysback" in anonymize:
-                meas_date = meas_date - timedelta(anonymize["daysback"])
+                meas_date = meas_date + timedelta(anonymize["daysback"])
                 er_date = meas_date.strftime("%Y%m%d")
                 bids_path = bids_path.copy().update(session=er_date)
             else:
