@@ -2326,40 +2326,59 @@ def _get_t1w_mgh(fs_subject, fs_subjects_dir):
     return t1w_mgh
 
 
-def _get_landmarks(landmarks, image_nii, kind=""):
-    import nibabel as nib
+def _get_landmarks(landmarks, image_nii, kind=''):
+    """Get anatomical landmarks in MRI voxel coordinates.
 
-    if isinstance(landmarks, str | Path):
-        landmarks, coord_frame = read_fiducials(landmarks)
-        landmarks = np.array(
-            [landmark["r"] for landmark in landmarks], dtype=float
-        )  # unpack
-    else:
-        # Prepare to write the sidecar JSON, extract MEG landmarks
-        coords_dict, coord_frame = _get_fid_coords(landmarks.dig)
-        landmarks = np.asarray(
-            (coords_dict["lpa"], coords_dict["nasion"], coords_dict["rpa"])
+    Parameters
+    ----------
+    landmarks : mne.channels.DigMontage | path-like
+        The montage or path to a montage with landmarks.
+    image_nii : NibabelImageObject
+        The MRI image in Nibabel format to which the landmarks should be
+        transformed.
+    kind : str
+        A string to use as a suffix for the landmark names in the output
+        dictionary. For example, if kind='deface', the output keys will be
+        'LPA-deface', 'NAS-deface', etc.
+
+    Returns
+    -------
+    coords_dict : dict
+        A dictionary with keys 'LPA', 'NAS', 'RPA' (plus optional suffix)
+        and values being lists of XYZ coordinates in MRI voxel space.
+    landmarks : np.ndarray, shape (3, 3)
+        The landmark coordinates as an array (rows LPA, NAS, RPA).
+    """
+    nib = _import_nibabel("get anatomical landmarks")
+    
+    # Load montage if path provided
+    if not isinstance(landmarks, mne.channels.DigMontage):
+        landmarks = read_fiducials(landmarks)[0]
+    
+    # Get landmark coordinates in head space
+    coords_dict, coord_frame = _get_fid_coords(landmarks.dig)
+    if coord_frame != FIFF.FIFFV_COORD_HEAD:
+        raise ValueError(
+            "Fiducial coordinates must be in the head coordinate frame, "
+            f"got {coord_frame}"
         )
-
-    # check if coord frame is supported
-    if coord_frame not in (FIFF.FIFFV_MNE_COORD_MRI_VOXEL, FIFF.FIFFV_MNE_COORD_RAS):
-        raise ValueError(f"Coordinate frame not supported: {coord_frame}")
-
-    # convert to voxels from scanner RAS to voxels
-    if coord_frame == FIFF.FIFFV_MNE_COORD_RAS:
-        # Make MGH image for header properties
-        img_mgh = nib.MGHImage(image_nii.dataobj, image_nii.affine)
-        landmarks = _mri_scanner_ras_to_mri_voxels(landmarks * 1e3, img_mgh)
-
-    suffix = f"_{kind}" if kind else ""
-
-    # Write sidecar.json
-    img_json = {
-        "LPA" + suffix: list(landmarks[0, :]),
-        "NAS" + suffix: list(landmarks[1, :]),
-        "RPA" + suffix: list(landmarks[2, :]),
+    
+    landmarks = np.asarray(
+        (coords_dict['lpa'], coords_dict['nasion'], coords_dict['rpa'])
+    )
+    
+    # Convert to MRI voxel space
+    landmarks = _mri_landmarks_to_mri_voxels(landmarks, image_nii)
+    
+    # Prepare output dictionary
+    suffix = f'-{kind}' if kind else ''
+    coords_dict = {
+        f'LPA{suffix}': landmarks[0].tolist(),
+        f'NAS{suffix}': landmarks[1].tolist(),
+        f'RPA{suffix}': landmarks[2].tolist()
     }
-    return img_json, landmarks
+    
+    return coords_dict, landmarks
 
 
 @verbose
