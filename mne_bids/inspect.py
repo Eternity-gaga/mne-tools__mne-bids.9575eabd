@@ -233,10 +233,6 @@ def _save_annotations(*, annotations, bids_path):
     extra_params = dict()
     if bids_path.extension == ".fif":
         extra_params["allow_maxshield"] = "yes"
-
-    raw = read_raw_bids(
-        bids_path=bids_path, extra_params=extra_params, verbose="warning"
-    )
     raw.set_annotations(annotations)
     events, durs, descrs = _read_events(
         events=None, event_id=None, bids_path=bids_path, raw=raw
