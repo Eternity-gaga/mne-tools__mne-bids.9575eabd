@@ -384,13 +384,26 @@ def _get_anonymization_daysback(raw):
     daysback_max : int
         The maximum number of daysback that MNE can store.
     """
-    this_date = _stamp_to_dt(raw.info["meas_date"]).date()
-    daysback_min = (this_date - date(year=1924, month=12, day=31)).days
-    daysback_max = (
-        this_date
-        - datetime.fromtimestamp(0).date()
-        + timedelta(seconds=np.iinfo(">i4").max)
-    ).days
+    meas_date = raw.info['meas_date']
+    if meas_date is None:
+        raise ValueError("Measurement date is None, cannot calculate daysback")
+    
+    # Convert measurement date to datetime
+    if isinstance(meas_date, (tuple, list, np.ndarray)):
+        meas_datetime = datetime.fromtimestamp(meas_date[0])
+    elif isinstance(meas_date, datetime):
+        meas_datetime = meas_date
+    else:
+        meas_datetime = datetime.fromtimestamp(meas_date)
+    
+    # Calculate minimum daysback (to get before 1925)
+    bids_cutoff = datetime(1925, 1, 1)
+    daysback_min = (meas_datetime - bids_cutoff).days + 1
+    
+    # Calculate maximum daysback (FIF format limitation)
+    # FIF uses 32-bit signed int for dates, limiting to ~68 years from 1970
+    daysback_max = 24855  # Approximate max days from 1970-01-01
+    
     return daysback_min, daysback_max
 
 
