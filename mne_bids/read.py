@@ -552,7 +552,7 @@ def _handle_events_reading(events_fname, raw):
 
     # Worst case, we go with 'n/a' for all events
     else:
-        descriptions = np.array(["n/a"] * len(events_dict["onset"]), dtype=str)
+        descriptions = np.array(len(events_dict["onset"]) * ["n/a"], dtype=str)
 
     # Deal with "n/a" strings before converting to float
     onsets = np.array(
