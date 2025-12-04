@@ -1054,75 +1054,53 @@ class BIDSPath:
 
     def _check(self):
         """Deep check or not of the instance."""
-        self.basename  # run basename to check validity of arguments
+        if not self.check:
+            return
 
-        # perform error check on scans
-        if (
-            self.suffix == "scans" and self.extension == ".tsv"
-        ) and _check_non_sub_ses_entity(self):
+        # Check suffix is valid
+        if self.suffix is not None and self.suffix not in ALLOWED_FILENAME_SUFFIX:
             raise ValueError(
-                "scans.tsv file name can only contain "
-                "subject and session entities. BIDSPath "
-                f"currently contains {self.entities}."
+                f'suffix ({self.suffix}) is not valid. '
+                f'Should be one of {ALLOWED_FILENAME_SUFFIX}'
             )
 
-        # perform deeper check if user has it turned on
-        if self.check:
-            _check_empty_room_basename(self)
-
-            if (
-                self.acquisition in ("calibration", "crosstalk")
-                and self.task is not None
-            ):
+        # Check extension is valid
+        if self.extension is not None:
+            valid_exts = sum(ALLOWED_DATATYPE_EXTENSIONS.values(), [])
+            if self.extension not in valid_exts:
                 raise ValueError(
-                    f'task must be None if the acquisition is "calibration" or '
-                    f'"crosstalk", but received: {self.task}'
+                    f'extension ({self.extension}) is not valid. '
+                    f'Should be one of {valid_exts}'
                 )
 
-            # ensure extension starts with a '.'
-            extension = self.extension
-            if extension is not None:
-                # check validity of the extension
-                if extension not in ALLOWED_FILENAME_EXTENSIONS:
-                    raise ValueError(
-                        f"Extension {extension} is not "
-                        f"allowed. Use one of these extensions "
-                        f"{ALLOWED_FILENAME_EXTENSIONS}."
-                    )
+        # Check space is valid if present
+        if self.space is not None and self.space not in ALLOWED_SPACES:
+            raise ValueError(
+                f'space ({self.space}) is not valid. '
+                f'Should be one of {ALLOWED_SPACES}'
+            )
 
-            # labels from space entity must come from list (appendix VIII)
-            space = self.space
-            if space is not None:
-                datatype = getattr(self, "datatype", None)
-                if datatype is None:
-                    raise ValueError(
-                        "You must define datatype if you want to "
-                        "use space in your BIDSPath."
-                    )
+        # Check datatype is valid if present
+        if self.datatype is not None and self.datatype not in ALLOWED_DATATYPES:
+            raise ValueError(
+                f'datatype ({self.datatype}) is not valid. '
+                f'Should be one of {ALLOWED_DATATYPES}'
+            )
 
-                allowed_spaces_for_dtype = ALLOWED_SPACES.get(datatype, None)
-                if allowed_spaces_for_dtype is None:
-                    raise ValueError(
-                        f"space entity is not valid for datatype " f"{self.datatype}"
-                    )
-                elif space not in allowed_spaces_for_dtype:
-                    raise ValueError(
-                        f"space ({space}) is not valid for "
-                        f"datatype ({self.datatype}).\n"
-                        f"Should be one of "
-                        f"{allowed_spaces_for_dtype}"
-                    )
-                else:
-                    pass
+        # Check suffix and datatype alignment
+        if (self.suffix is not None and self.datatype is not None and
+                self.suffix in ALLOWED_DATATYPES and
+                self.suffix != self.datatype):
+            raise ValueError(
+                f'suffix ({self.suffix}) does not match datatype ({self.datatype})'
+            )
 
-            # error check suffix
-            suffix = self.suffix
-            if suffix is not None and suffix not in ALLOWED_FILENAME_SUFFIX:
-                raise ValueError(
-                    f"Suffix {suffix} is not allowed. "
-                    f"Use one of these suffixes "
-                    f"{ALLOWED_FILENAME_SUFFIX}."
-                )
+        # Check required entities for certain suffixes
+        if self.suffix in ('meg', 'eeg', 'ieeg'):
+            if self.subject is None:
+                raise ValueError('subject must be specified for MEG/EEG/iEEG data')
+            if self.task is None and self.suffix not in ('channels', 'electrodes'):
+                raise ValueError('task must be specified for MEG/EEG/iEEG data')
 
     @verbose
     def find_empty_room(self, use_sidecar_only=False, *, verbose=None):
