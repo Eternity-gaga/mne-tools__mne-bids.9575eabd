@@ -45,31 +45,35 @@ def _handle_electrodes_reading(electrodes_fname, coord_frame, coord_unit):
 
     Handle xyz coordinates and coordinate frame of each channel.
     """
-    logger.info("Reading electrode " f"coords from {electrodes_fname}.")
+    # Read electrodes.tsv file
     electrodes_dict = _from_tsv(electrodes_fname)
-    ch_names_tsv = electrodes_dict["name"]
-
-    def _float_or_nan(val):
-        if val == "n/a":
-            return np.nan
+    
+    # Get channel names and coordinates
+    names = electrodes_dict['name']
+    xs = electrodes_dict['x']
+    ys = electrodes_dict['y']
+    zs = electrodes_dict['z']
+    
+    # Create dictionary of channel positions
+    ch_pos = {}
+    for name, x, y, z in zip(names, xs, ys, zs):
+        if x == 'n/a' or y == 'n/a' or z == 'n/a':
+            ch_pos[name] = np.array([np.nan, np.nan, np.nan])
         else:
-            return float(val)
-
-    # convert coordinates to float and create list of tuples
-    electrodes_dict["x"] = [_float_or_nan(x) for x in electrodes_dict["x"]]
-    electrodes_dict["y"] = [_float_or_nan(x) for x in electrodes_dict["y"]]
-    electrodes_dict["z"] = [_float_or_nan(x) for x in electrodes_dict["z"]]
-    ch_names_raw = [
-        x for i, x in enumerate(ch_names_tsv) if electrodes_dict["x"][i] != "n/a"
-    ]
-    ch_locs = np.c_[electrodes_dict["x"], electrodes_dict["y"], electrodes_dict["z"]]
-
-    # convert coordinates to meters
-    ch_locs = _scale_coord_to_meters(ch_locs, coord_unit)
-
-    # create mne.DigMontage
-    ch_pos = dict(zip(ch_names_raw, ch_locs))
-    montage = mne.channels.make_dig_montage(ch_pos=ch_pos, coord_frame=coord_frame)
+            # Convert coordinates to float and scale to meters if needed
+            x = float(x)
+            y = float(y)
+            z = float(z)
+            ch_pos[name] = _scale_coord_to_meters(
+                np.array([x, y, z]), coord_unit
+            )
+    
+    # Create DigMontage object
+    montage = mne.channels.make_dig_montage(
+        ch_pos=ch_pos,
+        coord_frame=coord_frame
+    )
+    
     return montage
 
 
