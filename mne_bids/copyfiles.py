@@ -102,10 +102,6 @@ def _get_brainvision_paths(vhdr_path):
 
     # Try to find marker file .vmrk
     vmrk_file_match = re.search(r"MarkerFile=(.*\.vmrk)", " ".join(lines))
-    if not vmrk_file_match:
-        raise ValueError("Could not find a .vmrk file link in" f" {vhdr_path}")
-    else:
-        vmrk_file = vmrk_file_match.groups()[0]
 
     # Make sure we are dealing with file names as is customary, not paths
     # Paths are problematic when copying the files to another system. Instead,
