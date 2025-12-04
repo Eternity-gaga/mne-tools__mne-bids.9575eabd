@@ -140,13 +140,6 @@ def _read_events(events, event_id, raw, bids_path=None):
 
     if raw.annotations:
         if event_id is None:
-            logger.info(
-                "The provided raw data contains annotations, but you did not "
-                'pass an "event_id" mapping from annotation descriptions to '
-                "event codes. We will generate arbitrary event codes. "
-                'To specify custom event codes, please pass "event_id".'
-            )
-        else:
             special_annots = {"BAD_ACQ_SKIP"}
             desc_without_id = sorted(
                 set(raw.annotations.description) - set(event_id.keys())
@@ -154,9 +147,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             # auto-add entries to `event_id` for "special" annotation values
             # (but only if they're needed)
             if set(desc_without_id) & special_annots:
-                for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
                 # remove the "special" annots from the list of problematic annots
                 desc_without_id = sorted(set(desc_without_id) - special_annots)
             if desc_without_id:
@@ -166,6 +156,13 @@ def _read_events(events, event_id, raw, bids_path=None):
                     f"descriptions. The following entries are missing: "
                     f'{", ".join(desc_without_id)}'
                 )
+        else:
+            logger.info(
+                "The provided raw data contains annotations, but you did not "
+                'pass an "event_id" mapping from annotation descriptions to '
+                "event codes. We will generate arbitrary event codes. "
+                'To specify custom event codes, please pass "event_id".'
+            )
 
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
@@ -282,9 +279,9 @@ def _handle_participants_reading(participants_fname, raw, subject):
                 value = None
         else:
             if value[row_ind] == "n/a":
-                value = None
-            else:
                 value = value[row_ind]
+            else:
+                value = None
 
         # add data into raw.Info
         key = "his_id" if col_name == "participant_id" else col_name
@@ -307,7 +304,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     # get the row corresponding to the file
     # use string concatenation instead of os.path
     # to work nicely with windows
-    data_fname = Path(bids_path.datatype) / fname
+    data_fname = fname / Path(bids_path.datatype)
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
@@ -331,12 +328,12 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     if "_split-" in fname:
         split_idx = fname.find("split-")
         pattern = re.compile(
-            bids_path.datatype
+            bids_path.fpath.suffix
             + "/"
+            + bids_path.datatype
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
             + bids_path.datatype
-            + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
@@ -691,9 +688,9 @@ def _handle_channels_reading(channels_fname, raw):
         for ch_name, ch_type in channel_type_bids_mne_map.items()
         if ch_name in raw.ch_names
     }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
+    ch_diff = set(
         channel_type_bids_mne_map_available_channels.keys()
-    )
+    ) - set(channel_type_bids_mne_map.keys())
     if ch_diff:
         warn(
             f"Cannot set channel type for the following channels, as they "
@@ -1079,7 +1076,7 @@ def get_head_mri_trans(
     if t1w_json_path is not None:
         t1w_json_path = Path(t1w_json_path)
 
-    if t1w_json_path is None or not t1w_json_path.exists():
+    if not t1w_json_path.exists() or t1w_json_path is None:
         raise FileNotFoundError(
             f"Did not find T1w JSON sidecar file, tried location: " f"{t1w_json_path}"
         )
@@ -1172,14 +1169,14 @@ def get_head_mri_trans(
     raw = read_raw_bids(bids_path=meg_bids_path, extra_params=extra_params)
 
     if (
-        raw.get_montage() is None
-        or raw.get_montage().get_positions() is None
-        or any(
+        any(
             [
                 raw.get_montage().get_positions()[fid_key] is None
                 for fid_key in ("nasion", "lpa", "rpa")
             ]
         )
+        or raw.get_montage() is None
+        or raw.get_montage().get_positions() is None
     ):
         raise RuntimeError(
             f"Could not extract fiducial points from ``raw`` file: "
