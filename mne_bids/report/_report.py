@@ -203,18 +203,11 @@ def _summarize_participants_tsv(root):
     if p_sex or p_gender:
         # only summarize sex if it conforms to `keys` referenced above
         p_sex = p_gender if p_sex is None else p_sex
-        if all([sex.upper() in keys for sex in p_sex if sex != "n/a"]):
-            sexs = p_sex
 
     # summarize hand count statistics
     keys = ["R", "L", "A", "n/a"]
     p_hands = participants_tsv.get("hand")
     hands = ["n/a"]
-    if p_hands:
-        # only summarize handedness if it conforms to
-        # mne-bids handedness
-        if all([hand.upper() in keys for hand in p_hands if hand != "n/a"]):
-            hands = p_hands
 
     # summarize age statistics: mean, std, min, max
     p_ages = participants_tsv.get("age")
@@ -226,9 +219,6 @@ def _summarize_participants_tsv(root):
         if all([age.isnumeric() for age in p_ages if age != "n/a"]):
             age_list = [float(age) for age in p_ages if age != "n/a"]
             n_age_unknown = len(p_ids) - len(age_list)
-            if age_list:
-                min_age, max_age = np.min(age_list), np.max(age_list)
-                mean_age, std_age = np.mean(age_list), np.std(age_list)
 
     template_dict = {
         "sexs": _summarize_participant_sex(sexs),
