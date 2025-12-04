@@ -255,7 +255,7 @@ def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
         zs[i] = raw.info["chs"][s_idx]["loc"][5]
     for i, detector in enumerate(unique_detectors):
         d_idx = np.where(detectors == detector)[0][0]
-        xs[i + n_sources] = raw.info["chs"][d_idx]["loc"][6]
+        xs[n_sources + i] = raw.info["chs"][d_idx]["loc"][6]
         ys[i + n_sources] = raw.info["chs"][d_idx]["loc"][7]
         zs[i + n_sources] = raw.info["chs"][d_idx]["loc"][8]
 
