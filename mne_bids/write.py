@@ -2311,19 +2311,14 @@ def get_anat_landmarks(image, info, trans, fs_subject, fs_subjects_dir=None):
 
 def _get_t1w_mgh(fs_subject, fs_subjects_dir):
     """Return the T1w image in MGH format."""
-    import nibabel as nib
-
-    fs_subjects_dir = get_subjects_dir(fs_subjects_dir, raise_error=True)
-    t1_fname = Path(fs_subjects_dir) / fs_subject / "mri" / "T1.mgz"
-    if not t1_fname.exists():
-        raise ValueError(
-            "Freesurfer recon-all subject folder "
-            "is incorrect or improperly formatted, "
-            f"got {Path(fs_subjects_dir) / fs_subject}"
+    nib = _import_nibabel("get T1w MRI in MGH format")
+    subjects_dir = get_subjects_dir(fs_subjects_dir, raise_error=True)
+    t1_fname = op.join(subjects_dir, fs_subject, 'mri', 'T1.mgz')
+    if not op.exists(t1_fname):
+        raise FileNotFoundError(
+            f'T1.mgz not found for subject {fs_subject} in {subjects_dir}'
         )
-    t1w_img = _load_image(str(t1_fname), name="T1.mgz")
-    t1w_mgh = nib.MGHImage(t1w_img.dataobj, t1w_img.affine)
-    return t1w_mgh
+    return nib.load(t1_fname)
 
 
 def _get_landmarks(landmarks, image_nii, kind=""):
