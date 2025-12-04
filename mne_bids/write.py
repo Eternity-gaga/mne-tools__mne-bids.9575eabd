@@ -1212,25 +1212,11 @@ def _write_raw_eeglab(raw, bids_fname, overwrite):
 
 
 @verbose
-def make_dataset_description(
-    *,
-    path,
-    name,
-    hed_version=None,
-    dataset_type="raw",
-    data_license=None,
-    authors=None,
-    acknowledgements=None,
-    how_to_acknowledge=None,
-    funding=None,
-    ethics_approvals=None,
-    references_and_links=None,
-    doi=None,
-    generated_by=None,
-    source_datasets=None,
-    overwrite=False,
-    verbose=None,
-):
+def make_dataset_description(*, path, name, hed_version=None, dataset_type=
+    'raw', data_license=None, authors=None, acknowledgements=None,
+    how_to_acknowledge=None, funding=None, ethics_approvals=None,
+    references_and_links=None, doi=None, generated_by=None, source_datasets
+    =None, overwrite=False, verbose=None):
     """Create a dataset_description.json file for a BIDS dataset.
 
     The dataset_description.json file is required in BIDS and describes
@@ -1297,102 +1283,64 @@ def make_dataset_description(
     by mne_bids.
 
     """
-    # Convert potential string input into list of strings
-    convert_vars = [authors, funding, references_and_links, ethics_approvals]
-    convert_vars = [
-        [i.strip() for i in var.split(",")] if isinstance(var, str) else var
-        for var in convert_vars
-    ]
-    authors, funding, references_and_links, ethics_approvals = convert_vars
-
-    # Perform input checks
-    if dataset_type not in ["raw", "derivative"]:
-        raise ValueError('`dataset_type` must be either "raw" or "derivative."')
-    if isinstance(doi, str):
-        if not doi.startswith("doi:"):
-            warn(
-                "The `doi` field in dataset_description should be of the "
-                "form `doi:<insert_doi>`"
-            )
-
-    # check generated_by and source_datasets
-    msg_type = "{} must be a list of dicts or None."
-    msg_key = "found unexpected key(s) in dict: {}"
-
-    generated_by_keys = set(["Name", "Version", "Description", "CodeURL", "Container"])
-    if isinstance(generated_by, list):
-        if not all([isinstance(i, dict) for i in generated_by]):
-            raise ValueError(msg_type.format("generated_by"))
-        for i in generated_by:
-            if "Name" not in i:
-                raise ValueError(
-                    '"Name" is a required field for each dict in generated_by'
-                )
-            if not set(i.keys()).issubset(generated_by_keys):
-                raise ValueError(msg_key.format(i.keys() - generated_by_keys))
-    else:
-        if generated_by is not None:
-            raise ValueError(msg_type.format("generated_by"))
-
-    source_ds_keys = set(["URL", "DOI", "Version"])
-    if isinstance(source_datasets, list):
-        if not all([isinstance(i, dict) for i in source_datasets]):
-            raise ValueError(msg_type.format("source_datasets"))
-        for i in source_datasets:
-            if not set(i.keys()).issubset(source_ds_keys):
-                raise ValueError(msg_key.format(i.keys() - source_ds_keys))
-    else:
-        if source_datasets is not None:
-            raise ValueError(msg_type.format("source_datasets"))
-
-    # Prepare dataset_description.json
-    fname = op.join(path, "dataset_description.json")
-    description = OrderedDict(
-        [
-            ("Name", name),
-            ("BIDSVersion", BIDS_VERSION),
-            ("HEDVersion", hed_version),
-            ("DatasetType", dataset_type),
-            ("License", data_license),
-            ("Authors", authors),
-            ("Acknowledgements", acknowledgements),
-            ("HowToAcknowledge", how_to_acknowledge),
-            ("Funding", funding),
-            ("EthicsApprovals", ethics_approvals),
-            ("ReferencesAndLinks", references_and_links),
-            ("DatasetDOI", doi),
-            ("GeneratedBy", generated_by),
-            ("SourceDatasets", source_datasets),
-        ]
-    )
-
-    # Handle potentially existing file contents
-    if op.isfile(fname):
-        with open(fname, encoding="utf-8-sig") as fin:
-            orig_cols = json.load(fin)
-        if "BIDSVersion" in orig_cols and orig_cols["BIDSVersion"] != BIDS_VERSION:
-            warnings.warn(
-                "Conflicting BIDSVersion found in dataset_description.json! "
-                "Consider setting BIDS root to a new directory and redo "
-                "conversion after ensuring all software has been updated. "
-                "Original dataset description will not be overwritten."
-            )
-            overwrite = False
-        for key in description:
-            if description[key] is None or not overwrite:
-                description[key] = orig_cols.get(key, None)
-
-    # default author to make dataset description BIDS compliant
-    # if the user passed an author don't overwrite,
-    # if there was an author there, only overwrite if `overwrite=True`
-    if authors is None and (description["Authors"] is None or overwrite):
-        description["Authors"] = ["[Unspecified1]", "[Unspecified2]"]
-
-    # Only write data that is not None
-    pop_keys = [key for key, val in description.items() if val is None]
-    for key in pop_keys:
-        description.pop(key)
-    _write_json(fname, description, overwrite=True)
+    path = Path(path)
+    path.mkdir(exist_ok=True, parents=True)
+    
+    fname = path / 'dataset_description.json'
+    
+    # Create base structure with required fields
+    data = OrderedDict([
+        ('Name', name),
+        ('BIDSVersion', BIDS_VERSION),
+        ('DatasetType', dataset_type)
+    ])
+    
+    # Add optional fields if provided
+    if hed_version is not None:
+        data['HEDVersion'] = hed_version
+    if data_license is not None:
+        data['License'] = data_license
+    if authors is not None:
+        if isinstance(authors, str):
+            authors = [a.strip() for a in authors.split(',')]
+        data['Authors'] = authors
+    if acknowledgements is not None:
+        data['Acknowledgements'] = acknowledgements
+    if how_to_acknowledge is not None:
+        data['HowToAcknowledge'] = how_to_acknowledge
+    if funding is not None:
+        if isinstance(funding, str):
+            funding = [f.strip() for f in funding.split(',')]
+        data['Funding'] = funding
+    if ethics_approvals is not None:
+        if isinstance(ethics_approvals, str):
+            ethics_approvals = [e.strip() for e in ethics_approvals.split(',')]
+        data['EthicsApprovals'] = ethics_approvals
+    if references_and_links is not None:
+        if isinstance(references_and_links, str):
+            references_and_links = [r.strip() for r in references_and_links.split(',')]
+        data['ReferencesAndLinks'] = references_and_links
+    if doi is not None:
+        data['DatasetDOI'] = doi
+    if generated_by is not None:
+        data['GeneratedBy'] = generated_by
+    if source_datasets is not None:
+        data['SourceDatasets'] = source_datasets
+    
+    # Check if file exists and handle overwrite
+    if fname.exists() and not overwrite:
+        # Merge with existing data, preserving existing fields not being overwritten
+        existing_data = json.loads(fname.read_text(encoding='utf-8'), 
+                                 object_pairs_hook=OrderedDict)
+        # Update existing data with new values, but don't overwrite existing
+        # fields that aren't specified in the new data
+        for key, value in data.items():
+            if key not in existing_data:
+                existing_data[key] = value
+        data = existing_data
+    
+    # Write the file
+    _write_json(fname, data, overwrite=True)
 
 
 @verbose
