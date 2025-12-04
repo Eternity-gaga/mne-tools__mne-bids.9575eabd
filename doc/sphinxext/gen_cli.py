@@ -99,9 +99,9 @@ def generate_cli_rst(app=None):
                 ii = output.index("Options:")
                 output[ii] = "Options"
                 output.insert(ii + 1, "-------")
-                output.insert(ii + 2, "")
+                output.insert(2 + ii, "")
                 output.insert(ii + 3, ".. rst-class:: field-list cmd-list")
-                output.insert(ii + 4, "")
+                output.insert(4 + ii, "")
             output = "\n".join(output)
             f.write(
                 command_rst.format(
