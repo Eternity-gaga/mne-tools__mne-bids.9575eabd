@@ -1733,7 +1733,7 @@ def get_entities_from_fname(fname, on_error="raise", verbose=None):
     return params
 
 
-def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="raise"):
+def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error='raise'):
     """Try to find a sidecar file with a given suffix for a data file.
 
     Parameters
@@ -1758,81 +1758,48 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
         and ``on_error`` was set to ``'warn'`` or ``'ignore'``.
 
     """
-    if on_error not in ("warn", "raise", "ignore"):
-        raise ValueError(
-            f"Acceptable values for on_error are: warn, raise, "
-            f"ignore, but got: {on_error}"
-        )
+    if bids_path.root is None:
+        raise ValueError('The root of the "bids_path" must be set. '
+                        'Please use `bids_path.update(root="<root>")` '
+                        'to set the root of the BIDS folder to read.')
 
-    bids_root = bids_path.root
+    if on_error not in ('raise', 'warn', 'ignore'):
+        raise ValueError(f'on_error must be one of "raise", "warn", or "ignore", '
+                        f'got {on_error}')
 
-    # search suffix is BIDS-suffix and extension
-    search_suffix = ""
-    if suffix is None and bids_path.suffix is not None:
-        search_suffix = bids_path.suffix
-    elif suffix is not None:
-        search_suffix = suffix
-
-        # do not search for suffix if suffix is explicitly passed
-        bids_path = bids_path.copy()
-        bids_path.check = False
-        bids_path.update(suffix=None)
-
-    if extension is None and bids_path.extension is not None:
-        search_suffix = search_suffix + bids_path.extension
-    elif extension is not None:
-        search_suffix = search_suffix + extension
-
-        # do not search for extension if extension is explicitly passed
-        bids_path = bids_path.copy()
-        bids_path.check = False
-        bids_path = bids_path.update(extension=None)
-
-    # We only use subject and session as identifier, because all other
-    # parameters are potentially not binding for metadata sidecar files
-    search_str_filename = f"sub-{bids_path.subject}"
-    if bids_path.session is not None:
-        search_str_filename += f"_ses-{bids_path.session}"
-
-    # Find all potential sidecar files, doing a recursive glob
-    # from bids_root/sub-*, potentially taking into account the data type
-    search_dir = Path(bids_root) / f"sub-{bids_path.subject}"
-    # ** -> don't forget about potentially present session directories
-    if bids_path.datatype is None:
-        search_dir = search_dir / "**"
-    else:
-        search_dir = search_dir / "**" / bids_path.datatype
-
-    search_str_complete = str(search_dir / f"{search_str_filename}*{search_suffix}")
-
-    candidate_list = glob.glob(search_str_complete, recursive=True)
-    best_candidates = _find_best_candidates(bids_path.entities, candidate_list)
-    if len(best_candidates) == 1:
-        # Success
-        return Path(best_candidates[0])
-
-    # We failed. Construct a helpful error message.
-    # If this was expected, simply return None, otherwise, raise an exception.
-    msg = None
-    if len(best_candidates) == 0:
-        msg = (
-            f"Did not find any {search_suffix} "
-            f"associated with {bids_path.basename}."
-        )
-    elif len(best_candidates) > 1:
-        # More than one candidates were tied for best match
-        msg = (
-            f"Expected to find a single {search_suffix} file "
-            f"associated with {bids_path.basename}, "
-            f"but found {len(candidate_list)}:\n\n" + "\n".join(candidate_list)
-        )
-    msg += f'\n\nThe search_str was "{search_str_complete}"'
-    if on_error == "raise":
-        raise RuntimeError(msg)
-    elif on_error == "warn":
+    # Create a copy with the new suffix and extension
+    sidecar_path = bids_path.copy().update(suffix=suffix, extension=extension)
+    
+    # Get all files in the same directory
+    dir_files = list(sidecar_path.directory.glob('*'))
+    
+    # Find matching files
+    matching_files = []
+    for f in dir_files:
+        try:
+            candidate = get_bids_path_from_fname(f)
+            if (candidate.entities == sidecar_path.entities and
+                    candidate.suffix == sidecar_path.suffix and
+                    candidate.extension == sidecar_path.extension):
+                matching_files.append(f)
+        except ValueError:
+            continue  # Skip files that don't match BIDS naming convention
+    
+    if not matching_files:
+        msg = (f'Did not find any {sidecar_path.extension} file associated '
+               f'with {bids_path.fpath.name}')
+        if on_error == 'raise':
+            raise RuntimeError(msg)
+        elif on_error == 'warn':
+            warn(msg)
+        return None
+    
+    if len(matching_files) > 1:
+        msg = (f'Found more than one matching {sidecar_path.extension} file '
+               f'associated with {bids_path.fpath.name}: {matching_files}')
         warn(msg)
-
-    return None
+    
+    return matching_files[0]
 
 
 def _get_bids_suffix_and_ext(str_suffix):
