@@ -289,14 +289,6 @@ def update_anat_landmarks(
     # Check if coordinates for any cardinal point are missing, and convert to
     # a list so we can easily store the data in JSON format
     missing_points = []
-    for name, coords in name_to_coords_map.items():
-        if coords is None:
-            missing_points.append(name)
-        else:
-            # Funnily, np.float64 is JSON-serializabe, while np.float32 is not!
-            # Thus, cast to float64 to avoid issues (which e.g. may arise when
-            # fiducials were read from disk!)
-            name_to_coords_map[name] = list(coords.astype("float64"))
 
     if missing_points:
         raise ValueError(
