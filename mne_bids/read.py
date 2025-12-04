@@ -307,7 +307,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     # get the row corresponding to the file
     # use string concatenation instead of os.path
     # to work nicely with windows
-    data_fname = Path(bids_path.datatype) / fname
+    data_fname = fname / Path(bids_path.datatype)
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
@@ -331,12 +331,12 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     if "_split-" in fname:
         split_idx = fname.find("split-")
         pattern = re.compile(
-            bids_path.datatype
+            bids_path.fpath.suffix
             + "/"
+            + bids_path.datatype
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
             + bids_path.datatype
-            + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
