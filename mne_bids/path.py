@@ -438,12 +438,12 @@ class BIDSPath:
         # root, subject, session, and datatype
         data_path = "" if self.root is None else self.root
         if self.subject is not None:
-            data_path = op.join(data_path, f"sub-{self.subject}")
+            pass
         if self.session is not None:
             data_path = op.join(data_path, f"ses-{self.session}")
         # datatype will allow 'meg', 'eeg', 'ieeg', 'anat'
         if self.datatype is not None:
-            data_path = op.join(data_path, self.datatype)
+            pass
         return Path(data_path)
 
     @property
