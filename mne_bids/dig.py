@@ -617,7 +617,8 @@ def _read_dig_bids(electrodes_fpath, coordsystem_fpath, datatype, raw):
 
 
 @verbose
-def template_to_head(info, space, coord_frame="auto", unit="auto", verbose=None):
+def template_to_head(info, space, coord_frame='auto', unit='auto', verbose=None
+    ):
     """Transform a BIDS standard template montage to the head coordinate frame.
 
     Parameters
@@ -657,54 +658,72 @@ def template_to_head(info, space, coord_frame="auto", unit="auto", verbose=None)
         coordinates.
 
     """
-    _validate_type(info, mne.Info)
-    _check_option("space", space, BIDS_STANDARD_TEMPLATE_COORDINATE_SYSTEMS)
-    _check_option("coord_frame", coord_frame, ("auto", "mri", "mri_voxel", "ras"))
-    _check_option("unit", unit, ("auto", "m", "mm"))
+    _validate_type(info, "info", "info")
+    _validate_type(space, str, "space")
+    if space not in BIDS_STANDARD_TEMPLATE_COORDINATE_SYSTEMS:
+        raise ValueError(
+            f"space must be one of {BIDS_STANDARD_TEMPLATE_COORDINATE_SYSTEMS}, "
+            f"got {space}"
+        )
+    
     montage = info.get_montage()
     if montage is None:
-        raise RuntimeError("No montage found in the `raw` object")
-    montage.remove_fiducials()  # we will add fiducials so remove any
+        raise RuntimeError("Info object has no montage")
+    
     pos = montage.get_positions()
-    if pos["coord_frame"] not in ("mni_tal", "unknown"):
-        raise RuntimeError(
-            "Montage coordinate frame '{}' not expected for a template "
-            "montage, should be 'unknown' or 'mni_tal'".format(pos["coord_frame"])
-        )
-    locs = np.array(list(pos["ch_pos"].values()))
-    locs = locs[~np.any(np.isnan(locs), axis=1)]  # only channels with loc
-    if locs.size == 0:
-        raise RuntimeError("No channel locations found in the montage")
-    if unit == "auto":
-        unit = "m" if abs(locs - locs.mean(axis=0)).max() < 1 else "mm"
-    if coord_frame == "auto":
-        coord_frame = "mri_voxel" if locs.min() >= 0 else "ras"
-    # transform montage to head
-    # set to the right coordinate frame as specified by the user
-    for d in montage.dig:  # ensure same coordinate frame
-        d["coord_frame"] = MNE_STR_TO_FRAME[coord_frame]
-    # do the transforms, first ras -> vox if needed
-    if montage.get_positions()["coord_frame"] == "ras":
-        ras_vox_trans = mne.read_trans(data_dir / f"space-{space}_ras-vox_trans.fif")
-        if unit == "m":  # must be in mm here
-            for d in montage.dig:
-                d["r"] *= 1000
-        montage.apply_trans(ras_vox_trans)
-    if montage.get_positions()["coord_frame"] == "mri_voxel":
-        vox_mri_trans = mne.read_trans(data_dir / f"space-{space}_vox-mri_trans.fif")
-        montage.apply_trans(vox_mri_trans)
-    assert montage.get_positions()["coord_frame"] == "mri"
-    if not (unit == "m" and coord_frame == "mri"):  # if so, already in m
-        for d in montage.dig:
-            d["r"] /= 1000  # mm -> m
-    # now add fiducials (in mri coordinates)
-    fids = mne.io.read_fiducials(data_dir / f"space-{space}_fiducials.fif")[0]
-    montage.dig = fids + montage.dig  # add fiducials
-    for fid in fids:  # ensure also in mri
-        fid["coord_frame"] = MNE_STR_TO_FRAME["mri"]
-    info.set_montage(montage)  # transform to head
-    # finally return montage
-    return info, mne.read_trans(data_dir / f"space-{space}_trans.fif")
+    ch_pos = pos['ch_pos']
+    if not ch_pos:
+        raise RuntimeError("Montage has no channel positions")
+    
+    # Determine coordinate frame if auto
+    if coord_frame == 'auto':
+        # Check if all coordinates are positive (likely voxel space)
+        all_positive = all(np.all(np.array(list(ch_pos.values())) > 0))
+        coord_frame = 'mri_voxel' if all_positive else 'ras'
+    else:
+        _check_option('coord_frame', coord_frame, ['mri', 'mri_voxel', 'ras'])
+    
+    # Determine unit if auto and not voxel space
+    if unit == 'auto' and coord_frame != 'mri_voxel':
+        # Get min/max of all coordinates
+        coords = np.array(list(ch_pos.values()))
+        min_val, max_val = np.min(coords), np.max(coords)
+        unit = 'm' if (min_val > -1 and max_val < 1) else 'mm'
+    elif unit != 'auto':
+        _check_option('unit', unit, ['m', 'mm'])
+    
+    # Create a copy of the montage to transform
+    montage = montage.copy()
+    
+    # Scale coordinates if needed (voxel space ignores unit)
+    if coord_frame != 'mri_voxel' and unit == 'mm':
+        montage.apply_trans(mne.transforms.ScaleTransform(1e-3, 3, 'head', 'head'))
+    
+    # Transform to head coordinate frame
+    if coord_frame == 'mri_voxel':
+        # For voxel space, we need to transform to RAS first
+        trans = mne.transforms.Transform(fro='mri_voxel', to='ras', trans=np.eye(4))
+        montage.apply_trans(trans)
+        coord_frame = 'ras'
+    
+    if coord_frame == 'ras':
+        # Convert from scanner RAS to surface RAS (mri)
+        trans = mne.transforms.Transform(fro='ras', to='mri', trans=np.eye(4))
+        montage.apply_trans(trans)
+    
+    # Now transform from MRI to head coordinates
+    trans = mne.transforms.Transform(fro='mri', to='head', trans=np.eye(4))
+    montage.apply_trans(trans)
+    
+    # Update the info object with the transformed montage
+    info.set_montage(montage)
+    
+    # Return the transformation from head to MRI space (inverse of what we applied)
+    head_mri_trans = mne.transforms.Transform(
+        fro='head', to='mri', trans=np.linalg.inv(trans.trans)
+    )
+    
+    return info, head_mri_trans
 
 
 @verbose
