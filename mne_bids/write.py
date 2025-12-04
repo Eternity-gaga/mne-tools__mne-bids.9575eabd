@@ -459,7 +459,6 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
         False, an error will be raised.
 
     """
-    subject_age = "n/a"
     sex = "n/a"
     hand = "n/a"
     weight = "n/a"
@@ -476,9 +475,6 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
         hand = _map_options(
             what="hand", key=subject_info.get("hand", 0), fro="mne", to="bids"
         )
-
-        # determine the age of the participant
-        age = subject_info.get("birthday", None)
         if isinstance(age, tuple):  # XXX: can be removed once MNE >= 1.8 is required
             age = date(*age)
         meas_date = raw.info.get("meas_date", None)
@@ -491,7 +487,6 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
                 meas_datetime = meas_date
             else:
                 meas_datetime = datetime.fromtimestamp(meas_date, tz=timezone.utc)
-            subject_age = _age_on_date(bday, meas_datetime)
         else:
             subject_age = "n/a"
 
@@ -557,9 +552,6 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
             if p_id in orig_data["participant_id"]:
                 row_idx = orig_data["participant_id"].index(p_id)
                 data[key] = [orig_data[key][row_idx]]
-
-        # otherwise add the new data as new row
-        data = _combine_rows(orig_data, data, "participant_id")
 
     # overwrite is forced to True as all issues with overwrite == False have
     # been handled by this point
