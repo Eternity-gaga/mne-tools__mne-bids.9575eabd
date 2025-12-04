@@ -220,10 +220,6 @@ def _check_types(variables):
 
 def _write_json(fname, dictionary, overwrite=False):
     """Write JSON to a file."""
-    if op.exists(fname) and not overwrite:
-        raise FileExistsError(
-            f'"{fname}" already exists. Please set overwrite to True.'
-        )
 
     json_output = json.dumps(dictionary, indent=4)
     with open(fname, "w", encoding="utf-8") as fid:
