@@ -355,14 +355,6 @@ def _get_landmarks_from_fiducials_file(
     assert digpoints[0]["ident"] == FIFF.FIFFV_POINT_LPA
     assert digpoints[1]["ident"] == FIFF.FIFFV_POINT_NASION
     assert digpoints[2]["ident"] == FIFF.FIFFV_POINT_RPA
-
-    montage_loaded = make_dig_montage(
-        lpa=digpoints[0]["r"],
-        nasion=digpoints[1]["r"],
-        rpa=digpoints[2]["r"],
-        coord_frame="mri",
-    )
-    landmark_coords_mri, _ = _get_fid_coords(dig_points=montage_loaded.dig)
     landmark_coords_mri = np.asarray(
         (
             landmark_coords_mri["lpa"],
