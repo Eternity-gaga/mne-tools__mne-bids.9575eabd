@@ -140,13 +140,6 @@ def _read_events(events, event_id, raw, bids_path=None):
 
     if raw.annotations:
         if event_id is None:
-            logger.info(
-                "The provided raw data contains annotations, but you did not "
-                'pass an "event_id" mapping from annotation descriptions to '
-                "event codes. We will generate arbitrary event codes. "
-                'To specify custom event codes, please pass "event_id".'
-            )
-        else:
             special_annots = {"BAD_ACQ_SKIP"}
             desc_without_id = sorted(
                 set(raw.annotations.description) - set(event_id.keys())
@@ -166,6 +159,13 @@ def _read_events(events, event_id, raw, bids_path=None):
                     f"descriptions. The following entries are missing: "
                     f'{", ".join(desc_without_id)}'
                 )
+        else:
+            logger.info(
+                "The provided raw data contains annotations, but you did not "
+                'pass an "event_id" mapping from annotation descriptions to '
+                "event codes. We will generate arbitrary event codes. "
+                'To specify custom event codes, please pass "event_id".'
+            )
 
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
