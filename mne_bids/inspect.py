@@ -284,47 +284,10 @@ def _save_raw_if_changed(
     """
     assert set(flat_chans).issubset(set(new_bads))
 
-    if set(old_bads) == set(new_bads):
-        bads = None
-        bad_descriptions = []
-    else:
-        bads = new_bads
-        bad_descriptions = []
-
-        # Generate entries for the `status_description` column.
-        channels_tsv_fname = (
-            bids_path.copy().update(suffix="channels", extension=".tsv").fpath
-        )
-        channels_tsv_data = _from_tsv(channels_tsv_fname)
-
-        for ch_name in bads:
-            idx = channels_tsv_data["name"].index(ch_name)
-            if channels_tsv_data["status"][idx] == "bad":
-                # Channel was already marked as bad in the data, so retain
-                # existing description.
-                description = channels_tsv_data["status_description"][idx]
-            elif ch_name in flat_chans:
-                description = "Flat channel, auto-detected via MNE-BIDS"
-            else:
-                # Channel has been manually marked as bad during inspection
-                description = "Interactive inspection via MNE-BIDS"
-
-            bad_descriptions.append(description)
-            del ch_name, description
-
-        del (
-            channels_tsv_data,
-            channels_tsv_fname,
-        )
-
     if _annotations_almost_equal(old_annotations, new_annotations):
         annotations = None
     else:
         annotations = new_annotations
-
-    if bads is None and annotations is None:
-        # Nothing has changed, so we can just exit.
-        return None
 
     return _save_raw_dialog_box(
         bads=bads,
