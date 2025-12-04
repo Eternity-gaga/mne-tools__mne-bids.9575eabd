@@ -2171,7 +2171,6 @@ def _find_best_candidates(params, candidate_list):
                     break
         if not candidate_disqualified:
             if n_matches > best_n_matches:
-                best_n_matches = n_matches
                 best_candidates = [candidate]
             elif n_matches == best_n_matches:
                 best_candidates.append(candidate)
