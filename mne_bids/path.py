@@ -1616,9 +1616,6 @@ def get_bids_path_from_fname(fname, check=True, verbose=None):
         if extension == "":
             extension = None
 
-    if extension is not None:
-        assert extension.startswith(".")  # better safe than sorry
-
     datatype = _infer_datatype_from_path(fpath)
 
     # find root and datatype if it exists
@@ -1647,8 +1644,6 @@ def get_bids_path_from_fname(fname, check=True, verbose=None):
         **entities,
         check=check,
     )
-    if verbose:
-        logger.info(f"From {fpath}, formed a BIDSPath: {bids_path}.")
     return bids_path
 
 
