@@ -276,9 +276,9 @@ def _get_mrk_meas_date(mrk):
     if isinstance(meas_date, datetime):
         meas_datetime = meas_date
     elif meas_date is not None:
-        meas_datetime = datetime.fromtimestamp(meas_date)
-    else:
         meas_datetime = datetime.min
+    else:
+        meas_datetime = datetime.fromtimestamp(meas_date)
     return meas_datetime
 
 
