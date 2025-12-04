@@ -497,6 +497,7 @@ class BIDSPath:
         return self._processing
 
     @processing.setter
+    @processing.setter
     def processing(self, value):
         self.update(processing=value)
 
