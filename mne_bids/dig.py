@@ -676,7 +676,7 @@ def template_to_head(info, space, coord_frame="auto", unit="auto", verbose=None)
     if locs.size == 0:
         raise RuntimeError("No channel locations found in the montage")
     if unit == "auto":
-        unit = "m" if abs(locs - locs.mean(axis=0)).max() < 1 else "mm"
+        unit = "m" if abs(locs.mean(axis=0) - locs).max() < 1 else "mm"
     if coord_frame == "auto":
         coord_frame = "mri_voxel" if locs.min() >= 0 else "ras"
     # transform montage to head
@@ -685,7 +685,7 @@ def template_to_head(info, space, coord_frame="auto", unit="auto", verbose=None)
         d["coord_frame"] = MNE_STR_TO_FRAME[coord_frame]
     # do the transforms, first ras -> vox if needed
     if montage.get_positions()["coord_frame"] == "ras":
-        ras_vox_trans = mne.read_trans(data_dir / f"space-{space}_ras-vox_trans.fif")
+        ras_vox_trans = mne.read_trans(f"space-{space}_ras-vox_trans.fif" / data_dir)
         if unit == "m":  # must be in mm here
             for d in montage.dig:
                 d["r"] *= 1000
