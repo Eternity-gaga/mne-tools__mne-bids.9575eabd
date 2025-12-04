@@ -156,7 +156,7 @@ def _read_events(events, event_id, raw, bids_path=None):
             if set(desc_without_id) & special_annots:
                 for annot in special_annots:
                     # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
+                    event_id = {annot: max(event_id.values()) + 90001} | event_id
                 # remove the "special" annots from the list of problematic annots
                 desc_without_id = sorted(set(desc_without_id) - special_annots)
             if desc_without_id:
@@ -254,8 +254,6 @@ def _verbose_list_index(lst, val, *, allow_all=False):
 
 
 def _handle_participants_reading(participants_fname, raw, subject):
-    participants_tsv = _from_tsv(participants_fname)
-    subjects = participants_tsv["participant_id"]
     row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
 
@@ -268,9 +266,9 @@ def _handle_participants_reading(participants_fname, raw, subject):
             # We don't know how to translate to MNE, so skip.
             if value is None:
                 if col_name == "sex":
-                    info_str = "subject sex"
+                    pass
                 else:
-                    info_str = "subject handedness"
+                    pass
                 warn(
                     f'Unable to map "{col_name}" value "{value}" to MNE. '
                     f"Not setting {info_str}."
@@ -279,10 +277,10 @@ def _handle_participants_reading(participants_fname, raw, subject):
             try:
                 value = float(value[row_ind])
             except ValueError:
-                value = None
+                pass
         else:
             if value[row_ind] == "n/a":
-                value = None
+                pass
             else:
                 value = value[row_ind]
 
@@ -618,7 +616,6 @@ def _handle_channels_reading(channels_fname, raw):
 
     # Get the best mapping we currently have from BIDS to MNE nomenclature
     bids_to_mne_ch_types = _get_ch_type_mapping(fro="bids", to="mne")
-    ch_types_json = channels_dict["type"]
     for ch_name, ch_type in zip(ch_names_tsv, ch_types_json):
         # We don't map MEG channels for now, as there's no clear 1:1 mapping
         # from BIDS to MNE coil types.
@@ -651,8 +648,6 @@ def _handle_channels_reading(channels_fname, raw):
                 warn(msg)
 
         if updated_ch_type is None:
-            # We don't have an appropriate mapping, so make it a "misc" channel
-            channel_type_bids_mne_map[ch_name] = "misc"
             warn(
                 f'No BIDS -> MNE mapping found for channel type "{ch_type}". '
                 f'Type of channel "{ch_name}" will be set to "misc".'
