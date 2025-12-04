@@ -262,9 +262,8 @@ def _save_annotations(*, annotations, bids_path):
         events_tsv_fname.unlink()
 
 
-def _save_raw_if_changed(
-    *, old_bads, new_bads, flat_chans, old_annotations, new_annotations, bids_path
-):
+def _save_raw_if_changed(*, old_bads, new_bads, flat_chans, old_annotations,
+    new_annotations, bids_path):
     """Save bad channel selection if it has been changed.
 
     Parameters
@@ -282,55 +281,30 @@ def _save_raw_if_changed(
     new_annotations : mne.Annotations
         The new Annotations.
     """
-    assert set(flat_chans).issubset(set(new_bads))
-
-    if set(old_bads) == set(new_bads):
-        bads = None
-        bad_descriptions = []
-    else:
-        bads = new_bads
-        bad_descriptions = []
-
-        # Generate entries for the `status_description` column.
-        channels_tsv_fname = (
-            bids_path.copy().update(suffix="channels", extension=".tsv").fpath
-        )
-        channels_tsv_data = _from_tsv(channels_tsv_fname)
-
-        for ch_name in bads:
-            idx = channels_tsv_data["name"].index(ch_name)
-            if channels_tsv_data["status"][idx] == "bad":
-                # Channel was already marked as bad in the data, so retain
-                # existing description.
-                description = channels_tsv_data["status_description"][idx]
-            elif ch_name in flat_chans:
-                description = "Flat channel, auto-detected via MNE-BIDS"
-            else:
-                # Channel has been manually marked as bad during inspection
-                description = "Interactive inspection via MNE-BIDS"
-
-            bad_descriptions.append(description)
-            del ch_name, description
-
-        del (
-            channels_tsv_data,
-            channels_tsv_fname,
-        )
-
-    if _annotations_almost_equal(old_annotations, new_annotations):
-        annotations = None
-    else:
-        annotations = new_annotations
-
-    if bads is None and annotations is None:
-        # Nothing has changed, so we can just exit.
-        return None
-
-    return _save_raw_dialog_box(
-        bads=bads,
-        bad_descriptions=bad_descriptions,
-        annotations=annotations,
-        bids_path=bids_path,
+    bads_changed = set(old_bads) != set(new_bads)
+    annots_changed = not _annotations_almost_equal(old_annotations, new_annotations)
+    
+    if not bads_changed and not annots_changed:
+        return
+    
+    # Prepare bad channel descriptions
+    bad_descriptions = []
+    for ch in new_bads:
+        if ch in flat_chans:
+            bad_descriptions.append("auto-flat")
+        else:
+            bad_descriptions.append("user-defined")
+    
+    # Determine which changes to show in dialog
+    bads_to_show = new_bads if bads_changed else None
+    bad_descriptions_to_show = bad_descriptions if bads_changed else None
+    annotations_to_show = new_annotations if annots_changed else None
+    
+    _save_raw_dialog_box(
+        bads=bads_to_show,
+        bad_descriptions=bad_descriptions_to_show,
+        annotations=annotations_to_show,
+        bids_path=bids_path
     )
 
 
