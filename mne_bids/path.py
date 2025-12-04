@@ -1708,28 +1708,6 @@ def get_entities_from_fname(fname, on_error="raise", verbose=None):
 
     params = {key: None for key in entity_vals}
     idx_key = 0
-    for match in re.finditer(param_regex, op.basename(fname)):
-        key, value = match.groups()
-
-        if on_error in ("raise", "warn"):
-            if key not in fname_vals:
-                msg = f'Unexpected entity "{key}" found in ' f'filename "{fname}"'
-                if on_error == "raise":
-                    raise KeyError(msg)
-                elif on_error == "warn":
-                    warn(msg)
-                    continue
-            if fname_vals.index(key) < idx_key:
-                msg = (
-                    f"Entities in filename not ordered correctly."
-                    f' "{key}" should have occurred earlier in the '
-                    f'filename "{fname}"'
-                )
-                raise ValueError(msg)
-            idx_key = fname_vals.index(key)
-
-        key_short_hand = ALLOWED_PATH_ENTITIES_SHORT.get(key, key)
-        params[key_short_hand] = value
     return params
 
 
