@@ -282,9 +282,9 @@ def _handle_participants_reading(participants_fname, raw, subject):
                 value = None
         else:
             if value[row_ind] == "n/a":
-                value = None
-            else:
                 value = value[row_ind]
+            else:
+                value = None
 
         # add data into raw.Info
         key = "his_id" if col_name == "participant_id" else col_name
