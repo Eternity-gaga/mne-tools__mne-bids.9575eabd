@@ -274,16 +274,8 @@ def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
     _write_tsv(fname, ch_data, overwrite, verbose)
 
 
-def _write_coordsystem_json(
-    *,
-    raw,
-    unit,
-    hpi_coord_system,
-    sensor_coord_system,
-    fname,
-    datatype,
-    overwrite=False,
-):
+def _write_coordsystem_json(*, raw, unit, hpi_coord_system,
+    sensor_coord_system, fname, datatype, overwrite=False):
     """Create a coordsystem.json file and save it.
 
     Parameters
@@ -309,81 +301,49 @@ def _write_coordsystem_json(
         Defaults to False.
 
     """
-    if raw.get_montage() is None:
-        dig = list()
-        coords = dict()
+    if isinstance(sensor_coord_system, (list, tuple)):
+        bids_coord_frame, mne_coord_frame = sensor_coord_system
     else:
-        montage = raw.get_montage()
-        pos = montage.get_positions()
-        dig = list() if montage.dig is None else montage.dig
-        coords = dict(
-            NAS=list() if pos["nasion"] is None else pos["nasion"].tolist(),
-            LPA=list() if pos["lpa"] is None else pos["lpa"].tolist(),
-            RPA=list() if pos["rpa"] is None else pos["rpa"].tolist(),
-        )
+        bids_coord_frame = sensor_coord_system
+        mne_coord_frame = None
 
-    # get the coordinate frame description
-    sensor_coord_system_descr = BIDS_COORD_FRAME_DESCRIPTIONS.get(
-        sensor_coord_system.lower(), "n/a"
-    )
+    # Get the coordinate frame description
+    if bids_coord_frame in BIDS_COORD_FRAME_DESCRIPTIONS:
+        coord_frame_desc = BIDS_COORD_FRAME_DESCRIPTIONS[bids_coord_frame]
+    else:
+        coord_frame_desc = None
 
-    # create the coordinate json data structure based on 'datatype'
+    # Create the coordsystem.json data structure based on datatype
+    coordsystem_dict = {
+        f"{datatype.upper()}CoordinateSystem": bids_coord_frame,
+        f"{datatype.upper()}CoordinateUnits": unit,
+    }
+
+    if coord_frame_desc is not None:
+        coordsystem_dict[f"{datatype.upper()}CoordinateDescription"] = coord_frame_desc
+
+    # Add MEG-specific fields if needed
     if datatype == "meg":
-        hpi = {d["ident"]: d for d in dig if d["kind"] == FIFF.FIFFV_POINT_HPI}
-        if hpi:
-            for ident in hpi.keys():
-                coords[f"coil{ident:d}"] = hpi[ident]["r"].tolist()
-
-        fid_json = {
-            "MEGCoordinateSystem": sensor_coord_system,
-            "MEGCoordinateUnits": unit,  # XXX validate this
-            "MEGCoordinateSystemDescription": sensor_coord_system_descr,
-            "HeadCoilCoordinates": coords,
-            "HeadCoilCoordinateSystem": hpi_coord_system,
-            "HeadCoilCoordinateUnits": unit,  # XXX validate this
-            "AnatomicalLandmarkCoordinates": coords,
-            "AnatomicalLandmarkCoordinateSystem": sensor_coord_system,
-            "AnatomicalLandmarkCoordinateUnits": unit,
-        }
-    elif datatype == "eeg":
-        fid_json = {
-            "EEGCoordinateSystem": sensor_coord_system,
-            "EEGCoordinateUnits": unit,
-            "EEGCoordinateSystemDescription": sensor_coord_system_descr,
-            "AnatomicalLandmarkCoordinates": coords,
-            "AnatomicalLandmarkCoordinateSystem": sensor_coord_system,
-            "AnatomicalLandmarkCoordinateUnits": unit,
-        }
-    elif datatype == "ieeg":
-        fid_json = {
-            # (Other, Pixels, ACPC)
-            "iEEGCoordinateSystem": sensor_coord_system,
-            "iEEGCoordinateSystemDescription": sensor_coord_system_descr,
-            "iEEGCoordinateUnits": unit,  # m (MNE), mm, cm , or pixels
-        }
-    elif datatype == "nirs":
-        fid_json = {
-            "NIRSCoordinateSystem": sensor_coord_system,
-            "NIRSCoordinateSystemDescription": sensor_coord_system_descr,
-            "NIRSCoordinateUnits": unit,
-        }
-
-    # note that any coordsystem.json file shared within sessions
-    # will be the same across all runs (currently). So
-    # overwrite is set to True always
-    # XXX: improve later when BIDS is updated
-    # check that there already exists a coordsystem.json
-    if Path(fname).exists() and not overwrite:
-        with open(fname, encoding="utf-8-sig") as fin:
-            coordsystem_dict = json.load(fin)
-        if fid_json != coordsystem_dict:
-            raise RuntimeError(
-                f"Trying to write coordsystem.json, but it already "
-                f"exists at {fname} and the contents do not match. "
-                f"You must differentiate this coordsystem.json file "
-                f'from the existing one, or set "overwrite" to True.'
+        coordsystem_dict["HeadCoilCoordinates"] = hpi_coord_system
+        if raw.filenames:
+            coordsystem_dict["MEGCoordinateSystemDescription"] = (
+                "The coordinate system for the MEG sensors is defined by the "
+                "manufacturer from the following file: " + raw.filenames[0]
             )
-    _write_json(fname, fid_json, overwrite=True)
+
+    # Add anatomical landmarks if available
+    if hasattr(raw.info, "dig"):
+        dig_points = {d["ident"]: d for d in raw.info["dig"]}
+        landmarks = {
+            "LPA": dig_points.get(FIFF.FIFFV_POINT_LPA, None),
+            "RPA": dig_points.get(FIFF.FIFFV_POINT_RPA, None),
+            "Nasion": dig_points.get(FIFF.FIFFV_POINT_NASION, None),
+        }
+        for name, point in landmarks.items():
+            if point is not None:
+                coordsystem_dict[name] = list(point["r"])
+
+    _write_json(fname, coordsystem_dict, overwrite=overwrite)
 
 
 def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=False):
