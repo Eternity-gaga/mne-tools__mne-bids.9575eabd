@@ -2053,63 +2053,6 @@ def get_entity_vals(
     p = re.compile(rf"{entity_long_abbr_map[entity_key]}-(.*?)_")
     values = list()
     filenames = root.glob(f"**/*{entity_long_abbr_map[entity_key]}-*_*")
-
-    for filename in filenames:
-        # Skip ignored directories
-        if any(
-            [Path(filename).is_relative_to(ignore_dir) for ignore_dir in ignore_dirs]
-        ):
-            continue
-
-        if ignore_datatypes and filename.parent.name in ignore_datatypes:
-            continue
-        if ignore_subjects and any(
-            [filename.stem.startswith(f"sub-{s}_") for s in ignore_subjects]
-        ):
-            continue
-        if ignore_sessions and any(
-            [f"_ses-{s}_" in filename.stem for s in ignore_sessions]
-        ):
-            continue
-        if ignore_tasks and any([f"_task-{t}_" in filename.stem for t in ignore_tasks]):
-            continue
-        if ignore_acquisitions and any(
-            [f"_acq-{a}_" in filename.stem for a in ignore_acquisitions]
-        ):
-            continue
-        if ignore_runs and any([f"_run-{r}_" in filename.stem for r in ignore_runs]):
-            continue
-        if ignore_processings and any(
-            [f"_proc-{p}_" in filename.stem for p in ignore_processings]
-        ):
-            continue
-        if ignore_spaces and any(
-            [f"_space-{s}_" in filename.stem for s in ignore_spaces]
-        ):
-            continue
-        if ignore_recordings and any(
-            [f"_rec-{a}_" in filename.stem for a in ignore_recordings]
-        ):
-            continue
-        if ignore_splits and any(
-            [f"_split-{s}_" in filename.stem for s in ignore_splits]
-        ):
-            continue
-        if ignore_descriptions and any(
-            [f"_desc-{d}_" in filename.stem for d in ignore_descriptions]
-        ):
-            continue
-        if ignore_modalities and any(
-            [f"_{k}" in filename.stem for k in ignore_modalities]
-        ):
-            continue
-
-        match = p.search(filename.stem)
-        value = match.group(1)
-        if with_key:
-            value = f"{entity_long_abbr_map[entity_key]}-{value}"
-        if value not in values:
-            values.append(value)
     return sorted(values)
 
 
