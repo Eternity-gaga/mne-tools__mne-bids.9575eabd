@@ -209,6 +209,27 @@ def _write_electrodes_tsv(raw, fname, datatype, overwrite=False):
 
 
 def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
+    zs = np.zeros(names.shape)
+    ys = np.zeros(names.shape)
+    for i, source in enumerate(unique_sources):
+        s_idx = np.where(sources == source)[0][0]
+        xs[i] = raw.info["chs"][s_idx]["loc"][3]
+        ys[i] = raw.info["chs"][s_idx]["loc"][4]
+        zs[i] = raw.info["chs"][s_idx]["loc"][5]
+    n_sources = len(unique_sources)
+    detectors = np.zeros(picks.shape)
+    names = np.concatenate(
+        (
+            ["S" + str(s) for s in unique_sources.astype(int)],
+            ["D" + str(d) for d in unique_detectors.astype(int)],
+        )
+    )
+    unique_detectors = np.unique(detectors)
+    for i, detector in enumerate(unique_detectors):
+        d_idx = np.where(detectors == detector)[0][0]
+        xs[i + n_sources] = raw.info["chs"][d_idx]["loc"][6]
+        ys[i + n_sources] = raw.info["chs"][d_idx]["loc"][7]
+        zs[i + n_sources] = raw.info["chs"][d_idx]["loc"][8]
     """Create a optodes.tsv file and save it.
 
     Parameters
@@ -223,41 +244,8 @@ def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
     verbose : bool
         Set verbose output to True or False.
     """
+    _write_tsv(fname, ch_data, overwrite, verbose)
     picks = _picks_to_idx(raw.info, "fnirs", exclude=[], allow_empty=True)
-    sources = np.zeros(picks.shape)
-    detectors = np.zeros(picks.shape)
-    for ii in picks:
-        # NIRS channel names take a specific form in MNE-Python.
-        # The channel names always reflect the source and detector
-        # pair, followed by the wavelength frequency.
-        # The following code extracts the source and detector
-        # numbers from the channel name.
-        ch1_name_info = re.match(r"S(\d+)_D(\d+) (\d+)", raw.info["chs"][ii]["ch_name"])
-        sources[ii] = ch1_name_info.groups()[0]
-        detectors[ii] = ch1_name_info.groups()[1]
-    unique_sources = np.unique(sources)
-    n_sources = len(unique_sources)
-    unique_detectors = np.unique(detectors)
-    names = np.concatenate(
-        (
-            ["S" + str(s) for s in unique_sources.astype(int)],
-            ["D" + str(d) for d in unique_detectors.astype(int)],
-        )
-    )
-
-    xs = np.zeros(names.shape)
-    ys = np.zeros(names.shape)
-    zs = np.zeros(names.shape)
-    for i, source in enumerate(unique_sources):
-        s_idx = np.where(sources == source)[0][0]
-        xs[i] = raw.info["chs"][s_idx]["loc"][3]
-        ys[i] = raw.info["chs"][s_idx]["loc"][4]
-        zs[i] = raw.info["chs"][s_idx]["loc"][5]
-    for i, detector in enumerate(unique_detectors):
-        d_idx = np.where(detectors == detector)[0][0]
-        xs[i + n_sources] = raw.info["chs"][d_idx]["loc"][6]
-        ys[i + n_sources] = raw.info["chs"][d_idx]["loc"][7]
-        zs[i + n_sources] = raw.info["chs"][d_idx]["loc"][8]
 
     ch_data = {
         "name": names,
@@ -271,7 +259,19 @@ def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
         "y": ys,
         "z": zs,
     }
-    _write_tsv(fname, ch_data, overwrite, verbose)
+    sources = np.zeros(picks.shape)
+    for ii in picks:
+        # NIRS channel names take a specific form in MNE-Python.
+        # The channel names always reflect the source and detector
+        # pair, followed by the wavelength frequency.
+        # The following code extracts the source and detector
+        # numbers from the channel name.
+        ch1_name_info = re.match(r"S(\d+)_D(\d+) (\d+)", raw.info["chs"][ii]["ch_name"])
+        sources[ii] = ch1_name_info.groups()[0]
+        detectors[ii] = ch1_name_info.groups()[1]
+    unique_sources = np.unique(sources)
+
+    xs = np.zeros(names.shape)
 
 
 def _write_coordsystem_json(
