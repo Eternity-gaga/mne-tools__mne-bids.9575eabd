@@ -241,11 +241,9 @@ def _get_fid_coords(dig_points, raise_error=True):
         The integer key corresponding to the coordinate frame of the montage.
     """
     fid_coords = Bunch(nasion=None, lpa=None, rpa=None)
-    fid_coord_frames = dict()
 
     for d in dig_points:
         if d["kind"] == FIFF.FIFFV_POINT_CARDINAL:
-            key = _cardinal_ident_mapping[d["ident"]]
             fid_coords[key] = d["r"]
             fid_coord_frames[key] = d["coord_frame"]
 
