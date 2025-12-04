@@ -99,8 +99,7 @@ def inspect_dataset(
     """
     allowed_extensions = set(
         ALLOWED_DATATYPE_EXTENSIONS["meg"]
-        + ALLOWED_DATATYPE_EXTENSIONS["eeg"]
-        + ALLOWED_DATATYPE_EXTENSIONS["ieeg"]
+        + ALLOWED_DATATYPE_EXTENSIONS["eeg"] + ALLOWED_DATATYPE_EXTENSIONS["ieeg"]
     )
 
     bids_paths = [
