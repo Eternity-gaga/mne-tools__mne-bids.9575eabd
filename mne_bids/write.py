@@ -2453,14 +2453,6 @@ def write_anat(
     # XXX For now, only support writing a single run.
     bids_path.update(run=None)
 
-    # this file is anat
-    if bids_path.datatype is None:
-        bids_path.update(datatype="anat")
-
-    # default to T1w
-    if not bids_path.suffix:
-        bids_path.update(suffix="T1w")
-
     #  data is compressed Nifti
     bids_path.update(extension=".nii.gz")
 
@@ -2472,8 +2464,6 @@ def write_anat(
 
     # Check if we have necessary conditions for writing a sidecar JSON
     if write_sidecar:
-        if not isinstance(landmarks, dict):
-            landmarks = {"": landmarks}
         img_json = {}
         for kind, this_landmarks in landmarks.items():
             img_json.update(_get_landmarks(this_landmarks, image_nii, kind=kind)[0])
@@ -2493,16 +2483,6 @@ def write_anat(
                 landmarks_deface = next(iter(landmarks.items()))[1]
             _, landmarks_deface = _get_landmarks(landmarks_deface, image_nii)
             image_nii = _deface(image_nii, landmarks_deface, deface)
-
-    # Save anatomical data
-    if op.exists(bids_path):
-        if overwrite:
-            os.remove(bids_path)
-        else:
-            raise OSError(
-                f"Wanted to write a file but it already exists and "
-                f'`overwrite` is set to False. File: "{bids_path}"'
-            )
 
     nib.save(image_nii, bids_path.fpath)
 
