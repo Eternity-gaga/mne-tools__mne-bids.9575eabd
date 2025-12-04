@@ -2226,22 +2226,9 @@ def _path_to_str(var):
         return str(var)
 
 
-def _filter_fnames(
-    fnames,
-    *,
-    subject=None,
-    session=None,
-    task=None,
-    acquisition=None,
-    run=None,
-    processing=None,
-    recording=None,
-    space=None,
-    split=None,
-    description=None,
-    suffix=None,
-    extension=None,
-):
+def _filter_fnames(fnames, *, subject=None, session=None, task=None,
+    acquisition=None, run=None, processing=None, recording=None, space=None,
+    split=None, description=None, suffix=None, extension=None):
     """Filter a list of BIDS filenames / paths based on BIDS entity values.
 
     Input can be str or list of str.
@@ -2249,70 +2236,77 @@ def _filter_fnames(
     Parameters
     ----------
     fnames : iterable of pathlib.Path | iterable of str
+        The filenames to filter.
+    subject : str | None
+        The subject ID to filter by.
+    session : str | None
+        The session ID to filter by.
+    task : str | None
+        The task name to filter by.
+    acquisition : str | None
+        The acquisition parameter to filter by.
+    run : str | None
+        The run number to filter by.
+    processing : str | None
+        The processing label to filter by.
+    recording : str | None
+        The recording name to filter by.
+    space : str | None
+        The coordinate space to filter by.
+    split : str | None
+        The split number to filter by.
+    description : str | None
+        The description to filter by.
+    suffix : str | None
+        The suffix to filter by.
+    extension : str | None
+        The file extension to filter by.
 
     Returns
     -------
     list of pathlib.Path
-
+        The filtered filenames.
     """
-    subject = _ensure_tuple(subject)
-    session = _ensure_tuple(session)
-    task = _ensure_tuple(task)
-    acquisition = _ensure_tuple(acquisition)
-    run = _ensure_tuple(run)
-    processing = _ensure_tuple(processing)
-    space = _ensure_tuple(space)
-    recording = _ensure_tuple(recording)
-    split = _ensure_tuple(split)
-    description = _ensure_tuple(description)
-    suffix = _ensure_tuple(suffix)
-    extension = _ensure_tuple(extension)
-
-    leading_path_str = r".*\/?"  # nothing or something ending with a `/`
-    sub_str = r"sub-(" + "|".join(subject) + ")" if subject else r"sub-([^_]+)"
-    ses_str = r"_ses-(" + "|".join(session) + ")" if session else r"(|_ses-([^_]+))"
-    task_str = r"_task-(" + "|".join(task) + ")" if task else r"(|_task-([^_]+))"
-    acq_str = (
-        r"_acq-(" + "|".join(acquisition) + ")" if acquisition else r"(|_acq-([^_]+))"
-    )
-    run_str = r"_run-(" + "|".join(run) + ")" if run else r"(|_run-([^_]+))"
-    proc_str = (
-        r"_proc-(" + "|".join(processing) + ")" if processing else r"(|_proc-([^_]+))"
-    )
-    space_str = r"_space-(" + "|".join(space) + ")" if space else r"(|_space-([^_]+))"
-    rec_str = r"_rec-(" + "|".join(recording) + ")" if recording else r"(|_rec-([^_]+))"
-    split_str = r"_split-(" + "|".join(split) + ")" if split else r"(|_split-([^_]+))"
-    desc_str = (
-        r"_desc-(" + "|".join(description) + ")" if description else r"(|_desc-([^_]+))"
-    )
-    suffix_str = r"_(" + "|".join(suffix) + ")" if suffix else r"_([^_]+)"
-    ext_str = r"(" + "|".join(extension) + ")" if extension else r".([^_]+)"
-
-    regexp = (
-        leading_path_str
-        + sub_str
-        + ses_str
-        + task_str
-        + acq_str
-        + run_str
-        + proc_str
-        + space_str
-        + rec_str
-        + split_str
-        + desc_str
-        + suffix_str
-        + ext_str
-    )
-
-    # Convert to str so we can apply the regexp ...
-    fnames = [str(f) for f in fnames]
-
-    # https://stackoverflow.com/a/51246151/1944216
-    fnames_filtered = sorted(filter(re.compile(regexp).match, fnames))
-
-    # ... and return Paths.
-    fnames_filtered = [Path(f) for f in fnames_filtered]
-    return fnames_filtered
+    filtered = []
+    for fname in fnames:
+        fname = Path(fname)
+        entities = get_entities_from_fname(fname.name)
+        
+        # Check if all specified entities match
+        match = True
+        if subject is not None and entities.get('subject') != subject:
+            match = False
+        if session is not None and entities.get('session') != session:
+            match = False
+        if task is not None and entities.get('task') != task:
+            match = False
+        if acquisition is not None and entities.get('acquisition') != acquisition:
+            match = False
+        if run is not None and entities.get('run') != run:
+            match = False
+        if processing is not None and entities.get('processing') != processing:
+            match = False
+        if recording is not None and entities.get('recording') != recording:
+            match = False
+        if space is not None and entities.get('space') != space:
+            match = False
+        if split is not None and entities.get('split') != split:
+            match = False
+        if description is not None and entities.get('description') != description:
+            match = False
+            
+        # Check suffix and extension
+        if suffix is not None:
+            fname_suffix = fname.stem.split('_')[-1]
+            if fname_suffix != suffix:
+                match = False
+        if extension is not None and fname.suffix != extension:
+            match = False
+            
+        if match:
+            filtered.append(fname)
+            
+    return filtered
 
 
 def find_matching_paths(
