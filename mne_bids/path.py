@@ -447,7 +447,7 @@ class BIDSPath:
         return Path(data_path)
 
     @property
-    def subject(self) -> str | None:
+    def subject(self) ->(str | None):
         """The subject ID."""
         return self._subject
 
