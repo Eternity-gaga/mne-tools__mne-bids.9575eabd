@@ -57,62 +57,36 @@ command_rst = """
 
 def generate_cli_rst(app=None):
     """Generate the command line interface docs."""
-    out_dir = op.abspath(op.join(op.dirname(__file__), "..", "generated"))
+    from mne_bids.commands import __all__ as commands
+    from mne_bids.commands import get_parser_dict
+
+    out_dir = op.join(op.dirname(__file__), "..", "generated")
+    out_fname = op.join(out_dir, "cli.rst")
     if not op.isdir(out_dir):
-        os.mkdir(out_dir)
-    out_fname = op.join(out_dir, "cli.rst.new")
+        os.makedirs(out_dir)
 
-    cli_path = op.abspath(
-        op.join(os.path.dirname(__file__), "..", "..", "mne_bids", "commands")
-    )
-    fnames = sorted(
-        [op.basename(fname) for fname in glob.glob(op.join(cli_path, "mne_bids*.py"))]
-    )
-    iterator = sphinx.util.display.status_iterator(
-        fnames, "generating MNE-BIDS cli help ... ", length=len(fnames)
-    )
-    with open(out_fname, "w", encoding="utf-8") as f:
-        f.write(header)
-        for fname in iterator:
-            cmd_name = fname[:-3]
-            run_name = op.join(cli_path, fname)
-            output, _ = run_subprocess(
-                [sys.executable, run_name, "--help"], verbose=False
-            )
-            output = output.splitlines()
+    # Write header
+    with open(out_fname + ".new", "w") as fid:
+        fid.write(header)
 
-            # Swap usage and title lines
-            output[0], output[2] = output[2], output[0]
+        # Get all commands and their parsers
+        parser_dict = get_parser_dict()
 
-            # Add header marking
-            for idx in (1, 0):
-                output.insert(idx, "-" * len(output[0]))
+        for command in sorted(commands):
+            parser = parser_dict[command]
+            # Format command name with underline
+            underline = "=" * len(command)
+            # Get description from parser
+            description = parser.description.replace("\n", " ")
+            # Write command documentation
+            fid.write(command_rst.format(
+                command,
+                command,
+                underline,
+                description
+            ))
 
-            # Add code styling for the "Usage: " line
-            for li, line in enumerate(output):
-                if line.startswith("Usage: mne_bids "):
-                    output[li] = f"Usage: ``{line[7:]}``"
-                    break
-
-            # Turn "Options:" into field list
-            if "Options:" in output:
-                ii = output.index("Options:")
-                output[ii] = "Options"
-                output.insert(ii + 1, "-------")
-                output.insert(ii + 2, "")
-                output.insert(ii + 3, ".. rst-class:: field-list cmd-list")
-                output.insert(ii + 4, "")
-            output = "\n".join(output)
-            f.write(
-                command_rst.format(
-                    cmd_name,
-                    cmd_name.replace("mne_bids_", "mne_bids "),
-                    "=" * len(cmd_name),
-                    output,
-                )
-            )
-    _replace_md5(out_fname)
-    print("[Done]")
+    _replace_md5(out_fname + ".new")
 
 
 def _replace_md5(fname):
