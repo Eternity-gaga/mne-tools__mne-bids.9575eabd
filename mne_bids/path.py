@@ -471,6 +471,7 @@ class BIDSPath:
 
     @task.setter
     def task(self, value):
+        """TODO: Implement this function"""
         self.update(task=value)
 
     @property
