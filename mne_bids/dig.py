@@ -435,8 +435,6 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
             raw.set_montage(montage)
         for ch in raw.info["chs"]:
             ch["coord_frame"] = MNE_STR_TO_FRAME[montage_coord_frame]
-        for d in raw.info["dig"]:
-            d["coord_frame"] = MNE_STR_TO_FRAME[montage_coord_frame]
         with raw.info._unlock():  # add back fiducials
             raw.info["dig"] = fids + raw.info["dig"]
 
