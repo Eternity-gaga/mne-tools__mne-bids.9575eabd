@@ -2193,26 +2193,35 @@ def _get_datatypes_for_sub(*, root, sub, ses=None):
 
 
 def _infer_datatype(*, root, sub, ses):
-    # Check which suffix is available for this particular
-    # subject & session. If we get no or multiple hits, throw an error.
+    """Infer the BIDS datatype from directory structure.
+    
+    Parameters
+    ----------
+    root : path-like
+        Path to the BIDS root directory.
+    sub : str
+        The subject ID.
+    ses : str | None
+        The session ID.
 
-    modalities = _get_datatypes_for_sub(root=root, sub=sub, ses=ses)
-
-    # We only want to handle electrophysiological data here.
-    allowed_recording_modalities = ["meg", "eeg", "ieeg"]
-    modalities = list(set(modalities) & set(allowed_recording_modalities))
-    if not modalities:
-        raise ValueError("No electrophysiological data found.")
-    elif len(modalities) >= 2:
-        msg = (
-            f"Found data of more than one recording datatype. Please "
-            f"pass the `suffix` parameter to specify which data to load. "
-            f"Found the following modalitiess: {modalities}"
-        )
-        raise RuntimeError(msg)
-
-    assert len(modalities) == 1
-    return modalities[0]
+    Returns
+    -------
+    datatype : str | None
+        The inferred datatype (e.g., 'meg', 'eeg', 'ieeg', 'anat') or None
+        if no valid datatype directory was found.
+    """
+    subject_dir = Path(root) / f"sub-{sub}"
+    if ses is not None:
+        subject_dir = subject_dir / f"ses-{ses}"
+    
+    if not subject_dir.exists():
+        return None
+        
+    # Get all subdirectories that match allowed datatypes
+    datatype_dirs = [d.name for d in subject_dir.iterdir() 
+                    if d.is_dir() and d.name in ALLOWED_DATATYPES]
+    
+    return datatype_dirs[0] if datatype_dirs else None
 
 
 def _path_to_str(var):
