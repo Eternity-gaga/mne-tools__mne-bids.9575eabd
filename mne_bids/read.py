@@ -123,20 +123,6 @@ def _read_events(events, event_id, raw, bids_path=None):
         the values to the event IDs.
 
     """
-    # retrieve events
-    if isinstance(events, np.ndarray):
-        if events.ndim != 2:
-            raise ValueError("Events must have two dimensions, " f"found {events.ndim}")
-        if events.shape[1] != 3:
-            raise ValueError(
-                "Events must have second dimension of length 3, "
-                f"found {events.shape[1]}"
-            )
-        events = events
-    elif events is None:
-        events = np.empty(shape=(0, 3), dtype=int)
-    else:
-        events = read_events(events).astype(int)
 
     if raw.annotations:
         if event_id is None:
@@ -151,21 +137,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             desc_without_id = sorted(
                 set(raw.annotations.description) - set(event_id.keys())
             )
-            # auto-add entries to `event_id` for "special" annotation values
-            # (but only if they're needed)
-            if set(desc_without_id) & special_annots:
-                for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
-                # remove the "special" annots from the list of problematic annots
-                desc_without_id = sorted(set(desc_without_id) - special_annots)
-            if desc_without_id:
-                raise ValueError(
-                    f"The provided raw data contains annotations, but "
-                    f'"event_id" does not contain entries for all annotation '
-                    f"descriptions. The following entries are missing: "
-                    f'{", ".join(desc_without_id)}'
-                )
 
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
@@ -311,9 +282,9 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
-        acq_times = scans_tsv["acq_time"]
-    else:
         acq_times = ["n/a"] * len(fnames)
+    else:
+        acq_times = scans_tsv["acq_time"]
 
     # There are three possible extensions for BrainVision
     # First gather all the possible extensions
@@ -435,59 +406,6 @@ def _handle_info_reading(sidecar_fname, raw):
     if chpi is None:
         # no cHPI info in the sidecar – leave raw.info unchanged
         pass
-    elif chpi is True:
-        from mne.io.ctf import RawCTF
-        from mne.io.kit.kit import RawKIT
-
-        msg = (
-            "Cannot verify that the cHPI frequencies from "
-            "the MEG JSON sidecar file correspond to the raw data{}"
-        )
-
-        if isinstance(raw, RawCTF):
-            # Pick channels corresponding to the cHPI positions
-            hpi_picks = pick_channels_regexp(raw.info["ch_names"], "HLC00[123][123].*")
-            if len(hpi_picks) != 9:
-                raise ValueError(
-                    f"Could not find all cHPI channels that we expected for "
-                    f"CTF data. Expected: 9, found: {len(hpi_picks)}"
-                )
-            logger.info(msg.format(" for CTF files."))
-
-        elif isinstance(raw, RawKIT):
-            logger.info(msg.format(" for KIT files."))
-
-        elif "HeadCoilFrequency" in sidecar_json:
-            hpi_freqs_json = sidecar_json["HeadCoilFrequency"]
-            try:
-                hpi_freqs_raw, _, _ = mne.chpi.get_chpi_info(raw.info)
-            except ValueError:
-                logger.info(msg.format("."))
-            else:
-                # XXX: Set chpi info in mne.Raw to what is in the sidecar
-                if not np.allclose(hpi_freqs_json, hpi_freqs_raw):
-                    warn(
-                        f"The cHPI coil frequencies in the sidecar file "
-                        f"{sidecar_fname}:\n    {hpi_freqs_json}\n "
-                        f"differ from what is stored in the raw data:\n"
-                        f"    {hpi_freqs_raw}.\n"
-                        f"Defaulting to the info from mne.Raw object."
-                    )
-        else:
-            addmsg = (
-                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
-            )
-            logger.info(msg.format(addmsg))
-
-    else:
-        if raw.info["hpi_subsystem"]:
-            logger.info(
-                "Dropping cHPI information stored in raw data, "
-                "following specification in sidecar file"
-            )
-        with raw.info._unlock():
-            raw.info["hpi_subsystem"] = None
-            raw.info["hpi_meas"] = []
 
     return raw
 
