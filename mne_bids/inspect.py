@@ -418,9 +418,16 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
         _global_vars["dialog_fig"] = None
 
     def _keypress_callback(event):
-        if event.key in ["enter", "return"]:
+        """Handle key presses in the save dialog box.
+    
+        Parameters
+        ----------
+        event : matplotlib.backend_bases.KeyEvent
+            The key press event.
+        """
+        if event.key == 'enter':
             _save_callback(event)
-        elif event.key == _global_vars["mne_close_key"]:
+        elif event.key == 'escape':
             _dont_save_callback(event)
 
     # Connect events to callback functions.
