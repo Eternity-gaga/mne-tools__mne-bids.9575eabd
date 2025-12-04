@@ -420,8 +420,6 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
     def _keypress_callback(event):
         if event.key in ["enter", "return"]:
             _save_callback(event)
-        elif event.key == _global_vars["mne_close_key"]:
-            _dont_save_callback(event)
 
     # Connect events to callback functions.
     save_button.on_clicked(_save_callback)
