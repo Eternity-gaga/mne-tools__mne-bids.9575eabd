@@ -2116,18 +2116,23 @@ def get_entity_vals(
 def _mkdir_p(path, overwrite=False):
     """Create a directory, making parent directories as needed [1].
 
+    Parameters
+    ----------
+    path : path-like
+        The directory path to create.
+    overwrite : bool
+        If True and the directory already exists, it will be removed and
+        recreated. If False (default), existing directories are kept as-is.
+
     References
     ----------
     .. [1] stackoverflow.com/questions/600268/mkdir-p-functionality-in-python
 
     """
-    if overwrite and op.isdir(path):
+    path = Path(path)
+    if overwrite and path.exists():
         sh.rmtree(path)
-        logger.info(f"Clearing path: {path}")
-
-    os.makedirs(path, exist_ok=True)
-    if not op.isdir(path):
-        logger.info(f"Creating folder: {path}")
+    path.mkdir(parents=True, exist_ok=True)
 
 
 def _find_best_candidates(params, candidate_list):
