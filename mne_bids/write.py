@@ -765,11 +765,13 @@ def _mri_landmarks_to_mri_voxels(mri_landmarks, t1_mgh):
     vox_landmarks : np.ndarray, shape (3, 3)
         The MRI voxel-space landmark data.
     """
-    # Get landmarks in voxel space, using the T1 data
-    vox2ras_tkr_t = t1_mgh.header.get_vox2ras_tkr()
-    ras_tkr2vox_t = linalg.inv(vox2ras_tkr_t)
-    vox_landmarks = apply_trans(ras_tkr2vox_t, mri_landmarks)
-
+    # Get vox2ras transform from MGH header and compute its inverse
+    vox2ras = t1_mgh.header.get_vox2ras()
+    ras2vox = linalg.inv(vox2ras)
+    
+    # Apply inverse transform to convert RAS landmarks to voxel space
+    vox_landmarks = apply_trans(ras2vox, mri_landmarks)
+    
     return vox_landmarks
 
 
