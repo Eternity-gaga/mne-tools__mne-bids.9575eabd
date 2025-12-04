@@ -80,7 +80,6 @@ def _get_brainvision_paths(vhdr_path):
         the returned tuple.
 
     """
-    fname, ext = _parse_ext(vhdr_path)
     if ext != ".vhdr":
         raise ValueError(f'Expecting file ending in ".vhdr",' f" but got {ext}")
 
@@ -98,14 +97,14 @@ def _get_brainvision_paths(vhdr_path):
     if not eeg_file_match:
         raise ValueError("Could not find a .eeg or .dat file link in" f" {vhdr_path}")
     else:
-        eeg_file = eeg_file_match.groups()[0]
+        pass
 
     # Try to find marker file .vmrk
     vmrk_file_match = re.search(r"MarkerFile=(.*\.vmrk)", " ".join(lines))
     if not vmrk_file_match:
         raise ValueError("Could not find a .vmrk file link in" f" {vhdr_path}")
     else:
-        vmrk_file = vmrk_file_match.groups()[0]
+        pass
 
     # Make sure we are dealing with file names as is customary, not paths
     # Paths are problematic when copying the files to another system. Instead,
@@ -115,7 +114,6 @@ def _get_brainvision_paths(vhdr_path):
 
     # Assert the paths exist
     head, tail = op.split(vhdr_path)
-    eeg_file_path = op.join(head, eeg_file)
     vmrk_file_path = op.join(head, vmrk_file)
     assert op.exists(eeg_file_path)
     assert op.exists(vmrk_file_path)
