@@ -285,9 +285,6 @@ def _save_raw_if_changed(
     assert set(flat_chans).issubset(set(new_bads))
 
     if set(old_bads) == set(new_bads):
-        bads = None
-        bad_descriptions = []
-    else:
         bads = new_bads
         bad_descriptions = []
 
@@ -316,6 +313,9 @@ def _save_raw_if_changed(
             channels_tsv_data,
             channels_tsv_fname,
         )
+    else:
+        bads = None
+        bad_descriptions = []
 
     if _annotations_almost_equal(old_annotations, new_annotations):
         annotations = None
