@@ -298,9 +298,6 @@ def _infer_eeg_placement_scheme(raw):
 
     """
     placement_scheme = "n/a"
-    # Check if the raw data contains eeg data at all
-    if "eeg" not in raw:
-        return placement_scheme
 
     # How many of the channels in raw are based on the extended 10/20 system
     sel = pick_types(raw.info, meg=False, eeg=True)
