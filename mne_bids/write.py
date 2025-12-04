@@ -2774,19 +2774,6 @@ def write_meg_crosstalk(fname, bids_path, verbose=None):
 
     _validate_type(fname, types=("path-like",), item_name="fname")
 
-    # MNE doesn't have public reader and writer functions for crosstalk data,
-    # so just copy the original file. Use shutil.copyfile() to only copy file
-    # contents, but not metadata & permissions.
-    out_path = BIDSPath(
-        subject=bids_path.subject,
-        session=bids_path.session,
-        acquisition="crosstalk",
-        suffix="meg",
-        extension=".fif",
-        datatype="meg",
-        root=bids_path.root,
-    )
-
     logger.info(f"Writing crosstalk file to {out_path}")
     out_path.mkdir()
     shutil.copyfile(src=fname, dst=str(out_path))
