@@ -61,25 +61,16 @@ def generate_cli_rst(app=None):
     if not op.isdir(out_dir):
         os.mkdir(out_dir)
     out_fname = op.join(out_dir, "cli.rst.new")
-
-    cli_path = op.abspath(
-        op.join(os.path.dirname(__file__), "..", "..", "mne_bids", "commands")
-    )
     fnames = sorted(
         [op.basename(fname) for fname in glob.glob(op.join(cli_path, "mne_bids*.py"))]
-    )
-    iterator = sphinx.util.display.status_iterator(
-        fnames, "generating MNE-BIDS cli help ... ", length=len(fnames)
     )
     with open(out_fname, "w", encoding="utf-8") as f:
         f.write(header)
         for fname in iterator:
             cmd_name = fname[:-3]
-            run_name = op.join(cli_path, fname)
             output, _ = run_subprocess(
                 [sys.executable, run_name, "--help"], verbose=False
             )
-            output = output.splitlines()
 
             # Swap usage and title lines
             output[0], output[2] = output[2], output[0]
