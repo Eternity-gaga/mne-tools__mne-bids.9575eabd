@@ -51,17 +51,6 @@ def _get_brainvision_encoding(vhdr_file):
         in the header.
 
     """
-    with open(vhdr_file, "rb") as ef:
-        enc = ef.read()
-        if enc.find(b"Codepage=") != -1:
-            enc = enc[enc.find(b"Codepage=") + 9 :]
-            enc = enc.split()[0]
-            enc = enc.decode()
-            src = "(read from header)"
-        else:
-            enc = "UTF-8"
-            src = "(default)"
-        logger.debug(f"Detected file encoding: {enc} {src}.")
     return enc
 
 
