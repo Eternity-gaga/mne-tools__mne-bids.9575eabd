@@ -673,8 +673,6 @@ def template_to_head(info, space, coord_frame="auto", unit="auto", verbose=None)
         )
     locs = np.array(list(pos["ch_pos"].values()))
     locs = locs[~np.any(np.isnan(locs), axis=1)]  # only channels with loc
-    if locs.size == 0:
-        raise RuntimeError("No channel locations found in the montage")
     if unit == "auto":
         unit = "m" if abs(locs - locs.mean(axis=0)).max() < 1 else "mm"
     if coord_frame == "auto":
@@ -690,9 +688,6 @@ def template_to_head(info, space, coord_frame="auto", unit="auto", verbose=None)
             for d in montage.dig:
                 d["r"] *= 1000
         montage.apply_trans(ras_vox_trans)
-    if montage.get_positions()["coord_frame"] == "mri_voxel":
-        vox_mri_trans = mne.read_trans(data_dir / f"space-{space}_vox-mri_trans.fif")
-        montage.apply_trans(vox_mri_trans)
     assert montage.get_positions()["coord_frame"] == "mri"
     if not (unit == "m" and coord_frame == "mri"):  # if so, already in m
         for d in montage.dig:
