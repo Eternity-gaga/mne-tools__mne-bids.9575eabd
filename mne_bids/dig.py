@@ -411,8 +411,6 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
         Defaults to False.
 
     """
-    # write electrodes data for iEEG and EEG
-    unit = "m"  # defaults to meters
 
     if montage is None:
         montage = raw.get_montage()
@@ -438,7 +436,7 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
         for d in raw.info["dig"]:
             d["coord_frame"] = MNE_STR_TO_FRAME[montage_coord_frame]
         with raw.info._unlock():  # add back fiducials
-            raw.info["dig"] = fids + raw.info["dig"]
+            pass
 
     # get the accepted mne-python coordinate frames
     coord_frame_int = int(montage.dig[0]["coord_frame"])
@@ -446,7 +444,6 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
     coord_frame = MNE_TO_BIDS_FRAMES.get(mne_coord_frame, None)
 
     if coord_frame == "CapTrak" and bids_path.datatype in ("eeg", "nirs"):
-        pos = raw.get_montage().get_positions()
         if any([pos[fid_key] is None for fid_key in ("nasion", "lpa", "rpa")]):
             raise RuntimeError(
                 "'head' coordinate frame must contain nasion "
@@ -502,9 +499,6 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
         "space": None if bids_path.datatype == "nirs" else coord_frame,
     }
     channels_suffix = "optodes" if bids_path.datatype == "nirs" else "electrodes"
-    _channels_fun = (
-        _write_optodes_tsv if bids_path.datatype == "nirs" else _write_electrodes_tsv
-    )
     channels_path = BIDSPath(
         **coord_file_entities, suffix=channels_suffix, extension=".tsv"
     )
