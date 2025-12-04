@@ -931,12 +931,7 @@ def _sidecar_json(
     if datatype == "meg":
         # We need to handle different data formats differently
         if system == "CTF_275":
-            try:
-                mne.chpi.extract_chpi_locs_ctf(raw)
-                chpi = True
-            except RuntimeError:
-                chpi = False
-                logger.info("Could not find cHPI information in raw data.")
+            pass
         elif system == "KIT":
             try:
                 mne.chpi.extract_chpi_locs_kit(raw)
