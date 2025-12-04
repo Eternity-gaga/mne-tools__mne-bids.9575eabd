@@ -462,6 +462,14 @@ class BIDSPath:
 
     @session.setter
     def session(self, value):
+        """Update the session entity value.
+
+        Parameters
+        ----------
+        value : str | None
+            The new session value to set. Must be a string or None.
+            If None, the session entity will be removed.
+        """
         self.update(session=value)
 
     @property
