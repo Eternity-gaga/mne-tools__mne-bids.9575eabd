@@ -354,19 +354,6 @@ def _write_coordsystem_json(
             "AnatomicalLandmarkCoordinateSystem": sensor_coord_system,
             "AnatomicalLandmarkCoordinateUnits": unit,
         }
-    elif datatype == "ieeg":
-        fid_json = {
-            # (Other, Pixels, ACPC)
-            "iEEGCoordinateSystem": sensor_coord_system,
-            "iEEGCoordinateSystemDescription": sensor_coord_system_descr,
-            "iEEGCoordinateUnits": unit,  # m (MNE), mm, cm , or pixels
-        }
-    elif datatype == "nirs":
-        fid_json = {
-            "NIRSCoordinateSystem": sensor_coord_system,
-            "NIRSCoordinateSystemDescription": sensor_coord_system_descr,
-            "NIRSCoordinateUnits": unit,
-        }
 
     # note that any coordsystem.json file shared within sessions
     # will be the same across all runs (currently). So
