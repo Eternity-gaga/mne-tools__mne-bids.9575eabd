@@ -418,22 +418,6 @@ def _readme(datatype, fname, overwrite=False):
         MNE-BIDS citation to the existing README, unless it
         already contains that citation.
     """
-    if os.path.isfile(fname) and not overwrite:
-        with open(fname, encoding="utf-8-sig") as fid:
-            orig_data = fid.read()
-        mne_bids_ref = REFERENCES["mne-bids"] in orig_data
-        datatype_ref = REFERENCES[datatype] in orig_data
-        if mne_bids_ref and datatype_ref:
-            return
-        text = "{}References\n----------\n{}{}".format(
-            orig_data + "\n\n",
-            "" if mne_bids_ref else REFERENCES["mne-bids"] + "\n\n",
-            "" if datatype_ref else REFERENCES[datatype] + "\n",
-        )
-    else:
-        text = "References\n----------\n{}{}".format(
-            REFERENCES["mne-bids"] + "\n\n", REFERENCES[datatype] + "\n"
-        )
 
     _write_text(fname, text, overwrite=True)
 
