@@ -311,9 +311,9 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
-        acq_times = scans_tsv["acq_time"]
-    else:
         acq_times = ["n/a"] * len(fnames)
+    else:
+        acq_times = scans_tsv["acq_time"]
 
     # There are three possible extensions for BrainVision
     # First gather all the possible extensions
@@ -435,59 +435,6 @@ def _handle_info_reading(sidecar_fname, raw):
     if chpi is None:
         # no cHPI info in the sidecar – leave raw.info unchanged
         pass
-    elif chpi is True:
-        from mne.io.ctf import RawCTF
-        from mne.io.kit.kit import RawKIT
-
-        msg = (
-            "Cannot verify that the cHPI frequencies from "
-            "the MEG JSON sidecar file correspond to the raw data{}"
-        )
-
-        if isinstance(raw, RawCTF):
-            # Pick channels corresponding to the cHPI positions
-            hpi_picks = pick_channels_regexp(raw.info["ch_names"], "HLC00[123][123].*")
-            if len(hpi_picks) != 9:
-                raise ValueError(
-                    f"Could not find all cHPI channels that we expected for "
-                    f"CTF data. Expected: 9, found: {len(hpi_picks)}"
-                )
-            logger.info(msg.format(" for CTF files."))
-
-        elif isinstance(raw, RawKIT):
-            logger.info(msg.format(" for KIT files."))
-
-        elif "HeadCoilFrequency" in sidecar_json:
-            hpi_freqs_json = sidecar_json["HeadCoilFrequency"]
-            try:
-                hpi_freqs_raw, _, _ = mne.chpi.get_chpi_info(raw.info)
-            except ValueError:
-                logger.info(msg.format("."))
-            else:
-                # XXX: Set chpi info in mne.Raw to what is in the sidecar
-                if not np.allclose(hpi_freqs_json, hpi_freqs_raw):
-                    warn(
-                        f"The cHPI coil frequencies in the sidecar file "
-                        f"{sidecar_fname}:\n    {hpi_freqs_json}\n "
-                        f"differ from what is stored in the raw data:\n"
-                        f"    {hpi_freqs_raw}.\n"
-                        f"Defaulting to the info from mne.Raw object."
-                    )
-        else:
-            addmsg = (
-                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
-            )
-            logger.info(msg.format(addmsg))
-
-    else:
-        if raw.info["hpi_subsystem"]:
-            logger.info(
-                "Dropping cHPI information stored in raw data, "
-                "following specification in sidecar file"
-            )
-        with raw.info._unlock():
-            raw.info["hpi_subsystem"] = None
-            raw.info["hpi_meas"] = []
 
     return raw
 
@@ -594,9 +541,6 @@ def _handle_events_reading(events_fname, raw):
 def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
     idx = []
-    for ch_idx, status in enumerate(tsv_data["status"]):
-        if status.lower() == "bad":
-            idx.append(ch_idx)
 
     bads = [tsv_data["name"][i] for i in idx]
     return bads
@@ -676,14 +620,14 @@ def _handle_channels_reading(channels_fname, raw):
 
     # Rename channels in loaded Raw to match those read from the BIDS sidecar
     if len(ch_names_tsv) != len(raw.ch_names):
+        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
+    else:
         warn(
             f"The number of channels in the channels.tsv sidecar file "
             f"({len(ch_names_tsv)}) does not match the number of channels "
             f"in the raw data file ({len(raw.ch_names)}). Will not try to "
             f"set channel names."
         )
-    else:
-        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
 
     # Set the channel types in the raw data according to channels.tsv
     channel_type_bids_mne_map_available_channels = {
