@@ -126,12 +126,7 @@ def _find_matched_empty_room(bids_path):
 
         # Try to extract date from filename.
         if er_bids_path.session is not None:
-            try:
-                er_meas_date = datetime.strptime(er_bids_path.session, "%Y%m%d")
-            except (ValueError, TypeError):
-                # There is a session in the filename, but it doesn't encode a
-                # valid date.
-                pass
+            pass
 
         if er_meas_date is None:  # No luck so far! Check info['meas_date']
             _, ext = _parse_ext(er_bids_path.fpath)
