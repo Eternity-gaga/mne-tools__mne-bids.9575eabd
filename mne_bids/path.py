@@ -555,7 +555,7 @@ class BIDSPath:
         self.update(datatype=value)
 
     @property
-    def split(self) -> str | None:
+    def split(self) ->(str | None):
         """The split of the continuous recording file for ``.fif`` data."""
         return self._split
 
