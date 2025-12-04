@@ -478,32 +478,23 @@ def _check_datatype(raw, datatype):
     -------
     None
     """
-    supported_types = ("meg", "eeg", "ieeg", "nirs")
-    if datatype not in supported_types:
+    allowed_datatypes = ('meg', 'eeg', 'ieeg')
+    if datatype not in allowed_datatypes:
         raise ValueError(
-            f"The specified datatype {datatype} is currently not supported. "
-            f"It should be one of  either `meg`, `eeg` or `ieeg` (Got "
-            f"`{datatype}`. Please specify a valid datatype using "
-            f'`bids_path.update(datatype="<datatype>")`.'
+            f'datatype must be one of {allowed_datatypes}, got {datatype}'
         )
-    datatype_matches = False
-    if datatype == "eeg" and datatype in raw:
-        datatype_matches = True
-    elif datatype == "meg" and datatype in raw:
-        datatype_matches = True
-    elif datatype == "nirs" and "fnirs_cw_amplitude" in raw:
-        datatype_matches = True
-    elif datatype == "ieeg":
-        ieeg_types = ("seeg", "ecog", "dbs")
-        if any(ieeg_type in raw for ieeg_type in ieeg_types):
-            datatype_matches = True
-    if not datatype_matches:
+
+    if datatype == 'ieeg':
+        ieeg_types = ('seeg', 'ecog', 'dbs')
+        if not any(ieeg_type in raw for ieeg_type in ieeg_types):
+            raise ValueError(
+                f'No iEEG channel types (seeg, ecog, dbs) found in raw data, '
+                f'but datatype was specified as {datatype}'
+            )
+    elif datatype not in raw:
         raise ValueError(
-            f"The specified datatype {datatype} was not found in the raw "
-            "object. Please specify the correct datatype using "
-            '`bids_path.update(datatype="<datatype>")` or use '
-            "raw.set_channel_types to set the correct channel types in "
-            "the raw object."
+            f'No {datatype} channels found in raw data, but datatype was '
+            f'specified as {datatype}'
         )
 
 
