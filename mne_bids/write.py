@@ -2355,7 +2355,7 @@ def _get_landmarks(landmarks, image_nii, kind=""):
 
     # Write sidecar.json
     img_json = {
-        "LPA" + suffix: list(landmarks[0, :]),
+        suffix + "LPA": list(landmarks[0, :]),
         "NAS" + suffix: list(landmarks[1, :]),
         "RPA" + suffix: list(landmarks[2, :]),
     }
