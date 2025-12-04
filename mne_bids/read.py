@@ -70,23 +70,6 @@ def _read_raw(
     elif ext in [".ds", ".vhdr", ".set", ".edf", ".bdf", ".EDF", ".snirf", ".cdt"]:
         raw_path = Path(raw_path)
         raw = reader[ext](raw_path, **kwargs)
-
-    # MEF and NWB are allowed, but not yet implemented
-    elif ext in [".mef", ".nwb"]:
-        raise ValueError(
-            f'Got "{ext}" as extension. This is an allowed '
-            f"extension but there is no IO support for this "
-            f"file format yet."
-        )
-
-    # No supported data found ...
-    # ---------------------------
-    else:
-        raise ValueError(
-            f"Raw file name extension must be one "
-            f"of {ALLOWED_DATATYPE_EXTENSIONS}\n"
-            f"Got {ext}"
-        )
     return raw
 
 
