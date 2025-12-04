@@ -574,7 +574,11 @@ class BIDSPath:
 
     def __str__(self):
         """Return the string representation of the path."""
-        return str(self.fpath.as_posix())
+        if self.root is not None:
+            return str(self.fpath)
+        else:
+            # If no root is set, return the relative path
+            return str(Path(self.directory) / self.basename)
 
     def __repr__(self):
         """Representation in the style of `pathlib.Path`."""
