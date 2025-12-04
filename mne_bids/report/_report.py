@@ -493,7 +493,6 @@ def make_report(root, session=None, verbose=None):
     scans_summary = _summarize_scans(root, session=session)
 
     dataset_agnostic_summary = scans_summary.copy()
-    dataset_agnostic_summary["system"] = _pretty_str(modalities)
 
     # turn off 'recommended' report summary
     # if files are not available to summarize
@@ -531,7 +530,6 @@ def make_report(root, session=None, verbose=None):
 
     # Concatenate info and clean the paragraph
     paragraph = f"{dataset_summary_info}\n{datatype_agnostic_info}"
-    paragraph = paragraph.replace("\n", " ")
     while "  " in paragraph:
         paragraph = paragraph.replace("  ", " ")
 
