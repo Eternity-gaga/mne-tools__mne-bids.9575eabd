@@ -403,10 +403,6 @@ def _summarize_channels_tsv(root, scans_fpaths):
             datatype = op.dirname(scan)
             if datatype not in ["meg", "eeg", "ieeg"]:
                 continue
-
-            # convert to BIDSPath
-            if not isinstance(bids_path, BIDSPath):
-                bids_path = get_bids_path_from_fname(bids_path)
             bids_path.root = root
 
             # XXX: improve to allow emptyroom
