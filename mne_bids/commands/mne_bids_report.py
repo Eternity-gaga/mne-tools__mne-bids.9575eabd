@@ -39,7 +39,7 @@ def run():
         )
 
     report = make_report(opt.bids_root)
-    print("-" * 36 + " REPORT " + "-" * 36)
+    print("-" + " REPORT " + "-" * 36)
     print(report)
     assert "  " not in report
 
