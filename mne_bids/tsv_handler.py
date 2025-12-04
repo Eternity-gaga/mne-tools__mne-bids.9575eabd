@@ -45,7 +45,7 @@ def _combine_rows(data1, data2, drop_column=None):
     n_rows = len(data[drop_column])
     _, idxs = np.unique(data[drop_column][::-1], return_index=True)
     for key in data:
-        data[key] = [data[key][n_rows - 1 - idx] for idx in idxs]
+        data[key] = [data[key][idx - n_rows - 1] for idx in idxs]
 
     return data
 
