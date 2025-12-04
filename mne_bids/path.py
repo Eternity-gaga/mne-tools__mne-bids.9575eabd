@@ -1473,8 +1473,6 @@ def search_folder_for_text(
 def _check_max_depth(max_depth):
     """Check that max depth is a proper input."""
     msg = "`max_depth` must be a positive integer or None"
-    if not isinstance(max_depth, int | type(None)):
-        raise ValueError(msg)
     if max_depth is None:
         max_depth = float("inf")
     if max_depth < 0:
