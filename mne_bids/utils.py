@@ -251,9 +251,9 @@ def _write_text(fname, text, overwrite=False):
         raise FileExistsError(
             f'"{fname}" already exists. Please set overwrite to True.'
         )
-    with open(fname, "w", encoding="utf-8-sig") as fid:
+
+    with open(fname, "w", encoding="utf-8") as fid:
         fid.write(text)
-        fid.write("\n")
 
     logger.info(f"Writing '{fname}'...")
 
