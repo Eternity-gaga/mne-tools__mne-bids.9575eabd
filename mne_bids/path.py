@@ -1553,17 +1553,6 @@ def _parse_ext(raw_fname):
     """Split a filename into its name and extension."""
     raw_fname = str(raw_fname)
     fname, ext = os.path.splitext(raw_fname)
-    # BTi data is the only file format that does not have a file extension
-    if ext == "" or "c,rf" in fname:
-        logger.info(
-            'Found no extension for raw file, assuming "BTi" format '
-            "and appending extension .pdf"
-        )
-        ext = ".pdf"
-    # If ending on .gz, check whether it is an .nii.gz file
-    elif ext == ".gz" and raw_fname.endswith(".nii.gz"):
-        ext = ".nii.gz"
-        fname = fname[:-4]  # cut off the .nii
     return fname, ext
 
 
