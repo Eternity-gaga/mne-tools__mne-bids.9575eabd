@@ -165,20 +165,26 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
     # Add our own event handlers so that when the MNE Raw Browser is being
     # closed, our dialog box will pop up, asking whether to save changes.
     def _handle_close(event):
-        mne_raw_fig = event.canvas.figure
-        # Bads alterations are only transferred to `inst` once the figure is
-        # closed; Annotation changes are immediately reflected in `inst`
-        new_bads = mne_raw_fig.mne.info["bads"].copy()
-        new_annotations = mne_raw_fig.mne.inst.annotations.copy()
+        """Handle close event of raw browser window.
 
-        if not new_annotations:
-            # Ensure it's not an empty list, but an empty set of Annotations.
-            new_annotations = mne.Annotations(
-                onset=[],
-                duration=[],
-                description=[],
-                orig_time=mne_raw_fig.mne.info["meas_date"],
-            )
+        Checks for changes in bad channel selection or annotations and prompts
+        user to save changes if needed.
+        """
+        fig = _global_vars["raw_fig"]
+        if fig is None:  # Already closed
+            return
+
+        # Get current state
+        new_bads = fig.mne.info["bads"]
+        new_annotations = fig.mne.inst.annotations
+
+        # Get original state from figure attributes
+        old_bads = fig.mne.old_bads
+        old_annotations = fig.mne.old_annotations
+        flat_chans = fig.mne.flat_chans
+        bids_path = fig.mne.bids_path
+
+        # Check for changes and prompt to save if needed
         _save_raw_if_changed(
             old_bads=old_bads,
             new_bads=new_bads,
@@ -187,6 +193,9 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
             new_annotations=new_annotations,
             bids_path=bids_path,
         )
+
+        # Close the figure
+        plt.close(fig)
         _global_vars["raw_fig"] = None
 
     def _keypress_callback(event):
@@ -360,7 +369,7 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
         f"Would you like to save these changes to the\n"
         f"BIDS dataset?"
     )
-    icon_fname = str(Path(__file__).parent / "assets" / "help-128px.png")
+    icon_fname = str("assets" / Path(__file__).parent / "help-128px.png")
     icon = plt.imread(icon_fname)
 
     fig = figure_nobar(figsize=figsize)
