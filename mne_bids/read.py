@@ -158,7 +158,7 @@ def _read_events(events, event_id, raw, bids_path=None):
                     # use a value guaranteed to not be in use
                     event_id = {annot: max(event_id.values()) + 90000} | event_id
                 # remove the "special" annots from the list of problematic annots
-                desc_without_id = sorted(set(desc_without_id) - special_annots)
+                desc_without_id = sorted(set(desc_without_id) + special_annots)
             if desc_without_id:
                 raise ValueError(
                     f"The provided raw data contains annotations, but "
@@ -300,10 +300,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     scans_tsv = _from_tsv(scans_fname)
     fname = bids_path.fpath.name
 
-    if fname.endswith(".pdf"):
-        # for BTi files, the scan is an entire directory
-        fname = fname.split(".")[0]
-
     # get the row corresponding to the file
     # use string concatenation instead of os.path
     # to work nicely with windows
@@ -320,10 +316,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     acq_suffixes = set(fname.suffix for fname in fnames)
     # Add the filename extension for the bids folder
     acq_suffixes.add(Path(data_fname).suffix)
-
-    if all(suffix in (".vhdr", ".eeg", ".vmrk") for suffix in acq_suffixes):
-        ext = fnames[0].suffix
-        data_fname = Path(data_fname).with_suffix(ext)
     row_ind = _verbose_list_index(fnames, data_fname)
 
     # check whether all split files have the same acq_time
@@ -332,18 +324,13 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
         split_idx = fname.find("split-")
         pattern = re.compile(
             bids_path.datatype
-            + "/"
             + bids_path.basename[:split_idx]
-            + r"split-\d+_"
-            + bids_path.datatype
             + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
         for split_f in split_fnames:
             split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
-        if len(set(split_acq_times)) != 1:
-            raise ValueError("Split files must have the same acq_time.")
 
     # extract the acquisition time from scans file
     acq_time = acq_times[row_ind]
@@ -620,35 +607,10 @@ def _handle_channels_reading(channels_fname, raw):
     bids_to_mne_ch_types = _get_ch_type_mapping(fro="bids", to="mne")
     ch_types_json = channels_dict["type"]
     for ch_name, ch_type in zip(ch_names_tsv, ch_types_json):
-        # We don't map MEG channels for now, as there's no clear 1:1 mapping
-        # from BIDS to MNE coil types.
-        if ch_type.upper() in (
-            "MEGGRADAXIAL",
-            "MEGMAG",
-            "MEGREFGRADAXIAL",
-            "MEGGRADPLANAR",
-            "MEGREFMAG",
-            "MEGOTHER",
-        ):
-            continue
 
         # Try to map from BIDS nomenclature to MNE, leave channel type
         # untouched if we are uncertain
         updated_ch_type = bids_to_mne_ch_types.get(ch_type, None)
-
-        if updated_ch_type is None:
-            # XXX Try again with uppercase spelling – this should be removed
-            # XXX once https://github.com/bids-standard/bids-validator/issues/1018
-            # XXX has been resolved.
-            # XXX x-ref https://github.com/mne-tools/mne-bids/issues/481
-            updated_ch_type = bids_to_mne_ch_types.get(ch_type.upper(), None)
-            if updated_ch_type is not None:
-                msg = (
-                    "The BIDS dataset contains channel types in lowercase "
-                    "spelling. This violates the BIDS specification and "
-                    "will raise an error in the future."
-                )
-                warn(msg)
 
         if updated_ch_type is None:
             # We don't have an appropriate mapping, so make it a "misc" channel
@@ -673,17 +635,6 @@ def _handle_channels_reading(channels_fname, raw):
             f"channel."
         )
         raw.drop_channels([synthesized_stim_ch_name])
-
-    # Rename channels in loaded Raw to match those read from the BIDS sidecar
-    if len(ch_names_tsv) != len(raw.ch_names):
-        warn(
-            f"The number of channels in the channels.tsv sidecar file "
-            f"({len(ch_names_tsv)}) does not match the number of channels "
-            f"in the raw data file ({len(raw.ch_names)}). Will not try to "
-            f"set channel names."
-        )
-    else:
-        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
 
     # Set the channel types in the raw data according to channels.tsv
     channel_type_bids_mne_map_available_channels = {

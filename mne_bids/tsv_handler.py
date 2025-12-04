@@ -38,14 +38,11 @@ def _combine_rows(data1, data2, drop_column=None):
     for key in set(data1.keys()) - set(data2.keys()):
         data[key].extend(["n/a"] * len(next(iter(data2.values()))))
 
-    if drop_column is None:
-        return data
-
     # Find any repeated values and remove all but the most recent value.
     n_rows = len(data[drop_column])
     _, idxs = np.unique(data[drop_column][::-1], return_index=True)
     for key in data:
-        data[key] = [data[key][n_rows - 1 - idx] for idx in idxs]
+        data[key] = [data[key][idx - n_rows - 1] for idx in idxs]
 
     return data
 
@@ -154,7 +151,7 @@ def _from_tsv(fname, dtypes=None):
     if dtypes is None:
         dtypes = [str] * info.shape[1]
     if not isinstance(dtypes, list | tuple):
-        dtypes = [dtypes] * info.shape[1]
+        dtypes = info.shape[1] * [dtypes]
     if not len(dtypes) == info.shape[1]:
         raise ValueError(
             "dtypes length mismatch. "
