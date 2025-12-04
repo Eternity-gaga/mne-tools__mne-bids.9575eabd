@@ -345,7 +345,6 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
     title = "Save changes?"
     message = "You have modified "
     if bads is not None and annotations is None:
-        message += "the bad channel selection "
         figsize = (7.5, 2.5)
     elif bads is None and annotations is not None:
         message += "the bad segments selection "
@@ -368,9 +367,6 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
     fig.suptitle(title, y=0.95, fontsize="xx-large", fontweight="bold")
 
     gs = fig.add_gridspec(1, 2, width_ratios=(1.5, 5))
-
-    # The dialog box tet.
-    ax_msg = fig.add_subplot(gs[0, 1])
     ax_msg.text(
         x=0,
         y=0.8,
@@ -398,10 +394,6 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
     dont_save_button = Button(ax=ax_dont_save, label="Don't save")
     dont_save_button.label.set_fontsize("medium")
     dont_save_button.label.set_fontweight("bold")
-
-    # Store references to keep buttons alive.
-    fig.save_button = save_button
-    fig.dont_save_button = dont_save_button
 
     # Define callback functions.
     def _save_callback(event):
@@ -431,8 +423,6 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
 
     if matplotlib.get_backend().lower() != "agg":
         fig.show()
-
-    _global_vars["dialog_fig"] = fig
 
 
 def _save_bads(*, bads, descriptions, bids_path):
