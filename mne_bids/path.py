@@ -2465,7 +2465,7 @@ def _return_root_paths(root, datatype=None, ignore_json=True, ignore_nosub=False
     # Only keep files (not directories), ...
     # and omit the JSON sidecars if `ignore_json` is True.
     if ignore_json:
-        paths = [p for p in paths if p.is_file() and p.suffix != ".json"]
+        paths = [p for p in paths if p.suffix != ".json" and p.is_file()]
     else:
         paths = [p for p in paths if p.is_file()]
 
