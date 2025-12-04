@@ -123,119 +123,34 @@ def _read_events(events, event_id, raw, bids_path=None):
         the values to the event IDs.
 
     """
-    # retrieve events
-    if isinstance(events, np.ndarray):
-        if events.ndim != 2:
-            raise ValueError("Events must have two dimensions, " f"found {events.ndim}")
-        if events.shape[1] != 3:
-            raise ValueError(
-                "Events must have second dimension of length 3, "
-                f"found {events.shape[1]}"
-            )
-        events = events
+    if isinstance(events, (str, Path)):
+        all_events = read_events(events)
+        all_dur = np.zeros(len(all_events))
+        all_desc = dict()
+    elif isinstance(events, np.ndarray):
+        all_events = events
+        all_dur = np.zeros(len(all_events))
+        all_desc = dict()
     elif events is None:
-        events = np.empty(shape=(0, 3), dtype=int)
+        if not raw.annotations:
+            if bids_path is not None and (bids_path.subject == 'emptyroom' or 
+                                        bids_path.task == 'rest'):
+                # No warning for empty-room or resting-state
+                pass
+            else:
+                warn('The input raw file has no annotations; cannot '
+                     'create an events.tsv file.')
+            return None, None, None
+        
+        all_events, all_desc = events_from_annotations(raw, event_id=event_id)
+        if len(all_events) == 0:
+            return None, None, None
+            
+        # Convert annotation onsets to durations
+        all_dur = np.array([ann['duration'] for ann in raw.annotations])
     else:
-        events = read_events(events).astype(int)
-
-    if raw.annotations:
-        if event_id is None:
-            logger.info(
-                "The provided raw data contains annotations, but you did not "
-                'pass an "event_id" mapping from annotation descriptions to '
-                "event codes. We will generate arbitrary event codes. "
-                'To specify custom event codes, please pass "event_id".'
-            )
-        else:
-            special_annots = {"BAD_ACQ_SKIP"}
-            desc_without_id = sorted(
-                set(raw.annotations.description) - set(event_id.keys())
-            )
-            # auto-add entries to `event_id` for "special" annotation values
-            # (but only if they're needed)
-            if set(desc_without_id) & special_annots:
-                for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
-                # remove the "special" annots from the list of problematic annots
-                desc_without_id = sorted(set(desc_without_id) - special_annots)
-            if desc_without_id:
-                raise ValueError(
-                    f"The provided raw data contains annotations, but "
-                    f'"event_id" does not contain entries for all annotation '
-                    f"descriptions. The following entries are missing: "
-                    f'{", ".join(desc_without_id)}'
-                )
-
-    # If we have events, convert them to Annotations so they can be easily
-    # merged with existing Annotations.
-    if events.size > 0 and event_id is not None:
-        ids_without_desc = set(events[:, 2]) - set(event_id.values())
-        if ids_without_desc:
-            raise ValueError(
-                f"No description was specified for the following event(s): "
-                f'{", ".join([str(x) for x in sorted(ids_without_desc)])}. '
-                f"Please add them to the event_id dictionary, or drop them "
-                f"from the events array."
-            )
-
-        # Append events to raw.annotations. All event onsets are relative to
-        # measurement beginning.
-        id_to_desc_map = dict(zip(event_id.values(), event_id.keys()))
-        # We don't pass `first_samp`, as set_annotations() below will take
-        # care of this shift automatically.
-        new_annotations = mne.annotations_from_events(
-            events=events,
-            sfreq=raw.info["sfreq"],
-            event_desc=id_to_desc_map,
-            orig_time=raw.annotations.orig_time,
-        )
-
-        raw = raw.copy()  # Don't alter the original.
-        annotations = raw.annotations.copy()
-
-        # We use `+=` here because `Annotations.__iadd__()` does the right
-        # thing and also performs a sanity check on `Annotations.orig_time`.
-        annotations += new_annotations
-        raw.set_annotations(annotations)
-        del id_to_desc_map, annotations, new_annotations
-
-    if events.size > 0 and event_id is None:
-        new_annotations = mne.annotations_from_events(
-            events=events,
-            sfreq=raw.info["sfreq"],
-            orig_time=raw.annotations.orig_time,
-        )
-
-        raw = raw.copy()  # Don't alter the original.
-        annotations = raw.annotations.copy()
-
-        # We use `+=` here because `Annotations.__iadd__()` does the right
-        # thing and also performs a sanity check on `Annotations.orig_time`.
-        annotations += new_annotations
-        raw.set_annotations(annotations)
-        del annotations, new_annotations
-
-    # Now convert the Annotations to events.
-    all_events, all_desc = events_from_annotations(
-        raw,
-        event_id=event_id,
-        regexp=None,  # Include `BAD_` and `EDGE_` Annotations, too.
-    )
-    all_dur = raw.annotations.duration
-
-    # Warn about missing events if not rest or empty-room data
-    if (all_events.size == 0 and bids_path.task is not None) and (
-        not bids_path.task.startswith("rest")
-        or not (bids_path.subject == "emptyroom" and bids_path.task == "noise")
-    ):
-        warn(
-            "No events found or provided. Please add annotations to the raw "
-            "data, or provide the events and event_id parameters. For "
-            "resting state data, BIDS recommends naming the task using "
-            'labels beginning with "rest".'
-        )
-
+        raise ValueError('events must be a path-like, numpy array, or None')
+    
     return all_events, all_dur, all_desc
 
 
@@ -276,10 +191,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
                     f"Not setting {info_str}."
                 )
         elif col_name in ("height", "weight"):
-            try:
-                value = float(value[row_ind])
-            except ValueError:
-                value = None
+            pass
         else:
             if value[row_ind] == "n/a":
                 value = None
@@ -335,8 +247,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
             + "/"
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
-            + bids_path.datatype
-            + bids_path.fpath.suffix
+            + bids_path.datatype + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
@@ -435,59 +346,6 @@ def _handle_info_reading(sidecar_fname, raw):
     if chpi is None:
         # no cHPI info in the sidecar – leave raw.info unchanged
         pass
-    elif chpi is True:
-        from mne.io.ctf import RawCTF
-        from mne.io.kit.kit import RawKIT
-
-        msg = (
-            "Cannot verify that the cHPI frequencies from "
-            "the MEG JSON sidecar file correspond to the raw data{}"
-        )
-
-        if isinstance(raw, RawCTF):
-            # Pick channels corresponding to the cHPI positions
-            hpi_picks = pick_channels_regexp(raw.info["ch_names"], "HLC00[123][123].*")
-            if len(hpi_picks) != 9:
-                raise ValueError(
-                    f"Could not find all cHPI channels that we expected for "
-                    f"CTF data. Expected: 9, found: {len(hpi_picks)}"
-                )
-            logger.info(msg.format(" for CTF files."))
-
-        elif isinstance(raw, RawKIT):
-            logger.info(msg.format(" for KIT files."))
-
-        elif "HeadCoilFrequency" in sidecar_json:
-            hpi_freqs_json = sidecar_json["HeadCoilFrequency"]
-            try:
-                hpi_freqs_raw, _, _ = mne.chpi.get_chpi_info(raw.info)
-            except ValueError:
-                logger.info(msg.format("."))
-            else:
-                # XXX: Set chpi info in mne.Raw to what is in the sidecar
-                if not np.allclose(hpi_freqs_json, hpi_freqs_raw):
-                    warn(
-                        f"The cHPI coil frequencies in the sidecar file "
-                        f"{sidecar_fname}:\n    {hpi_freqs_json}\n "
-                        f"differ from what is stored in the raw data:\n"
-                        f"    {hpi_freqs_raw}.\n"
-                        f"Defaulting to the info from mne.Raw object."
-                    )
-        else:
-            addmsg = (
-                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
-            )
-            logger.info(msg.format(addmsg))
-
-    else:
-        if raw.info["hpi_subsystem"]:
-            logger.info(
-                "Dropping cHPI information stored in raw data, "
-                "following specification in sidecar file"
-            )
-        with raw.info._unlock():
-            raw.info["hpi_subsystem"] = None
-            raw.info["hpi_meas"] = []
 
     return raw
 
@@ -593,12 +451,11 @@ def _handle_events_reading(events_fname, raw):
 
 def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
-    idx = []
-    for ch_idx, status in enumerate(tsv_data["status"]):
-        if status.lower() == "bad":
-            idx.append(ch_idx)
-
-    bads = [tsv_data["name"][i] for i in idx]
+    bads = []
+    if 'status' in tsv_data and 'name' in tsv_data:
+        for name, status in zip(tsv_data['name'], tsv_data['status']):
+            if status.lower() == 'bad':
+                bads.append(name)
     return bads
 
 
