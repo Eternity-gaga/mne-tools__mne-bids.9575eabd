@@ -140,19 +140,6 @@ def _write_electrodes_tsv(raw, fname, datatype, overwrite=False):
     """
     # create list of channel coordinates and names
     x, y, z, names = list(), list(), list(), list()
-    for ch in raw.info["chs"]:
-        if ch["kind"] == FIFF.FIFFV_STIM_CH:
-            logger.debug(f"Not writing stim chan {ch['ch_name']} " f"to electrodes.tsv")
-            continue
-        elif np.isnan(ch["loc"][:3]).any() or np.allclose(ch["loc"][:3], 0):
-            x.append("n/a")
-            y.append("n/a")
-            z.append("n/a")
-        else:
-            x.append(ch["loc"][0])
-            y.append(ch["loc"][1])
-            z.append(ch["loc"][2])
-        names.append(ch["ch_name"])
 
     # create OrderedDict to write to tsv file
     if datatype == "ieeg":
