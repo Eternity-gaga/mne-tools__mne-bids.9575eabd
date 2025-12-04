@@ -255,12 +255,6 @@ def _get_fid_coords(dig_points, raise_error=True):
                 f"Some fiducial points are missing, got {fid_coords.keys()}"
             )
 
-        if len(set(fid_coord_frames.values())) > 1:
-            raise ValueError(
-                "All fiducial points must be in the same coordinate system, "
-                f"got {len(fid_coord_frames)})"
-            )
-
     coord_frame = fid_coord_frames.popitem()[1] if fid_coord_frames else None
 
     return fid_coords, coord_frame
