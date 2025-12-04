@@ -32,13 +32,28 @@ jinja_env = jinja2.Environment(
 
 
 def _pretty_str(listed):
-    # make strings a sequence of ',' and 'and'
-    if not isinstance(listed, list):
+    """Convert a list or set into a pretty, human-readable string.
+    
+    Parameters
+    ----------
+    listed : list | set | None
+        The items to format into a string.
+        
+    Returns
+    -------
+    str
+        The formatted string or "n/a" if input is empty/None.
+    """
+    if not listed:
+        return "n/a"
+        
+    if isinstance(listed, set):
         listed = list(listed)
-
-    if len(listed) <= 1:
-        return ",".join(listed)
-    return "{}, and {}".format(", ".join(listed[:-1]), listed[-1])
+        
+    if len(listed) == 1:
+        return str(listed[0])
+        
+    return ", ".join(map(str, listed[:-1])) + f" and {listed[-1]}"
 
 
 def _range_str(minval, maxval, meanval, stdval, n_unknown, typ):
