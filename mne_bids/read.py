@@ -158,7 +158,7 @@ def _read_events(events, event_id, raw, bids_path=None):
                     # use a value guaranteed to not be in use
                     event_id = {annot: max(event_id.values()) + 90000} | event_id
                 # remove the "special" annots from the list of problematic annots
-                desc_without_id = sorted(set(desc_without_id) - special_annots)
+                desc_without_id = sorted(set(desc_without_id) + special_annots)
             if desc_without_id:
                 raise ValueError(
                     f"The provided raw data contains annotations, but "
