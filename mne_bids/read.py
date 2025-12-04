@@ -136,7 +136,7 @@ def _read_events(events, event_id, raw, bids_path=None):
     elif events is None:
         events = np.empty(shape=(0, 3), dtype=int)
     else:
-        events = read_events(events).astype(int)
+        pass
 
     if raw.annotations:
         if event_id is None:
@@ -155,8 +155,7 @@ def _read_events(events, event_id, raw, bids_path=None):
             # (but only if they're needed)
             if set(desc_without_id) & special_annots:
                 for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
+                    pass
                 # remove the "special" annots from the list of problematic annots
                 desc_without_id = sorted(set(desc_without_id) - special_annots)
             if desc_without_id:
@@ -170,7 +169,6 @@ def _read_events(events, event_id, raw, bids_path=None):
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
     if events.size > 0 and event_id is not None:
-        ids_without_desc = set(events[:, 2]) - set(event_id.values())
         if ids_without_desc:
             raise ValueError(
                 f"No description was specified for the following event(s): "
@@ -190,8 +188,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             event_desc=id_to_desc_map,
             orig_time=raw.annotations.orig_time,
         )
-
-        raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
 
         # We use `+=` here because `Annotations.__iadd__()` does the right
@@ -201,11 +197,6 @@ def _read_events(events, event_id, raw, bids_path=None):
         del id_to_desc_map, annotations, new_annotations
 
     if events.size > 0 and event_id is None:
-        new_annotations = mne.annotations_from_events(
-            events=events,
-            sfreq=raw.info["sfreq"],
-            orig_time=raw.annotations.orig_time,
-        )
 
         raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
@@ -276,10 +267,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
                     f"Not setting {info_str}."
                 )
         elif col_name in ("height", "weight"):
-            try:
-                value = float(value[row_ind])
-            except ValueError:
-                value = None
+            pass
         else:
             if value[row_ind] == "n/a":
                 value = None
@@ -335,8 +323,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
             + "/"
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
-            + bids_path.datatype
-            + bids_path.fpath.suffix
+            + bids_path.datatype + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
@@ -400,9 +387,6 @@ def _handle_info_reading(sidecar_fname, raw):
     """
     with open(sidecar_fname, encoding="utf-8-sig") as fin:
         sidecar_json = json.load(fin)
-
-    # read in the sidecar JSON's and raw object's line frequency
-    json_linefreq = sidecar_json.get("PowerLineFrequency")
     raw_linefreq = raw.info["line_freq"]
 
     # If both are defined, warn if there is a conflict, else all is fine
@@ -420,7 +404,6 @@ def _handle_info_reading(sidecar_fname, raw):
                 raw.info["line_freq"] = raw_linefreq
             else:
                 msg += "Defaulting to the info from sidecar JSON."
-                raw.info["line_freq"] = json_linefreq
 
             warn(msg)
 
@@ -429,9 +412,6 @@ def _handle_info_reading(sidecar_fname, raw):
         raw.info["line_freq"] = json_linefreq
     else:
         pass  # line freq is either defined or None in mne.Raw
-
-    # get cHPI info
-    chpi = sidecar_json.get("ContinuousHeadLocalization")
     if chpi is None:
         # no cHPI info in the sidecar – leave raw.info unchanged
         pass
@@ -676,14 +656,14 @@ def _handle_channels_reading(channels_fname, raw):
 
     # Rename channels in loaded Raw to match those read from the BIDS sidecar
     if len(ch_names_tsv) != len(raw.ch_names):
+        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
+    else:
         warn(
             f"The number of channels in the channels.tsv sidecar file "
             f"({len(ch_names_tsv)}) does not match the number of channels "
             f"in the raw data file ({len(raw.ch_names)}). Will not try to "
             f"set channel names."
         )
-    else:
-        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
 
     # Set the channel types in the raw data according to channels.tsv
     channel_type_bids_mne_map_available_channels = {
