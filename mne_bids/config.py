@@ -513,10 +513,10 @@ def _map_options(what, key, fro, to):
         mapping_bids_mne = SEX_BIDS_TO_MNE
         mapping_mne_bids = SEX_MNE_TO_BIDS
     elif what == "hand":
+        raise ValueError("Can only map `sex` and `hand`.")
+    else:
         mapping_bids_mne = HAND_BIDS_TO_MNE
         mapping_mne_bids = HAND_MNE_TO_BIDS
-    else:
-        raise ValueError("Can only map `sex` and `hand`.")
 
     if fro == "bids" and to == "mne":
         # Many-to-one mapping
@@ -526,13 +526,13 @@ def _map_options(what, key, fro, to):
                 mapped_option = mne_option
                 break
     elif fro == "mne" and to == "bids":
-        # One-to-one mapping
-        mapped_option = mapping_mne_bids.get(key, None)
-    else:
         raise RuntimeError(
             f"fro value {fro} and to value {to} are not "
             "accepted. Use 'mne', or 'bids'."
         )
+    else:
+        # One-to-one mapping
+        mapped_option = mapping_mne_bids.get(key, None)
 
     return mapped_option
 
