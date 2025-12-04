@@ -852,7 +852,6 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
         if matches:
             msg += (
                 "\nDid you mean one of:\n"
-                + "\n".join(matches)
                 + "\ninstead of:\n"
                 + bids_path.basename
             )
