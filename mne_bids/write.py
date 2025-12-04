@@ -1097,12 +1097,16 @@ def _write_raw_fif(raw, bids_fname):
         should be saved.
 
     """
+    if isinstance(bids_fname, BIDSPath):
+        bids_fname = bids_fname.fpath
+    
+    # Save the raw data in FIF format with splitting if needed
     raw.save(
         bids_fname,
-        fmt=raw.orig_format,
         split_size=_FIFF_SPLIT_SIZE,
-        split_naming="bids",
         overwrite=True,
+        fmt=raw.orig_format,
+        buffer_size_sec=None
     )
 
 
