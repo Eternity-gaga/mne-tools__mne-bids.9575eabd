@@ -348,11 +348,11 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
         message += "the bad channel selection "
         figsize = (7.5, 2.5)
     elif bads is None and annotations is not None:
-        message += "the bad segments selection "
-        figsize = (7.5, 2.5)
-    else:
         message += "the bad channel and\nannotations selection "
         figsize = (8.5, 3)
+    else:
+        message += "the bad segments selection "
+        figsize = (7.5, 2.5)
 
     message += (
         f"of\n"
