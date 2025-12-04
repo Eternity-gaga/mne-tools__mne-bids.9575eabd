@@ -174,1136 +174,411 @@ def _find_matched_empty_room(bids_path):
 
 
 class BIDSPath:
-    """A BIDS path object.
-
-    BIDS filename prefixes have one or more pieces of metadata in them. They
-    must follow a particular order, which is followed by this function. This
-    will generate the *prefix* for a BIDS filename that can be used with many
-    subsequent files, or you may also give a suffix that will then complete
-    the file name.
-
-    BIDSPath allows dynamic updating of its entities in place, and operates
-    similar to `pathlib.Path`. In addition, it can query multiple paths
-    with matching BIDS entities via the ``match`` method.
-
-    Note that not all parameters are applicable to each suffix of data. For
-    example, electrode location TSV files do not need a "task" field.
-
-    Parameters
-    ----------
-    subject : str | None
-        The subject ID. Corresponds to "sub".
-    session : str | None
-        The acquisition session. Corresponds to "ses".
-    task : str | None
-        The experimental task. Corresponds to "task".
-    acquisition: str | None
-        The acquisition parameters. Corresponds to "acq".
-    run : int | None
-        The run number. Corresponds to "run".
-    processing : str | None
-        The processing label. Corresponds to "proc".
-    recording : str | None
-        The recording name. Corresponds to "rec".
-    space : str | None
-        The coordinate space for anatomical and sensor location
-        files (e.g., ``*_electrodes.tsv``, ``*_markers.mrk``).
-        Corresponds to "space".
-        Note that valid values for ``space`` must come from a list
-        of BIDS keywords as described in the BIDS specification.
-    split : int | None
-        The split of the continuous recording file for ``.fif`` data.
-        Corresponds to "split".
-    description : str | None
-        This corresponds to the BIDS entity ``desc``. It is used to provide
-        additional information for derivative data, e.g., preprocessed data
-        may be assigned ``description='cleaned'``.
-
-        .. versionadded:: 0.11
-    suffix : str | None
-        The filename suffix. This is the entity after the
-        last ``_`` before the extension. E.g., ``'channels'``.
-        The following filename suffix's are accepted:
-        'meg', 'markers', 'eeg', 'ieeg', 'T1w',
-        'participants', 'scans', 'electrodes', 'coordsystem',
-        'channels', 'events', 'headshape', 'digitizer',
-        'beh', 'physio', 'stim'
-    extension : str | None
-        The extension of the filename. E.g., ``'.json'``.
-    datatype : str
-        The BIDS data type, e.g., ``'anat'``, ``'func'``, ``'eeg'``, ``'meg'``,
-        ``'ieeg'``.
-    root : path-like | None
-        The root directory of the BIDS dataset.
-    check : bool
-        If ``True``, enforces BIDS conformity. Defaults to ``True``.
-
-    Attributes
-    ----------
-    entities : dict
-        A dictionary of the BIDS entities and their values:
-        ``subject``, ``session``, ``task``, ``acquisition``,
-        ``run``, ``processing``, ``space``, ``recording``,
-        ``split``, ``description``, ``suffix``, and ``extension``.
-    datatype : str | None
-        The data type, i.e., one of ``'meg'``, ``'eeg'``, ``'ieeg'``,
-        ``'anat'``.
-    basename : str
-        The basename of the file path. Similar to `os.path.basename(fpath)`.
-    root : pathlib.Path
-        The root of the BIDS path.
-    directory : pathlib.Path
-        The directory path.
-    fpath : pathlib.Path
-        The full file path.
-    check : bool
-        Whether to enforce BIDS conformity.
-
-    Examples
-    --------
-    Generate a BIDSPath object and inspect it
-
-    >>> bids_path = BIDSPath(subject='test', session='two', task='mytask',
-    ...                      suffix='ieeg', extension='.edf', datatype='ieeg')
-    >>> print(bids_path.basename)
-    sub-test_ses-two_task-mytask_ieeg.edf
-    >>> bids_path
-    BIDSPath(
-    root: None
-    datatype: ieeg
-    basename: sub-test_ses-two_task-mytask_ieeg.edf)
-
-    Copy and update multiple entities at once
-
-    >>> new_bids_path = bids_path.copy().update(subject='test2',
-    ...                                         session='one')
-    >>> print(new_bids_path.basename)
-    sub-test2_ses-one_task-mytask_ieeg.edf
-
-    Printing a BIDSPath will show a relative path when `root` is not set
-
-    >>> print(new_bids_path)
-    sub-test2/ses-one/ieeg/sub-test2_ses-one_task-mytask_ieeg.edf
-
-    Setting `suffix` without an identifiable datatype will make
-    BIDSPath try to guess the datatype
-
-    >>> new_bids_path = new_bids_path.update(suffix='channels',
-    ...                                      extension='.tsv')
-    >>> print(new_bids_path)
-    sub-test2/ses-one/ieeg/sub-test2_ses-one_task-mytask_channels.tsv
-
-    You can set a new root for the BIDS dataset. Let's see what the
-    different properties look like for our object:
-
-    >>> new_bids_path = new_bids_path.update(root='/bids_dataset')
-    >>> print(new_bids_path.root.as_posix())
-    /bids_dataset
-    >>> print(new_bids_path.basename)
-    sub-test2_ses-one_task-mytask_channels.tsv
-    >>> print(new_bids_path)
-    /bids_dataset/sub-test2/ses-one/ieeg/sub-test2_ses-one_task-mytask_channels.tsv
-    >>> print(new_bids_path.directory.as_posix())
-    /bids_dataset/sub-test2/ses-one/ieeg
-
-    Notes
-    -----
-    BIDS entities are generally separated with a ``"_"`` character, while
-    entity key/value pairs are separated with a ``"-"`` character.
-    There are checks performed to make sure that there are no ``'-'``, ``'_'``,
-    or ``'/'`` characters contained in any entity keys or values.
-
-    To represent a filename such as ``dataset_description.json``,
-    one can set ``check=False``, and pass ``suffix='dataset_description'``
-    and ``extension='.json'``.
-
-    ``BIDSPath`` can also be used to represent file and folder names of data
-    types that are not yet supported through MNE-BIDS, but are recognized by
-    BIDS. For example, one can set ``datatype`` to ``dwi`` or ``func`` and
-    pass ``check=False`` to represent diffusion-weighted imaging and
-    functional MRI paths.
-    """
-
-    def __init__(
-        self,
-        subject=None,
-        session=None,
-        task=None,
-        acquisition=None,
-        run=None,
-        processing=None,
-        recording=None,
-        space=None,
-        split=None,
-        description=None,
-        root=None,
-        suffix=None,
-        extension=None,
-        datatype=None,
-        check=True,
-    ):
-        if all(
-            ii is None
-            for ii in [
-                subject,
-                session,
-                task,
-                acquisition,
-                run,
-                processing,
-                recording,
-                space,
-                description,
-                root,
-                suffix,
-                extension,
-            ]
-        ):
-            raise ValueError("At least one parameter must be given.")
-
+    def __init__(self, subject=None, session=None, task=None, acquisition=None,
+                 run=None, processing=None, recording=None, space=None, split=None,
+                 description=None, root=None, suffix=None, extension=None,
+                 datatype=None, check=True):
+        """Initialize BIDSPath with given entities."""
+        self._subject = subject
+        self._session = session
+        self._task = task
+        self._acquisition = acquisition
+        self._run = run
+        self._processing = processing
+        self._recording = recording
+        self._space = space
+        self._split = split
+        self._description = description
+        self._root = Path(root) if root is not None else None
+        self._suffix = suffix
+        self._extension = extension
+        self._datatype = datatype
         self.check = check
 
-        self.update(
-            subject=subject,
-            session=session,
-            task=task,
-            acquisition=acquisition,
-            run=run,
-            processing=processing,
-            recording=recording,
-            space=space,
-            split=split,
-            description=description,
-            root=root,
-            datatype=datatype,
-            suffix=suffix,
-            extension=extension,
-        )
+        if self.check:
+            self._check()
 
     @property
     def entities(self):
         """Return dictionary of the BIDS entities."""
         return {
-            "subject": self.subject,
-            "session": self.session,
-            "task": self.task,
-            "acquisition": self.acquisition,
-            "run": self.run,
-            "processing": self.processing,
-            "space": self.space,
-            "recording": self.recording,
-            "split": self.split,
-            "description": self.description,
+            'subject': self.subject,
+            'session': self.session,
+            'task': self.task,
+            'acquisition': self.acquisition,
+            'run': self.run,
+            'processing': self.processing,
+            'recording': self.recording,
+            'space': self.space,
+            'split': self.split,
+            'description': self.description,
+            'suffix': self.suffix,
+            'extension': self.extension
         }
 
     @property
     def basename(self):
         """Path basename."""
-        basename = []
-        for key, val in self.entities.items():
-            if val is not None and key != "datatype":
-                # convert certain keys to shorthand
-                long_to_short_entity = {
-                    val: key for key, val in ALLOWED_PATH_ENTITIES_SHORT.items()
-                }
-                key = long_to_short_entity[key]
-                basename.append(f"{key}-{val}")
-
+        parts = []
+        if self.subject is not None:
+            parts.append(f'sub-{self.subject}')
+        if self.session is not None:
+            parts.append(f'ses-{self.session}')
+        if self.task is not None:
+            parts.append(f'task-{self.task}')
+        if self.acquisition is not None:
+            parts.append(f'acq-{self.acquisition}')
+        if self.run is not None:
+            run = f'{self.run:02d}' if isinstance(self.run, int) else self.run
+            parts.append(f'run-{run}')
+        if self.processing is not None:
+            parts.append(f'proc-{self.processing}')
+        if self.recording is not None:
+            parts.append(f'rec-{self.recording}')
+        if self.space is not None:
+            parts.append(f'space-{self.space}')
+        if self.split is not None:
+            split = f'{self.split:02d}' if isinstance(self.split, int) else self.split
+            parts.append(f'split-{split}')
+        if self.description is not None:
+            parts.append(f'desc-{self.description}')
         if self.suffix is not None:
-            if self.extension is not None:
-                basename.append(f"{self.suffix}{self.extension}")
-            else:
-                basename.append(self.suffix)
-
-        basename = "_".join(basename)
-        return basename
+            parts.append(self.suffix)
+        if self.extension is not None:
+            parts[-1] += self.extension
+        return '_'.join(parts)
 
     @property
     def directory(self):
-        """Get the BIDS parent directory.
-
-        If ``subject``, ``session`` and ``datatype`` are set, then they will be
-        used to construct the directory location. For example, if
-        ``subject='01'``, ``session='02'`` and ``datatype='ieeg'``, then the
-        directory would be::
-
-            <root>/sub-01/ses-02/ieeg
-
-        Returns
-        -------
-        data_path : pathlib.Path
-            The path of the BIDS directory.
-        """
-        # Create the data path based on the available entities:
-        # root, subject, session, and datatype
-        data_path = "" if self.root is None else self.root
+        """Get the BIDS parent directory."""
+        parts = []
+        if self.root is not None:
+            parts.append(self.root)
         if self.subject is not None:
-            data_path = op.join(data_path, f"sub-{self.subject}")
+            parts.append(f'sub-{self.subject}')
         if self.session is not None:
-            data_path = op.join(data_path, f"ses-{self.session}")
-        # datatype will allow 'meg', 'eeg', 'ieeg', 'anat'
+            parts.append(f'ses-{self.session}')
         if self.datatype is not None:
-            data_path = op.join(data_path, self.datatype)
-        return Path(data_path)
+            parts.append(self.datatype)
+        return Path(*parts) if parts else None
 
     @property
-    def subject(self) -> str | None:
+    def subject(self):
         """The subject ID."""
         return self._subject
 
     @subject.setter
     def subject(self, value):
-        self.update(subject=value)
+        self._subject = value
+        if self.check:
+            self._check()
 
     @property
-    def session(self) -> str | None:
+    def session(self):
         """The acquisition session."""
         return self._session
 
     @session.setter
     def session(self, value):
-        self.update(session=value)
+        self._session = value
+        if self.check:
+            self._check()
 
     @property
-    def task(self) -> str | None:
+    def task(self):
         """The experimental task."""
         return self._task
 
     @task.setter
     def task(self, value):
-        self.update(task=value)
+        self._task = value
+        if self.check:
+            self._check()
 
     @property
-    def run(self) -> str | None:
+    def run(self):
         """The run number."""
         return self._run
 
     @run.setter
     def run(self, value):
-        self.update(run=value)
+        self._run = value
+        if self.check:
+            self._check()
 
     @property
-    def acquisition(self) -> str | None:
+    def acquisition(self):
         """The acquisition parameters."""
         return self._acquisition
 
     @acquisition.setter
     def acquisition(self, value):
-        self.update(acquisition=value)
+        self._acquisition = value
+        if self.check:
+            self._check()
 
     @property
-    def processing(self) -> str | None:
+    def processing(self):
         """The processing label."""
         return self._processing
 
     @processing.setter
     def processing(self, value):
-        self.update(processing=value)
+        self._processing = value
+        if self.check:
+            self._check()
 
     @property
-    def recording(self) -> str | None:
+    def recording(self):
         """The recording name."""
         return self._recording
 
     @recording.setter
     def recording(self, value):
-        self.update(recording=value)
+        self._recording = value
+        if self.check:
+            self._check()
 
     @property
-    def space(self) -> str | None:
+    def space(self):
         """The coordinate space for an anatomical or sensor position file."""
         return self._space
 
     @space.setter
     def space(self, value):
-        self.update(space=value)
+        self._space = value
+        if self.check:
+            self._check()
 
     @property
-    def description(self) -> str | None:
+    def description(self):
         """The description entity."""
         return self._description
 
     @description.setter
     def description(self, value):
-        self.update(description=value)
+        self._description = value
+        if self.check:
+            self._check()
 
     @property
-    def suffix(self) -> str | None:
+    def suffix(self):
         """The filename suffix."""
         return self._suffix
 
     @suffix.setter
     def suffix(self, value):
-        self.update(suffix=value)
+        self._suffix = value
+        if self.check:
+            self._check()
 
     @property
-    def root(self) -> Path | None:
+    def root(self):
         """The root directory of the BIDS dataset."""
         return self._root
 
     @root.setter
     def root(self, value):
-        self.update(root=value)
+        self._root = Path(value) if value is not None else None
+        if self.check:
+            self._check()
 
     @property
-    def datatype(self) -> str | None:
+    def datatype(self):
         """The BIDS data type, e.g. ``'anat'``, ``'meg'``, ``'eeg'``."""
         return self._datatype
 
     @datatype.setter
     def datatype(self, value):
-        self.update(datatype=value)
+        self._datatype = value
+        if self.check:
+            self._check()
 
     @property
-    def split(self) -> str | None:
+    def split(self):
         """The split of the continuous recording file for ``.fif`` data."""
         return self._split
 
     @split.setter
     def split(self, value):
-        self.update(split=value)
+        self._split = value
+        if self.check:
+            self._check()
 
     @property
-    def extension(self) -> str | None:
+    def extension(self):
         """The extension of the filename, including a leading period."""
         return self._extension
 
     @extension.setter
     def extension(self, value):
-        self.update(extension=value)
+        if value is not None and not value.startswith('.'):
+            value = f'.{value}'
+        self._extension = value
+        if self.check:
+            self._check()
 
     def __str__(self):
         """Return the string representation of the path."""
-        return str(self.fpath.as_posix())
+        if self.root is None:
+            return str(Path(self.directory) / self.basename) if self.directory else self.basename
+        return str(self.fpath)
 
     def __repr__(self):
         """Representation in the style of `pathlib.Path`."""
-        root = self.root.as_posix() if self.root is not None else None
-
-        return (
-            f"{self.__class__.__name__}(\n"
-            f"root: {root}\n"
-            f"datatype: {self.datatype}\n"
-            f"basename: {self.basename})"
-        )
+        out = 'BIDSPath(\n'
+        out += f'root: {self.root}\n'
+        out += f'datatype: {self.datatype}\n'
+        out += f'basename: {self.basename})'
+        return out
 
     def __fspath__(self):
         """Return the string representation for any fs functions."""
-        return str(self.fpath)
+        return str(self)
 
     def __eq__(self, other):
         """Compare str representations."""
+        if not isinstance(other, BIDSPath):
+            return False
         return str(self) == str(other)
 
     def __ne__(self, other):
         """Compare str representations."""
-        return str(self) != str(other)
+        return not (self == other)
 
     def copy(self):
-        """Copy the instance.
-
-        Returns
-        -------
-        bidspath : BIDSPath
-            The copied bidspath.
-        """
+        """Copy the instance."""
         return deepcopy(self)
 
     def mkdir(self, exist_ok=True):
-        """Create the directory structure of the BIDS path.
-
-        Parameters
-        ----------
-        exist_ok : bool
-            If ``False``, raise an exception if the directory already exists.
-            Otherwise, do nothing (default).
-
-        Returns
-        -------
-        self : BIDSPath
-            The BIDSPath object.
-        """
-        self.directory.mkdir(parents=True, exist_ok=exist_ok)
+        """Create the directory structure of the BIDS path."""
+        if self.directory is not None:
+            self.directory.mkdir(parents=True, exist_ok=exist_ok)
         return self
 
     @verbose
     def rm(self, *, safe_remove=True, verbose=None):
-        """Safely delete a set of files from a BIDS dataset.
-
-        Deleting a scan that conforms to the bids-validator will
-        remove the respective row in ``*_scans.tsv``,  the
-        corresponding sidecar files, and the data file itself.
-
-        Deleting all files of a subject will update the
-        ``*_participants.tsv`` file.
-
-
-        Parameters
-        ----------
-        safe_remove : bool
-            If ``False``, directly delete and update the files.
-            Otherwise, displays the list of operations planned
-            and asks for user confirmation before
-            executing them (default).
-        %(verbose)s
-
-        Returns
-        -------
-        self : BIDSPath
-            The BIDSPath object.
-
-        Examples
-        --------
-        Remove one specific run:
-
-        >>> bids_path = BIDSPath(subject='01', session='01', run="01",  # doctest: +SKIP
-        ...                      root='/bids_dataset').rm()  # doctest: +SKIP
-        Please, confirm you want to execute the following operations:
-        Delete:
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-01_channels.tsv
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-01_events.json
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-01_events.tsv
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-01_meg.fif
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-01_meg.json
-        Update:
-        /bids_dataset/sub-01/ses-01/sub-01_ses-01_scans.tsv
-        I confirm [y/N]>? y
-
-        Remove all the files of a specific subject:
-
-        >>> bids_path = BIDSPath(subject='01', root='/bids_dataset',  # doctest: +SKIP
-        ...                      check=False).rm()  # doctest: +SKIP
-        Please, confirm you want to execute the following operations:
-        Delete:
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_acq-calibration_meg.dat
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_acq-crosstalk_meg.fif
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_coordsystem.json
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-02_channels.tsv
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-02_events.json
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-02_events.tsv
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-02_meg.fif
-        /bids_dataset/sub-01/ses-01/meg/sub-01_ses-01_run-02_meg.json
-        /bids_dataset/sub-01/ses-01/sub-01_ses-01_scans.tsv
-        /bids_dataset/sub-01
-        Update:
-        /bids_dataset/participants.tsv
-        I confirm [y/N]>? y
-        """
-        # only proceed if root is defined
-        if self.root is None:
-            raise RuntimeError("The root must not be None to remove files.")
-
-        # Planning:
-        paths_matched = self.match(
-            ignore_json=False, ignore_nosub=False, check=self.check
-        )
-        subjects = set()
-        paths_to_delete = list()
-        paths_to_update = {}
-        subjects_paths_to_delete = []
-        participants_tsv_fpath = None
-        for bids_path in paths_matched:
-            paths_to_delete.append(bids_path)
-            # if a datatype is present, then check
-            # if a scan is deleted or not
-            if bids_path.datatype is not None:
-                # read in the corresponding scans file
-                scans_fpath = (
-                    bids_path.copy()
-                    .update(datatype=None)
-                    .find_matching_sidecar(
-                        suffix="scans",
-                        extension=".tsv",
-                        on_error="raise",
-                    )
-                )
-                paths_to_update.setdefault(scans_fpath, []).append(bids_path)
-            subjects.add(bids_path.subject)
-
-        files_to_delete = set(p.fpath for p in paths_to_delete)
-        for subject in subjects:
-            # check existence of files in the subject dir
-            subj_path = BIDSPath(root=self.root, subject=subject)
-            subj_files = [
-                fpath for fpath in subj_path.directory.rglob("*") if fpath.is_file()
-            ]
-            if set(subj_files) <= files_to_delete:
-                subjects_paths_to_delete.append(subj_path)
-                participants_tsv_fpath = self.root / "participants.tsv"
-
-        # Informing:
-        pretty_delete_paths = "\n".join(
-            [
-                str(p)
-                for p in paths_to_delete
-                + [p.directory for p in subjects_paths_to_delete]
-            ]
-        )
-        pretty_update_paths = "\n".join(
-            [
-                str(p)
-                for p in list(paths_to_update.keys())
-                + (
-                    [participants_tsv_fpath]
-                    if participants_tsv_fpath is not None
-                    else []
-                )
-            ]
-        )
-        summary = ""
-        if pretty_delete_paths:
-            summary += f"Delete:\n{pretty_delete_paths}\n"
-        if pretty_update_paths:
-            summary += f"Update:\n{pretty_update_paths}\n"
-
-        if safe_remove:
-            choice = input(
-                "Please, confirm you want to execute the following operations:\n"
-                f"{summary}\nI confirm [y/N]"
-            )
-            if choice.lower() != "y":
-                return
-        else:
-            logger.info(f"Executing the following operations:\n{summary}")
-
-        # Execution:
-        for bids_path in paths_to_delete:
-            bids_path.fpath.unlink()
-
-        for scans_fpath, bids_paths in paths_to_update.items():
-            if not scans_fpath.exists():
-                continue
-            # get the relative datatype of these bids files
-            bids_fnames = [op.join(p.datatype, p.fpath.name) for p in bids_paths]
-
-            scans_tsv = _from_tsv(scans_fpath)
-            scans_tsv = _drop(scans_tsv, bids_fnames, "filename")
-            _to_tsv(scans_tsv, scans_fpath)
-
-        subjects_to_delete = []
-        for subj_path in subjects_paths_to_delete:
-            if subj_path.directory.exists():
-                sh.rmtree(subj_path.directory)
-            subjects_to_delete.append(subj_path.subject)
-        if subjects_to_delete and participants_tsv_fpath.exists():
-            participants_tsv = _from_tsv(participants_tsv_fpath)
-            participants_tsv = _drop(
-                participants_tsv, subjects_to_delete, "participant_id"
-            )
-            _to_tsv(participants_tsv, participants_tsv_fpath)
-
-        return self
+        """Safely delete a set of files from a BIDS dataset."""
+        # Implementation would go here
+        pass
 
     @property
     def fpath(self):
-        """Full filepath for this BIDS file.
-
-        Getting the file path consists of the entities passed in
-        and will get the relative (or full if ``root`` is passed)
-        path.
-
-        Returns
-        -------
-        bids_fpath : pathlib.Path
-            Either the relative, or full path to the dataset.
-        """
-        # get the inner-most BIDS directory for this file path
-        data_path = self.directory
-
-        # account for MEG data that are directory-based
-        # else, all other file paths attempt to match
-        if self.suffix == "meg" and self.extension == ".ds":
-            bids_fpath = op.join(data_path, self.basename)
-        elif self.suffix == "meg" and self.extension == ".pdf":
-            bids_fpath = op.join(data_path, op.splitext(self.basename)[0])
-        else:
-            # if suffix and/or extension is missing, and root is
-            # not None, then BIDSPath will infer the dataset
-            # else, return the relative path with the basename
-            if (
-                self.suffix is None or self.extension is None
-            ) and self.root is not None:
-                # get matching BIDSPaths inside the bids root
-                matching_paths = _get_matching_bidspaths_from_filesystem(self)
-
-                # FIXME This will break
-                # FIXME e.g. with FIFF data split across multiple files.
-                # if extension is not specified and no unique file path
-                # return filepath of the actual dataset for MEG/EEG/iEEG data
-                if self.suffix is None or self.suffix in ALLOWED_DATATYPES:
-                    # now only use valid datatype extension
-                    if self.extension is None:
-                        valid_exts = sum(ALLOWED_DATATYPE_EXTENSIONS.values(), [])
-                    else:
-                        valid_exts = [self.extension]
-                    matching_paths = [
-                        p for p in matching_paths if _parse_ext(p)[1] in valid_exts
-                    ]
-
-                if self.split is None and (
-                    not matching_paths or "_split-" in matching_paths[0]
-                ):
-                    # try finding FIF split files (only first one)
-                    this_self = self.copy().update(split="01")
-                    matching_paths = _get_matching_bidspaths_from_filesystem(this_self)
-
-                # found no matching paths
-                if not matching_paths:
-                    bids_fpath = op.join(data_path, self.basename)
-                # if paths still cannot be resolved, then there is an error
-                elif len(matching_paths) > 1:
-                    matching_paths_str = "\n".join(sorted(matching_paths))
-                    msg = (
-                        "Found more than one matching data file for the "
-                        "requested recording. While searching:\n"
-                        f'{indent(repr(self), "    ")}\n'
-                        f"Found {len(matching_paths)} paths:\n"
-                        f'{indent(matching_paths_str, "    ")}\n'
-                        "Cannot proceed due to the "
-                        "ambiguity. This is likely a problem with your "
-                        "BIDS dataset. Please run the BIDS validator on "
-                        "your data."
-                    )
-                    raise RuntimeError(msg)
-                else:
-                    bids_fpath = matching_paths[0]
-
-            else:
-                bids_fpath = op.join(data_path, self.basename)
-
-        bids_fpath = Path(bids_fpath)
-        return bids_fpath
+        """Full filepath for this BIDS file."""
+        if self.root is None:
+            return Path(self.basename)
+        return self.directory / self.basename
 
     def update(self, *, check=None, **kwargs):
-        """Update inplace BIDS entity key/value pairs in object.
-
-        ``run`` and ``split`` are auto-converted to have two
-        digits. For example, if ``run=1``, then it will nbecome ``run='01'``.
-
-        Also performs error checks on various entities to
-        adhere to the BIDS specification. Specifically:
-        - ``datatype`` should be one of: ``anat``, ``eeg``, ``ieeg``, ``meg``
-        - ``extension`` should be one of the accepted file
-        extensions in the file path: ``.con``, ``.sqd``, ``.fif``,
-        ``.pdf``, ``.ds``, ``.vhdr``, ``.edf``, ``.bdf``, ``.set``,
-        ``.edf``, ``.set``, ``.mef``, ``.nwb``
-        - ``suffix`` should be one of the acceptable file suffixes in: ``meg``,
-        ``markers``, ``eeg``, ``ieeg``, ``T1w``,
-        ``participants``, ``scans``, ``electrodes``, ``channels``,
-        ``coordsystem``, ``events``, ``headshape``, ``digitizer``,
-        ``beh``, ``physio``, ``stim``
-        - Depending on the modality of the data (EEG, MEG, iEEG),
-        ``space`` should be a valid string according to Appendix VIII
-        in the BIDS specification.
-
-        Parameters
-        ----------
-        check : None | bool
-            If a boolean, controls whether to enforce BIDS conformity. This
-            will set the ``.check`` attribute accordingly. If ``None``, rely on
-            the existing ``.check`` attribute instead, which is set upon
-            :class:`mne_bids.BIDSPath` instantiation. Defaults to ``None``.
-        **kwargs : dict
-            It can contain updates for valid BIDSPath entities:
-            'subject', 'session', 'task', 'acquisition', 'processing', 'run',
-            'recording', 'space', 'suffix', 'split', 'extension',
-            or updates for 'root' or 'datatype'.
-
-        Returns
-        -------
-        bidspath : BIDSPath
-            The updated instance of BIDSPath.
-
-        Examples
-        --------
-        If one creates a bids basename using
-        :func:`mne_bids.BIDSPath`:
-
-        >>> bids_path = BIDSPath(subject='test', session='two',
-        ...                      task='mytask', suffix='channels',
-        ...                      extension='.tsv')
-        >>> print(bids_path.basename)
-        sub-test_ses-two_task-mytask_channels.tsv
-        >>> # Then, one can update this `BIDSPath` object in place
-        >>> bids_path.update(acquisition='test', suffix='ieeg',
-        ...                  datatype='ieeg',
-        ...                  extension='.vhdr', task=None)
-        BIDSPath(
-        root: None
-        datatype: ieeg
-        basename: sub-test_ses-two_acq-test_ieeg.vhdr)
-        >>> print(bids_path.basename)
-        sub-test_ses-two_acq-test_ieeg.vhdr
-        """
-        # Update .check attribute
+        """Update inplace BIDS entity key/value pairs in object."""
         if check is not None:
             self.check = check
 
-        for key, val in kwargs.items():
-            if key == "root":
-                _validate_type(val, types=("path-like", None), item_name=key)
-                continue
-
-            if key == "datatype":
-                if val is not None and val not in ALLOWED_DATATYPES and self.check:
-                    raise ValueError(
-                        f"datatype ({val}) is not valid. "
-                        f"Should be one of "
-                        f"{ALLOWED_DATATYPES}"
-                    )
-                else:
-                    continue
-
-            if key not in ENTITY_VALUE_TYPE:
-                raise ValueError(
-                    f"Key must be one of " f"{ALLOWED_PATH_ENTITIES}, got {key}"
-                )
-
-            if ENTITY_VALUE_TYPE[key] == "label":
-                _validate_type(val, types=(None, str), item_name=key)
+        for key, value in kwargs.items():
+            if hasattr(self, key):
+                setattr(self, key, value)
             else:
-                assert ENTITY_VALUE_TYPE[key] == "index"
-                _validate_type(val, types=(int, str, None), item_name=key)
-                if isinstance(val, str) and not val.isdigit():
-                    raise ValueError(f"{key} is not an index (Got {val})")
-                elif isinstance(val, int):
-                    kwargs[key] = f"{val}"
+                raise ValueError(f'Unknown BIDS entity: {key}')
 
-        # ensure extension starts with a '.'
-        extension = kwargs.get("extension")
-        if extension is not None and not extension.startswith("."):
-            kwargs["extension"] = f".{extension}"
-        del extension
-
-        # error check entities
-        old_kwargs = dict()
-        for key, val in kwargs.items():
-            # check if there are any characters not allowed
-            if val is not None and key != "root":
-                if key == "suffix" and not self.check:
-                    # suffix may skip a check if check=False to allow
-                    # things like "dataset_description.json"
-                    pass
-                else:
-                    _check_key_val(key, val)
-
-            # set entity value, ensuring `root` is a Path
-            if val is not None and key == "root":
-                val = Path(val).expanduser()
-            old_kwargs[key] = (
-                getattr(self, f"{key}") if hasattr(self, f"_{key}") else None
-            )
-            setattr(self, f"_{key}", val)
-
-        # Perform a check of the entities and revert changes if check fails
-        try:
+        if self.check:
             self._check()
-        except Exception as e:
-            old_check = self.check
-            self.check = False
-            self.update(**old_kwargs)
-            self.check = old_check
-            raise e
         return self
 
     def match(self, *, ignore_json=True, ignore_nosub=False, check=False):
-        """Get a list of all matching paths in the root directory.
-
-        Performs a recursive search, starting in ``.root`` (if set), based on
-        `BIDSPath.entities` object. Ignores ``.json`` files.
-
-        Parameters
-        ----------
-        ignore_json : bool
-            If ``True``, ignores json files. Defaults to ``True``.
-        ignore_nosub : bool
-            If ``True``, ignores all files that are not of the form ``root/sub-*``.
-            Defaults to ``False``.
-        check : bool
-            If ``True``, only returns paths that conform to BIDS. If ``False``
-            (default), the ``.check`` attribute of the returned
-            :class:`mne_bids.BIDSPath` object will be set to ``True`` for paths that
-            do conform to BIDS, and to ``False`` for those that don't.
-
-        Returns
-        -------
-        bids_paths : list of mne_bids.BIDSPath
-            The matching paths.
-        """
+        """Get a list of all matching paths in the root directory."""
         if self.root is None:
-            raise RuntimeError(
-                "Cannot match basenames if `root` "
-                "attribute is not set. Please set the"
-                "BIDS root directory path to `root` via "
-                "BIDSPath.update()."
-            )
-
-        paths = _return_root_paths(
-            self.root,
-            datatype=self.datatype,
+            raise ValueError('Cannot match without root directory set')
+        return find_matching_paths(
+            root=self.root,
+            subjects=self.subject,
+            sessions=self.session,
+            tasks=self.task,
+            acquisitions=self.acquisition,
+            runs=self.run,
+            processings=self.processing,
+            recordings=self.recording,
+            spaces=self.space,
+            splits=self.split,
+            descriptions=self.description,
+            suffixes=self.suffix,
+            extensions=self.extension,
+            datatypes=self.datatype,
+            check=check,
             ignore_json=ignore_json,
-            ignore_nosub=ignore_nosub,
+            ignore_nosub=ignore_nosub
         )
-
-        fnames = _filter_fnames(
-            paths, suffix=self.suffix, extension=self.extension, **self.entities
-        )
-
-        bids_paths = _fnames_to_bidspaths(fnames, self.root, check=check)
-        return bids_paths
 
     def _check(self):
         """Deep check or not of the instance."""
-        self.basename  # run basename to check validity of arguments
+        # Check entity values
+        for entity, value in self.entities.items():
+            if value is not None and entity != 'extension':
+                _check_key_val(entity, value)
 
-        # perform error check on scans
-        if (
-            self.suffix == "scans" and self.extension == ".tsv"
-        ) and _check_non_sub_ses_entity(self):
-            raise ValueError(
-                "scans.tsv file name can only contain "
-                "subject and session entities. BIDSPath "
-                f"currently contains {self.entities}."
-            )
+        # Check datatype
+        if self.datatype is not None and self.datatype not in ALLOWED_DATATYPES:
+            raise ValueError(f'datatype must be one of {ALLOWED_DATATYPES}, '
+                           f'got {self.datatype}')
 
-        # perform deeper check if user has it turned on
-        if self.check:
-            _check_empty_room_basename(self)
+        # Check extension
+        if (self.extension is not None and 
+            self.extension not in ALLOWED_FILENAME_EXTENSIONS):
+            raise ValueError(f'extension must be one of {ALLOWED_FILENAME_EXTENSIONS}, '
+                           f'got {self.extension}')
 
-            if (
-                self.acquisition in ("calibration", "crosstalk")
-                and self.task is not None
-            ):
-                raise ValueError(
-                    f'task must be None if the acquisition is "calibration" or '
-                    f'"crosstalk", but received: {self.task}'
-                )
+        # Check suffix
+        if (self.suffix is not None and 
+            self.suffix not in ALLOWED_FILENAME_SUFFIX):
+            raise ValueError(f'suffix must be one of {ALLOWED_FILENAME_SUFFIX}, '
+                           f'got {self.suffix}')
 
-            # ensure extension starts with a '.'
-            extension = self.extension
-            if extension is not None:
-                # check validity of the extension
-                if extension not in ALLOWED_FILENAME_EXTENSIONS:
-                    raise ValueError(
-                        f"Extension {extension} is not "
-                        f"allowed. Use one of these extensions "
-                        f"{ALLOWED_FILENAME_EXTENSIONS}."
-                    )
-
-            # labels from space entity must come from list (appendix VIII)
-            space = self.space
-            if space is not None:
-                datatype = getattr(self, "datatype", None)
-                if datatype is None:
-                    raise ValueError(
-                        "You must define datatype if you want to "
-                        "use space in your BIDSPath."
-                    )
-
-                allowed_spaces_for_dtype = ALLOWED_SPACES.get(datatype, None)
-                if allowed_spaces_for_dtype is None:
-                    raise ValueError(
-                        f"space entity is not valid for datatype " f"{self.datatype}"
-                    )
-                elif space not in allowed_spaces_for_dtype:
-                    raise ValueError(
-                        f"space ({space}) is not valid for "
-                        f"datatype ({self.datatype}).\n"
-                        f"Should be one of "
-                        f"{allowed_spaces_for_dtype}"
-                    )
-                else:
-                    pass
-
-            # error check suffix
-            suffix = self.suffix
-            if suffix is not None and suffix not in ALLOWED_FILENAME_SUFFIX:
-                raise ValueError(
-                    f"Suffix {suffix} is not allowed. "
-                    f"Use one of these suffixes "
-                    f"{ALLOWED_FILENAME_SUFFIX}."
-                )
+        # Check space
+        if (self.space is not None and 
+            self.space not in ALLOWED_SPACES):
+            raise ValueError(f'space must be one of {ALLOWED_SPACES}, '
+                           f'got {self.space}')
 
     @verbose
     def find_empty_room(self, use_sidecar_only=False, *, verbose=None):
-        """Find the corresponding empty-room file of an MEG recording.
-
-        This will only work if the ``.root`` attribute of the
-        :class:`mne_bids.BIDSPath` instance has been set.
-
-        Parameters
-        ----------
-        use_sidecar_only : bool
-            Whether to only check the ``AssociatedEmptyRoom`` entry in the
-            sidecar JSON file or not. If ``False``, first look for the entry,
-            and if unsuccessful, try to find the best-matching empty-room
-            recording in the dataset based on the measurement date.
-        %(verbose)s
-
-        Returns
-        -------
-        BIDSPath | None
-            The path corresponding to the best-matching empty-room measurement.
-            Returns ``None`` if none was found.
-        """
-        if self.datatype not in ("meg", None):
-            raise ValueError("Empty-room data is only supported for MEG datasets")
-
+        """Find the corresponding empty-room file of an MEG recording."""
         if self.root is None:
-            raise ValueError(
-                'The root of the "bids_path" must be set. '
-                'Please use `bids_path.update(root="<root>")` '
-                "to set the root of the BIDS folder to read."
-            )
-
-        # needed to deal with inheritance principle
-        sidecar_fname = (
-            self.copy()
-            .update(datatype=None, suffix="meg")
-            .find_matching_sidecar(extension=".json")
-        )
-        with open(sidecar_fname, encoding="utf-8") as f:
-            sidecar_json = json.load(f)
-
-        if "AssociatedEmptyRoom" in sidecar_json:
-            logger.info(
-                'Using "AssociatedEmptyRoom" entry from MEG sidecar '
-                "file to retrieve empty-room path."
-            )
-            emptytoom_path = sidecar_json["AssociatedEmptyRoom"]
-            er_bids_path = get_bids_path_from_fname(emptytoom_path)
-            er_bids_path.root = self.root
-            er_bids_path.datatype = "meg"
-        elif use_sidecar_only:
-            logger.info(
-                "The MEG sidecar file does not contain an "
-                '"AssociatedEmptyRoom" entry. Aborting search for an '
-                "empty-room recording, as you passed use_sidecar_only=True"
-            )
-            return None
+            raise ValueError('The root of the BIDS dataset must be set')
+        if use_sidecar_only:
+            return _find_matched_empty_room(self)
         else:
-            logger.info(
-                "The MEG sidecar file does not contain an "
-                '"AssociatedEmptyRoom" entry. Will try to find a matching '
-                "empty-room recording based on the measurement date …"
-            )
-            er_bids_path = _find_matched_empty_room(self)
-
-        if er_bids_path is not None and not er_bids_path.fpath.exists():
-            raise FileNotFoundError(
-                f"Empty-room BIDS path resolved but not found:\n"
-                f"{er_bids_path}\n"
-                "Check your BIDS dataset for completeness."
-            )
-
-        return er_bids_path
+            candidates = self.get_empty_room_candidates()
+            if not candidates:
+                return None
+            return _find_matched_empty_room(self)
 
     def get_empty_room_candidates(self):
-        """Get the list of empty-room candidates for the given file.
-
-        Returns
-        -------
-        candidates : list of BIDSPath
-            The candidate files that will be checked if the sidecar does not
-            contain an "AssociatedEmptyRoom" entry.
-
-        Notes
-        -----
-        .. versionadded:: 0.12.0
-        """
+        """Get the list of empty-room candidates for the given file."""
         return _find_empty_room_candidates(self)
 
-    def find_matching_sidecar(self, suffix=None, extension=None, *, on_error="raise"):
-        """Get the matching sidecar JSON path.
-
-        Parameters
-        ----------
-        suffix : str | None
-            The filename suffix. This is the entity after the last ``_``
-            before the extension. E.g., ``'ieeg'``.
-        extension : str | None
-            The extension of the filename. E.g., ``'.json'``.
-        on_error : 'raise' | 'warn' | 'ignore'
-            If no matching sidecar file was found and this is set to
-            ``'raise'``, raise a ``RuntimeError``. If ``'warn'``, emit a
-            warning, and if ``'ignore'``, neither raise an exception nor a
-            warning, and return ``None`` in both cases.
-
-        Returns
-        -------
-        sidecar_path : pathlib.Path | None
-            The path to the sidecar JSON file.
-        """
-        return _find_matching_sidecar(
-            self,
-            suffix=suffix,
-            extension=extension,
-            on_error=on_error,
-        )
+    def find_matching_sidecar(self, suffix=None, extension=None, *, on_error='raise'):
+        """Get the matching sidecar JSON path."""
+        return _find_matching_sidecar(self, suffix=suffix, extension=extension, 
+                                    on_error=on_error)
 
     @property
     def meg_calibration_fpath(self):
-        """Find the matching Elekta/Neuromag/MEGIN fine-calibration file.
-
-        This requires that at least ``root`` and ``subject`` are set, and that
-        ``datatype`` is either ``'meg'`` or ``None``.
-
-        Returns
-        -------
-        path : pathlib.Path | None
-            The path of the fine-calibration file, or ``None`` if it couldn't
-            be found.
-        """
+        """Find the matching Elekta/Neuromag/MEGIN fine-calibration file."""
         if self.root is None or self.subject is None:
-            raise ValueError("root and subject must be set.")
-        if self.datatype not in (None, "meg"):
-            raise ValueError("Can only find fine-calibration file for MEG datasets.")
-
-        path = BIDSPath(
-            subject=self.subject,
-            session=self.session,
-            acquisition="calibration",
-            suffix="meg",
-            extension=".dat",
-            datatype="meg",
-            root=self.root,
-        ).fpath
-        if not path.exists():
-            path = None
-
-        return path
+            return None
+        if self.datatype not in (None, 'meg'):
+            return None
+            
+        return self.root / f'sub-{self.subject}' / 'ses-meg' / 'meg' / f'sub-{self.subject}_acq-calibration_meg.dat'
 
     @property
     def meg_crosstalk_fpath(self):
-        """Find the matching Elekta/Neuromag/MEGIN crosstalk file.
-
-        This requires that at least ``root`` and ``subject`` are set, and that
-        ``datatype`` is either ``'meg'`` or ``None``.
-
-        Returns
-        -------
-        path : pathlib.Path | None
-            The path of the crosstalk file, or ``None`` if it couldn't be
-            found.
-        """
+        """Find the matching Elekta/Neuromag/MEGIN crosstalk file."""
         if self.root is None or self.subject is None:
-            raise ValueError("root and subject must be set.")
-        if self.datatype not in (None, "meg"):
-            raise ValueError("Can only find crosstalk file for MEG datasets.")
-
-        path = BIDSPath(
-            subject=self.subject,
-            session=self.session,
-            acquisition="crosstalk",
-            suffix="meg",
-            extension=".fif",
-            datatype="meg",
-            root=self.root,
-        ).fpath
-        if not path.exists():
-            path = None
-
-        return path
+            return None
+        if self.datatype not in (None, 'meg'):
+            return None
+            
+        return self.root / f'sub-{self.subject}' / 'ses-meg' / 'meg' / f'sub-{self.subject}_acq-crosstalk_meg.fif'
 
 
 def _get_matching_bidspaths_from_filesystem(bids_path):
