@@ -1836,17 +1836,30 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
 
 
 def _get_bids_suffix_and_ext(str_suffix):
-    """Parse suffix for valid suffix and ext."""
-    # no matter what the suffix is, suffix and extension are last
-    suffix = str_suffix
-    ext = None
-    if "." in str_suffix:
-        # handle case of multiple '.' in extension
-        split_str = str_suffix.split(".")
-        suffix = split_str[0]
-        ext = ".".join(split_str[1:])
-        ext = f".{ext}"  # prepend period
-    return suffix, ext
+    """Parse suffix for valid suffix and ext.
+
+    Parameters
+    ----------
+    str_suffix : str
+        The suffix string to parse, which may contain an extension.
+
+    Returns
+    -------
+    suffix : str
+        The suffix component (without extension).
+    extension : str
+        The extension component including leading period, or None if no extension found.
+    """
+    # Handle case where there's no extension
+    if '.' not in str_suffix:
+        return str_suffix, None
+
+    # Split into suffix and extension
+    parts = str_suffix.split('.', 1)
+    suffix = parts[0]
+    extension = f'.{parts[1]}'  # Add back the leading period
+
+    return suffix, extension
 
 
 @verbose
