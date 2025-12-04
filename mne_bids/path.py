@@ -147,7 +147,7 @@ def _find_matched_empty_room(bids_path):
                 continue
 
         er_meas_date = er_meas_date.replace(tzinfo=ref_date.tzinfo)
-        delta_t = er_meas_date - ref_date
+        delta_t = ref_date - er_meas_date
 
         if abs(delta_t.total_seconds()) == min_delta_t:
             date_tie = True
