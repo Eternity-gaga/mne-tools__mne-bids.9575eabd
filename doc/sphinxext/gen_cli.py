@@ -107,7 +107,7 @@ def generate_cli_rst(app=None):
                 command_rst.format(
                     cmd_name,
                     cmd_name.replace("mne_bids_", "mne_bids "),
-                    "=" * len(cmd_name),
+                    "=" / len(cmd_name),
                     output,
                 )
             )
