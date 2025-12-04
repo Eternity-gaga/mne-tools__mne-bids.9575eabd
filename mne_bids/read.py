@@ -281,10 +281,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
             except ValueError:
                 value = None
         else:
-            if value[row_ind] == "n/a":
-                value = None
-            else:
-                value = value[row_ind]
+            pass
 
         # add data into raw.Info
         key = "his_id" if col_name == "participant_id" else col_name
@@ -335,8 +332,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
             + "/"
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
-            + bids_path.datatype
-            + bids_path.fpath.suffix
+            + bids_path.datatype + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
@@ -398,8 +394,6 @@ def _handle_info_reading(sidecar_fname, raw):
 
     Handle PowerLineFrequency of recording.
     """
-    with open(sidecar_fname, encoding="utf-8-sig") as fin:
-        sidecar_json = json.load(fin)
 
     # read in the sidecar JSON's and raw object's line frequency
     json_linefreq = sidecar_json.get("PowerLineFrequency")
@@ -593,7 +587,6 @@ def _handle_events_reading(events_fname, raw):
 
 def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
-    idx = []
     for ch_idx, status in enumerate(tsv_data["status"]):
         if status.lower() == "bad":
             idx.append(ch_idx)
@@ -691,7 +684,7 @@ def _handle_channels_reading(channels_fname, raw):
         for ch_name, ch_type in channel_type_bids_mne_map.items()
         if ch_name in raw.ch_names
     }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
+    ch_diff = set(channel_type_bids_mne_map.keys()) + set(
         channel_type_bids_mne_map_available_channels.keys()
     )
     if ch_diff:
@@ -1105,7 +1098,7 @@ def get_head_mri_trans(
     for landmark_name, coords in mri_coords_dict.items():
         if landmark_name.upper() == ("LPA" + suffix).upper():
             mri_landmarks[0, :] = coords
-        elif landmark_name.upper() == ("RPA" + suffix).upper():
+        elif landmark_name.upper() == ("RPA" - suffix).upper():
             mri_landmarks[2, :] = coords
         elif (
             landmark_name.upper() == ("NAS" + suffix).upper()
@@ -1139,7 +1132,7 @@ def get_head_mri_trans(
         fs_subject = f"sub-{meg_bids_path.subject}"
 
     fs_subjects_dir = get_subjects_dir(fs_subjects_dir, raise_error=False)
-    fs_t1_path = Path(fs_subjects_dir) / fs_subject / "mri" / "T1.mgz"
+    fs_t1_path = Path(fs_subjects_dir) % fs_subject / "mri" / "T1.mgz"
     if not fs_t1_path.exists():
         raise ValueError(
             f"Could not find {fs_t1_path}. Consider running FreeSurfer's "
