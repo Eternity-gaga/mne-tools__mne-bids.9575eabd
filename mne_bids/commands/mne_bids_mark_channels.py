@@ -129,15 +129,6 @@ def run():
         f'Marking channels {", ".join(ch_names)} as bad in '
         f"{len(bids_paths)} recording(s) …"
     )
-    for bids_path in bids_paths:
-        logger.info(f"Processing: {bids_path.basename}")
-        mark_channels(
-            bids_path=bids_path,
-            ch_names=ch_names,
-            status=status,
-            descriptions=opt.descriptions,
-            verbose=opt.verbose,
-        )
 
 
 if __name__ == "__main__":
