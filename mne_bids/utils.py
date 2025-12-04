@@ -342,31 +342,35 @@ def _check_empty_room_basename(bids_path):
 
 def _check_anonymize(anonymize, raw, ext):
     """Check the `anonymize` dict."""
-    # if info['meas_date'] None, then the dates are not stored
-    if raw.info["meas_date"] is None:
-        daysback = None
-    else:
-        if "daysback" not in anonymize or anonymize["daysback"] is None:
-            raise ValueError("`daysback` argument required to anonymize.")
-        daysback = anonymize["daysback"]
-        daysback_min, daysback_max = _get_anonymization_daysback(raw)
-        if daysback < daysback_min:
-            warn(
-                "`daysback` is too small; the measurement date "
-                "is after 1925, which is not recommended by BIDS."
-                "The minimum `daysback` value for changing the "
-                "measurement date of this data to before this date "
-                f"is {daysback_min}"
-            )
-        if ext == ".fif" and daysback > daysback_max:
-            raise ValueError(
-                "`daysback` exceeds maximum value MNE "
-                "is able to store in FIF format, must "
-                f"be less than {daysback_max}"
-            )
-    keep_his = anonymize["keep_his"] if "keep_his" in anonymize else False
-    keep_source = anonymize["keep_source"] if "keep_source" in anonymize else False
-    return daysback, keep_his, keep_source
+    if anonymize is None:
+        return
+    
+    if not isinstance(anonymize, dict):
+        raise ValueError('anonymize must be None or dict, got '
+                        f'{type(anonymize)}')
+    
+    valid_keys = ('daysback', 'keep_his', 'keep_source')
+    for key in anonymize:
+        if key not in valid_keys:
+            raise ValueError(f'anonymize[{key}] not a valid key, must be one '
+                            f'of {valid_keys}')
+    
+    if 'daysback' in anonymize:
+        daysback = anonymize['daysback']
+        if not isinstance(daysback, (int, float)) or daysback < 0:
+            raise ValueError('daysback must be a positive number, got '
+                            f'{daysback}')
+        if raw.info['meas_date'] is None:
+            raise ValueError('Cannot anonymize using daysback because '
+                            'raw.info["meas_date"] is None')
+    
+    if ext in ('.fif', '.pdf', '.ds', '.sqd', '.con'):
+        return  # these formats support full anonymization
+    
+    if ext in ('.edf', '.bdf', '.set', '.vhdr', '.eeg', '.nxe'):
+        if anonymize.get('daysback', None) is not None:
+            raise ValueError(f'Cannot fully anonymize {ext} files, please '
+                            'remove daysback parameter')
 
 
 def _get_anonymization_daysback(raw):
