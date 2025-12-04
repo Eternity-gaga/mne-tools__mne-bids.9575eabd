@@ -240,29 +240,37 @@ def _get_fid_coords(dig_points, raise_error=True):
     coord_frame : int
         The integer key corresponding to the coordinate frame of the montage.
     """
-    fid_coords = Bunch(nasion=None, lpa=None, rpa=None)
-    fid_coord_frames = dict()
-
+    fid_coords = Bunch()
+    coord_frame = None
+    
+    # Check if we have any digitization points
+    if not dig_points:
+        if raise_error:
+            raise ValueError('No digitization points found')
+        return fid_coords, coord_frame
+    
+    # Get coordinate frame from first point (should be same for all)
+    coord_frame = dig_points[0]['coord_frame']
+    
+    # Initialize with None values
+    fid_coords.nasion = None
+    fid_coords.lpa = None
+    fid_coords.rpa = None
+    
+    # Find each fiducial point
     for d in dig_points:
-        if d["kind"] == FIFF.FIFFV_POINT_CARDINAL:
-            key = _cardinal_ident_mapping[d["ident"]]
-            fid_coords[key] = d["r"]
-            fid_coord_frames[key] = d["coord_frame"]
-
-    if len(fid_coord_frames) > 0 and raise_error:
-        if set(fid_coord_frames.keys()) != set(["nasion", "lpa", "rpa"]):
-            raise ValueError(
-                f"Some fiducial points are missing, got {fid_coords.keys()}"
-            )
-
-        if len(set(fid_coord_frames.values())) > 1:
-            raise ValueError(
-                "All fiducial points must be in the same coordinate system, "
-                f"got {len(fid_coord_frames)})"
-            )
-
-    coord_frame = fid_coord_frames.popitem()[1] if fid_coord_frames else None
-
+        ident = d['ident']
+        if ident in _cardinal_ident_mapping:
+            name = _cardinal_ident_mapping[ident]
+            fid_coords[name] = d['r']
+    
+    # Check if we found all required fiducials
+    missing = [name for name in ['nasion', 'lpa', 'rpa'] 
+               if fid_coords[name] is None]
+    
+    if missing and raise_error:
+        raise ValueError(f'Missing fiducial points: {", ".join(missing)}')
+    
     return fid_coords, coord_frame
 
 
