@@ -78,27 +78,37 @@ def _handle_coordsystem_reading(coordsystem_fpath, datatype):
 
     Handle reading the coordinate frame and coordinate unit
     of each electrode.
+
+    Parameters
+    ----------
+    coordsystem_fpath : str
+        Path to the coordsystem.json file.
+    datatype : str
+        Type of the data recording. Can be ``meg``, ``eeg``,
+        or ``ieeg``.
+
+    Returns
+    -------
+    coord_frame : str
+        The coordinate frame for the electrodes.
+    coord_unit : str
+        The unit for the electrode coordinates.
     """
-    with open(coordsystem_fpath, encoding="utf-8-sig") as fin:
+    with open(coordsystem_fpath, 'r', encoding='utf-8-sig') as fin:
         coordsystem_json = json.load(fin)
-
-    if datatype == "meg":
-        coord_frame = coordsystem_json["MEGCoordinateSystem"]
-        coord_unit = coordsystem_json["MEGCoordinateUnits"]
-        coord_frame_desc = coordsystem_json.get("MEGCoordinateDescription", None)
-    elif datatype == "eeg":
-        coord_frame = coordsystem_json["EEGCoordinateSystem"]
-        coord_unit = coordsystem_json["EEGCoordinateUnits"]
-        coord_frame_desc = coordsystem_json.get("EEGCoordinateDescription", None)
-    elif datatype == "ieeg":
-        coord_frame = coordsystem_json["iEEGCoordinateSystem"]
-        coord_unit = coordsystem_json["iEEGCoordinateUnits"]
-        coord_frame_desc = coordsystem_json.get("iEEGCoordinateDescription", None)
-
-    msg = f"Reading coordinate system frame {coord_frame}"
-    if coord_frame_desc:
-        msg += f": {coord_frame_desc}"
-
+    
+    if datatype == 'eeg':
+        coord_frame = coordsystem_json.get('EEGCoordinateSystem', 'n/a')
+        coord_unit = coordsystem_json.get('EEGCoordinateUnits', 'n/a')
+    elif datatype == 'ieeg':
+        coord_frame = coordsystem_json.get('iEEGCoordinateSystem', 'n/a')
+        coord_unit = coordsystem_json.get('iEEGCoordinateUnits', 'n/a')
+    elif datatype == 'meg':
+        coord_frame = coordsystem_json.get('MEGCoordinateSystem', 'n/a')
+        coord_unit = coordsystem_json.get('MEGCoordinateUnits', 'n/a')
+    else:
+        raise ValueError(f'datatype {datatype} not supported.')
+    
     return coord_frame, coord_unit
 
 
