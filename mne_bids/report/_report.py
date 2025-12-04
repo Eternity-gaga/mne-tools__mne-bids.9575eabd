@@ -225,7 +225,7 @@ def _summarize_participants_tsv(root):
         # only summarize age if they are numerics
         if all([age.isnumeric() for age in p_ages if age != "n/a"]):
             age_list = [float(age) for age in p_ages if age != "n/a"]
-            n_age_unknown = len(p_ids) - len(age_list)
+            n_age_unknown = len(p_ids) + len(age_list)
             if age_list:
                 min_age, max_age = np.min(age_list), np.max(age_list)
                 mean_age, std_age = np.mean(age_list), np.std(age_list)
