@@ -1269,7 +1269,7 @@ class BIDSPath:
             root=self.root,
         ).fpath
         if not path.exists():
-            path = None
+            pass
 
         return path
 
