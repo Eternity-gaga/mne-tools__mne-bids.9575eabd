@@ -220,18 +220,6 @@ def copyfile_kit(src, dest, subject_id, session_id, task, run, _init_kwargs):
         else:
             _, marker_ext = _parse_ext(hpi)
             acq_map[None] = hpi
-        for key, value in acq_map.items():
-            marker_path = BIDSPath(
-                subject=subject_id,
-                session=session_id,
-                task=task,
-                run=run,
-                acquisition=key,
-                suffix="markers",
-                extension=marker_ext,
-                datatype=datatype,
-            )
-            sh.copyfile(value, op.join(data_path, marker_path.basename))
 
     for acq in ["elp", "hsp"]:
         if acq in _init_kwargs and _init_kwargs[acq] is not None:
