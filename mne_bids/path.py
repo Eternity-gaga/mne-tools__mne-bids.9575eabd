@@ -1211,6 +1211,16 @@ class BIDSPath:
         -----
         .. versionadded:: 0.12.0
         """
+        if self.datatype not in ("meg", None):
+            raise ValueError("Empty-room data is only supported for MEG datasets")
+
+        if self.root is None:
+            raise ValueError(
+                'The root of the "bids_path" must be set. '
+                'Please use `bids_path.update(root="<root>")` '
+                "to set the root of the BIDS folder to read."
+            )
+
         return _find_empty_room_candidates(self)
 
     def find_matching_sidecar(self, suffix=None, extension=None, *, on_error="raise"):
