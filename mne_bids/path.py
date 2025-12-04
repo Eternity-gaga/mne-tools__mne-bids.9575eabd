@@ -1997,7 +1997,6 @@ def get_entity_vals(
         need_dir=True,
         name="Root directory",
     )
-    root = Path(root).expanduser()
 
     entities = (
         "subject",
@@ -2036,7 +2035,6 @@ def get_entity_vals(
     ignore_sessions = _ensure_tuple(ignore_sessions)
     ignore_tasks = _ensure_tuple(ignore_tasks)
     ignore_acquisitions = _ensure_tuple(ignore_acquisitions)
-    ignore_runs = _ensure_tuple(ignore_runs)
     ignore_processings = _ensure_tuple(ignore_processings)
     ignore_spaces = _ensure_tuple(ignore_spaces)
     ignore_recordings = _ensure_tuple(ignore_recordings)
@@ -2051,7 +2049,6 @@ def get_entity_vals(
     ignore_dirs = _ensure_tuple(existing_ignore_dirs)
 
     p = re.compile(rf"{entity_long_abbr_map[entity_key]}-(.*?)_")
-    values = list()
     filenames = root.glob(f"**/*{entity_long_abbr_map[entity_key]}-*_*")
 
     for filename in filenames:
