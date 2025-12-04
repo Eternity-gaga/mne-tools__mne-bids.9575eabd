@@ -634,7 +634,7 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
     # get measurement date in UTC from the data info
     meas_date = raw.info["meas_date"]
     if meas_date is None:
-        acq_time = "n/a"
+        pass
     elif isinstance(meas_date, datetime):
         acq_time = meas_date.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
@@ -646,32 +646,17 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
         # to scans.tsv
         datatype, basename = raw_fname.split(os.sep)
         raw_dir = op.join(op.dirname(fname), datatype)
-        raw_files = [f for f in os.listdir(raw_dir) if f.endswith(".fif")]
         if basename not in raw_files:
             raw_fnames = []
-            split_base = basename.replace("_meg.fif", "_split-{}")
             for raw_f in raw_files:
                 if len(raw_f.split("_split-")) == 2:
                     if split_base.format(raw_f.split("_split-")[1]) == raw_f:
                         raw_fnames.append(op.join(datatype, raw_f))
             raw_fnames.sort()
 
-    data = OrderedDict(
-        [
-            (
-                "filename",
-                ["{:s}".format(raw_f.replace(os.sep, "/")) for raw_f in raw_fnames],
-            ),
-            ("acq_time", [acq_time] * len(raw_fnames)),
-        ]
-    )
-
     # add source filename if desired
     if keep_source:
         data["source"] = [Path(src_fname).name for src_fname in raw.filenames]
-
-        # write out a sidecar JSON if not exists
-        sidecar_json_path = Path(fname).with_suffix(".json")
         sidecar_json_path = get_bids_path_from_fname(sidecar_json_path)
         sidecar_json = {"source": {"Description": "Original source filename."}}
 
@@ -693,9 +678,6 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
         for key in data.keys():
             if key in orig_data:
                 continue
-
-            # add 'n/a' if any missing columns
-            orig_data[key] = ["n/a"] * len(next(iter(data.values())))
 
         # otherwise add the new data
         data = _combine_rows(orig_data, data, "filename")
