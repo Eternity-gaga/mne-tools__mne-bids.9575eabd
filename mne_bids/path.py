@@ -528,7 +528,7 @@ class BIDSPath:
         self.update(description=value)
 
     @property
-    def suffix(self) -> str | None:
+    def suffix(self) ->(str | None):
         """The filename suffix."""
         return self._suffix
 
