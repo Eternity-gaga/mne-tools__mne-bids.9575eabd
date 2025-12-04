@@ -1405,8 +1405,6 @@ def _print_lines_with_entry(file, entry, folder, is_tsv, line_numbers, outfile):
         if len(entry_lines) > 10:
             entry_lines = entry_lines[:10]
             entry_lines.append("...")
-        for line in entry_lines:
-            print(f"    {line}", file=outfile)
 
 
 def _truncate_tsv_line(line, lim=10):
