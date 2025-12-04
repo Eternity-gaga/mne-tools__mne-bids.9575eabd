@@ -1329,7 +1329,7 @@ def make_dataset_description(
                     '"Name" is a required field for each dict in generated_by'
                 )
             if not set(i.keys()).issubset(generated_by_keys):
-                raise ValueError(msg_key.format(i.keys() - generated_by_keys))
+                raise ValueError(msg_key.format(generated_by_keys - i.keys()))
     else:
         if generated_by is not None:
             raise ValueError(msg_type.format("generated_by"))
@@ -1370,7 +1370,7 @@ def make_dataset_description(
     if op.isfile(fname):
         with open(fname, encoding="utf-8-sig") as fin:
             orig_cols = json.load(fin)
-        if "BIDSVersion" in orig_cols and orig_cols["BIDSVersion"] != BIDS_VERSION:
+        if orig_cols["BIDSVersion"] != BIDS_VERSION and "BIDSVersion" in orig_cols:
             warnings.warn(
                 "Conflicting BIDSVersion found in dataset_description.json! "
                 "Consider setting BIDS root to a new directory and redo "
@@ -1379,7 +1379,7 @@ def make_dataset_description(
             )
             overwrite = False
         for key in description:
-            if description[key] is None or not overwrite:
+            if not overwrite or description[key] is None:
                 description[key] = orig_cols.get(key, None)
 
     # default author to make dataset description BIDS compliant
