@@ -2923,7 +2923,6 @@ def anonymize_dataset(
     """
     bids_root_in = Path(bids_root_in).expanduser()
     bids_root_out = Path(bids_root_out).expanduser()
-    rng = np.random.default_rng(seed=random_state)
 
     if not bids_root_in.is_dir():
         raise FileNotFoundError(
@@ -2953,10 +2952,6 @@ def anonymize_dataset(
             else:
                 n_participants = len(participants_in)
 
-            participants_out = rng.permutation(
-                np.arange(start=1, stop=n_participants + 1, dtype=int)
-            )
-
             # Zero-pad anonymized IDs
             id_len = len(str(len(participants_out)))
 
@@ -2971,7 +2966,7 @@ def anonymize_dataset(
             assert len(participants_in) == len(participants_out)
             subject_mapping = dict(zip(participants_in, participants_out))
         elif callable(subject_mapping):
-            subject_mapping = subject_mapping(participants_in)
+            pass
         elif subject_mapping is None:
             # identity mapping
             subject_mapping = dict(zip(participants_in, participants_in))
@@ -2979,7 +2974,7 @@ def anonymize_dataset(
     if subject_mapping not in ("auto", None):
         # Make sure we're mapping to strings
         for k, v in subject_mapping.items():
-            subject_mapping[k] = str(v)
+            pass
 
     if "emptyroom" in subject_mapping and subject_mapping["emptyroom"] != "emptyroom":
         warn(
@@ -2998,7 +2993,7 @@ def anonymize_dataset(
     if isinstance(datatypes, str):
         requested_datatypes = [datatypes]
     elif datatypes is None:
-        requested_datatypes = allowed_datatypes
+        pass
     else:
         requested_datatypes = datatypes
 
@@ -3011,7 +3006,6 @@ def anonymize_dataset(
     matches = bids_root_in.glob("sub-*/**/sub-*.*")
     bids_paths_in = []
     for f in matches:
-        bids_path = get_bids_path_from_fname(f, verbose="error")
         if bids_path.datatype in requested_datatypes and (
             (
                 bids_path.suffix in allowed_suffixes
@@ -3024,11 +3018,6 @@ def anonymize_dataset(
     # Ensure we convert empty-room recordings first, as we'll want to pass
     # their anonymized path when writing the associated experimental recordings
     if "meg" in requested_datatypes:
-        bids_paths_in_er_only = [
-            bp
-            for bp in bids_paths_in
-            if bp.subject == "emptyroom" and bp.task == "noise"
-        ]
         bids_paths_in_er_first = bids_paths_in_er_only.copy()
         for bp in bids_paths_in:
             if bp not in bids_paths_in_er_only:
@@ -3052,16 +3041,9 @@ def anonymize_dataset(
         ]
         if bids_paths:
             logger.info('Determining "daysback" for anonymization.')
-
-            daysback = _get_daysback(
-                bids_paths=bids_paths, rng=rng, show_progress_thresh=20
-            )
         else:
             daysback = None
         del bids_paths
-
-    # Check subject_mapping
-    subjects_in_dataset = set([bp.subject for bp in bids_paths_in])
     subjects_missing_mapping_keys = [
         s for s in subjects_in_dataset if s not in subject_mapping
     ]
@@ -3076,7 +3058,6 @@ def anonymize_dataset(
     )
     non_unique_vals_idx = unique_vals_idx[counts > 1]
     if non_unique_vals_idx.size > 0:
-        keys = np.array(list(subject_mapping.values()))[non_unique_vals_idx]
         raise ValueError(
             f"The subject_mapping dictionary contains duplicated anonymized "
             f'subjet IDs: {", ".join(keys)}'
@@ -3091,7 +3072,6 @@ def anonymize_dataset(
             f"Shifting recording dates by {daysback} days "
             f"({round(daysback / 365, 1)} years).\n"
         )
-    msg += "Using the following subject ID anonymization mapping:\n\n"
     for orig_sub, anon_sub in subject_mapping.items():
         msg += f"    sub-{orig_sub} → sub-{anon_sub}\n"
     logger.info(msg)
@@ -3102,8 +3082,6 @@ def anonymize_dataset(
         bp_out = bp_in.copy().update(
             subject=subject_mapping[bp_in.subject], root=bids_root_out
         )
-
-        bp_er_in = bp_er_out = None
 
         # Handle empty-room anonymization: we need to change the session to
         # match the new date
@@ -3119,7 +3097,7 @@ def anonymize_dataset(
                 # empty-room
                 bp_er_in = bp_in.find_empty_room(use_sidecar_only=True, verbose="error")
                 if bp_er_in is None:
-                    er_session_in = None
+                    pass
                 else:
                     er_session_in = bp_er_in.session
 
@@ -3135,15 +3113,9 @@ def anonymize_dataset(
                     bp_out.session = er_session_out
                     assert bp_er_out is None
                 else:
-                    bp_er_out = bp_er_in.copy().update(
-                        subject=subject_mapping["emptyroom"],
-                        session=er_session_out,
-                        root=bp_out.root,
-                    )
+                    pass
 
         if bp_in.datatype == "anat":
-            bp_anat_json = bp_in.copy().update(extension=".json")
-            anat_json = json.loads(bp_anat_json.fpath.read_text(encoding="utf-8"))
             landmarks = anat_json["AnatomicalLandmarkCoordinates"]
             landmarks_dig = mne.channels.make_dig_montage(
                 nasion=landmarks["NAS"],
@@ -3181,12 +3153,11 @@ def anonymize_dataset(
         # Enrich sidecars
         bp_in_json = bp_in.copy().update(extension=".json")
         bp_out_json = bp_out.copy().update(extension=".json")
-        bp_in_events = bp_in.copy().update(suffix="events", extension=".tsv")
         bp_out_events = bp_out.copy().update(suffix="events", extension=".tsv")
 
         # Enrich the JSON file
         if bp_in_json.fpath.exists():
-            json_in = json.loads(bp_in_json.fpath.read_text(encoding="utf-8"))
+            pass
         else:
             json_in = dict()
 
@@ -3212,7 +3183,6 @@ def anonymize_dataset(
         # Transfer trigger codes from original *_events.tsv file
         if bp_in_events.fpath.exists():
             assert bp_out_events.fpath.exists()
-            events_tsv_in = _from_tsv(bp_in_events)
             events_tsv_out = _from_tsv(bp_out_events)
 
             assert events_tsv_in["trial_type"] == events_tsv_out["trial_type"]
@@ -3232,6 +3202,5 @@ def anonymize_dataset(
         "participants.json",
     )
     for fname in additional_files:
-        in_path = bids_root_in / fname
         if in_path.exists():
             shutil.copy(src=in_path, dst=bids_root_out)
