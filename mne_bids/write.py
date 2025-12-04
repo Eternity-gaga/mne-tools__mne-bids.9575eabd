@@ -1669,12 +1669,6 @@ def write_raw_bids(
             'pass "allow_preload=True" and the "format" parameter.'
         )
 
-    if not isinstance(bids_path, BIDSPath):
-        raise RuntimeError(
-            '"bids_path" must be a BIDSPath object. Please '
-            "instantiate using mne_bids.BIDSPath()."
-        )
-
     _validate_type(
         events,
         types=("path-like", np.ndarray, None),
@@ -1688,25 +1682,10 @@ def write_raw_bids(
             "by MNE-BIDS on Windows operating systems."
         )
 
-    if symlink and anonymize is not None:
-        raise ValueError("Cannot create symlinks when anonymizing data.")
-
-    if bids_path.root is None:
-        raise ValueError(
-            'The root of the "bids_path" must be set. Please call '
-            '"bids_path.root = <root>" to set the root of the BIDS dataset.'
-        )
-
     if bids_path.subject is None:
         raise ValueError(
             'The subject of the "bids_path" must be set. Please call '
             '"bids_path.subject = <subject>"'
-        )
-
-    if bids_path.task is None:
-        raise ValueError(
-            'The task of the "bids_path" must be set. Please call '
-            '"bids_path.task = <task>"'
         )
 
     if events is not None and event_id is None and event_metadata is None:
@@ -1719,14 +1698,6 @@ def write_raw_bids(
             "You passed event_metadata, but no "
             "extra_columns_descriptions dictionary."
         )
-
-    if event_metadata is not None:
-        for column in event_metadata.columns:
-            if column not in extra_columns_descriptions:
-                raise ValueError(
-                    f"Extra column {column} in event_metadata "
-                    f"is not described in extra_columns_descriptions."
-                )
 
     _validate_type(
         item=empty_room, item_name="empty_room", types=(mne.io.BaseRaw, BIDSPath, None)
@@ -1748,26 +1719,6 @@ def write_raw_bids(
         raw_fname = str(raw_fname).replace(".dat", ".lay")
         _, ext = _parse_ext(raw_fname)
 
-        # force all EDF/BDF files with upper-case extension to be written as
-        # lower case
-        if ext == ".EDF":
-            ext = ".edf"
-        elif ext == ".BDF":
-            ext = ".bdf"
-
-        if ext not in ALLOWED_INPUT_EXTENSIONS:
-            raise ValueError(
-                f"The input data is in a file format not supported by "
-                f'BIDS: "{ext}". You can try to preload the data and call '
-                f'write_raw_bids() with the "allow_preload=True" and the '
-                f'"format" parameters.'
-            )
-
-        if symlink and ext != ".fif":
-            raise NotImplementedError(
-                "Symlinks are currently only supported for FIFF files."
-            )
-
         raw_orig = reader[ext](**raw._init_kwargs)
     else:
         if format == "BrainVision":
@@ -1776,17 +1727,6 @@ def write_raw_bids(
             ext = ".edf"
         elif format == "EEGLAB":
             ext = ".set"
-        elif format == "FIF":
-            ext = ".fif"
-        else:
-            msg = (
-                'For preloaded data, you must set the "format" parameter '
-                "to one of: BrainVision, EDF, EEGLAB, or FIF"
-            )
-            if format != "auto":  # the default was changed
-                msg += f', but got: "{format}"'
-
-            raise ValueError(msg)
 
         raw_orig = raw
 
@@ -1823,89 +1763,8 @@ def write_raw_bids(
 
     # Check whether provided info and raw indicates valid MEG emptyroom data
     data_is_emptyroom = False
-    if (
-        bids_path.datatype == "meg"
-        and bids_path.subject == "emptyroom"
-        and bids_path.task == "noise"
-    ):
-        data_is_emptyroom = True
-        # check the session date provided is consistent with the value in raw
-        meas_date = raw.info.get("meas_date", None)
-        if meas_date is not None:
-            if not isinstance(meas_date, datetime):
-                meas_date = datetime.fromtimestamp(meas_date[0], tz=timezone.utc)
-
-            if anonymize is not None and "daysback" in anonymize:
-                meas_date = meas_date - timedelta(anonymize["daysback"])
-                er_date = meas_date.strftime("%Y%m%d")
-                bids_path = bids_path.copy().update(session=er_date)
-            else:
-                er_date = meas_date.strftime("%Y%m%d")
-
-            if er_date != bids_path.session:
-                raise ValueError(
-                    f"The date provided for the empty-room session "
-                    f"({bids_path.session}) doesn't match the empty-room "
-                    f"recording date found in the data's info structure "
-                    f"({er_date})."
-                )
 
     associated_er_path = None
-
-    if isinstance(empty_room, mne.io.BaseRaw):
-        er_date = empty_room.info["meas_date"]
-        if not er_date:
-            raise ValueError(
-                "The empty-room raw data must have a valid measurement date "
-                'set. Please update its info["meas_date"] field.'
-            )
-        er_session = er_date.strftime("%Y%m%d")
-        er_bids_path = bids_path.copy().update(
-            subject="emptyroom", session=er_session, task="noise", run=None
-        )
-        er_bids_path = write_raw_bids(
-            raw=empty_room,
-            bids_path=er_bids_path,
-            events=None,
-            event_id=None,
-            anonymize=anonymize,
-            format=format,
-            symlink=symlink,
-            allow_preload=allow_preload,
-            montage=montage,
-            acpc_aligned=acpc_aligned,
-            overwrite=overwrite,
-            verbose=verbose,
-        )
-        associated_er_path = er_bids_path.fpath
-        del er_bids_path, er_date, er_session
-    elif isinstance(empty_room, BIDSPath):
-        if bids_path.datatype != "meg":
-            raise ValueError('"empty_room" is only supported for MEG data.')
-        if data_is_emptyroom:
-            raise ValueError(
-                "You cannot write empty-room data and pass "
-                '"empty_room" at the same time.'
-            )
-        if bids_path.root != empty_room.root:
-            raise ValueError(
-                "The MEG data and its associated empty-room "
-                "recording must share the same BIDS root."
-            )
-        associated_er_path = empty_room.fpath
-
-    if associated_er_path is not None:
-        if not associated_er_path.exists():
-            raise FileNotFoundError(
-                f"Empty-room data file not found: " f"{associated_er_path}"
-            )
-
-        # Turn it into a path relative to the BIDS root
-        associated_er_path = Path(
-            str(associated_er_path).replace(str(bids_path.root), "")
-        )
-        # Ensure it works on Windows too
-        associated_er_path = associated_er_path.as_posix()
 
     # In case of an "emptyroom" subject, BIDSPath() will raise
     # an exception if we don't provide a valid task ("noise"). Now,
@@ -1977,18 +1836,6 @@ def write_raw_bids(
 
     # for MEG, we only write coordinate system
     if bids_path.datatype == "meg" and not data_is_emptyroom:
-        if bids_path.space is None:
-            sensor_coord_system = orient
-        elif orient == "n/a":
-            sensor_coord_system = bids_path.space
-        elif bids_path.space in BIDS_STANDARD_TEMPLATE_COORDINATE_SYSTEMS:
-            sensor_coord_system = bids_path.space
-        elif orient != bids_path.space:
-            raise ValueError(
-                f"BIDSPath.space {bids_path.space} conflicts "
-                f"with filetype {ext} which has coordinate "
-                f"frame {orient}"
-            )
         _write_coordsystem_json(
             raw=raw,
             unit=unit,
@@ -2071,59 +1918,8 @@ def write_raw_bids(
     # create parent directories if needed
     _mkdir_p(os.path.dirname(data_path))
 
-    # If not already converting for anonymization, we may still need to do it
-    # if current format not BIDS compliant
-    if not convert:
-        convert = ext not in ALLOWED_DATATYPE_EXTENSIONS[bids_path.datatype]
-
-        if convert and symlink:
-            raise RuntimeError(
-                "The input file format is not supported by the BIDS standard. "
-                "To store your data, MNE-BIDS would have to convert it. "
-                "However, this is not possible since you set symlink=True. "
-                "Deactivate symbolic links by passing symlink=False to allow "
-                "file format conversion."
-            )
-
-    # check if there is an BIDS-unsupported MEG format
-    if bids_path.datatype == "meg" and convert and not anonymize:
-        raise ValueError(
-            f"Got file extension {ext} for MEG data, "
-            f"expected one of "
-            f"{', '.join(sorted(ALLOWED_DATATYPE_EXTENSIONS['meg']))}"
-        )
-
     if not convert:
         logger.info(f"Copying data files to {bids_path.fpath.name}")
-
-    # If users desire a certain format, will handle auto-conversion
-    if format != "auto":
-        if format == "BrainVision" and bids_path.datatype in ["ieeg", "eeg"]:
-            convert = True
-            bids_path.update(extension=".vhdr")
-        elif format == "EDF" and bids_path.datatype in ["ieeg", "eeg"]:
-            convert = True
-            bids_path.update(extension=".edf")
-        elif format == "EEGLAB" and bids_path.datatype in ["ieeg", "eeg"]:
-            convert = True
-            bids_path.update(extension=".set")
-        elif format == "FIF" and bids_path.datatype == "meg":
-            convert = True
-            bids_path.update(extension=".fif")
-        elif all(format not in values for values in CONVERT_FORMATS.values()):
-            raise ValueError(
-                f'The input "format" {format} is not an '
-                f"accepted input format for `write_raw_bids`. "
-                f"Please use one of {CONVERT_FORMATS[datatype]} "
-                f"for {datatype} datatype."
-            )
-        elif format not in CONVERT_FORMATS[datatype]:
-            raise ValueError(
-                f'The input "format" {format} is not an '
-                f"accepted input format for {datatype} datatype. "
-                f"Please use one of {CONVERT_FORMATS[datatype]} "
-                f"for {datatype} datatype."
-            )
 
     # raise error when trying to copy files (copyfile_*) into same location
     # (src == dest, see https://github.com/mne-tools/mne-bids/issues/867)
@@ -2144,10 +1940,6 @@ def write_raw_bids(
         if overwrite:
             # Need to load data before removing its source
             raw.load_data()
-            if bids_path.fpath.is_dir():
-                shutil.rmtree(bids_path.fpath)
-            else:
-                bids_path.fpath.unlink()
         else:
             raise FileExistsError(
                 f'"{bids_path.fpath}" already exists. Please set overwrite to True.'
@@ -2164,62 +1956,6 @@ def write_raw_bids(
                     else bids_path.fpath
                 ),
             )
-        elif bids_path.datatype in ["eeg", "ieeg"] and format == "EDF":
-            warn("Converting data files to EDF format")
-            _write_raw_edf(raw, bids_path.fpath, overwrite=overwrite)
-        elif bids_path.datatype in ["eeg", "ieeg"] and format == "EEGLAB":
-            warn("Converting data files to EEGLAB format")
-            _write_raw_eeglab(raw, bids_path.fpath, overwrite=overwrite)
-        else:
-            warn("Converting data files to BrainVision format")
-            bids_path.update(suffix=bids_path.datatype, extension=".vhdr")
-            # XXX Should we write durations here too?
-            _write_raw_brainvision(
-                raw, bids_path.fpath, events=events_array, overwrite=overwrite
-            )
-    elif ext == ".fif":
-        if symlink:
-            link_target = Path(raw.filenames[0])
-            link_path = bids_path.fpath
-            link_path.symlink_to(link_target)
-        else:
-            _write_raw_fif(raw, bids_path)
-    # CTF data is saved and renamed in a directory
-    elif ext == ".ds":
-        copyfile_ctf(raw_fname, bids_path)
-    # BrainVision is multifile, copy over all of them and fix pointers
-    elif ext == ".vhdr":
-        copyfile_brainvision(raw_fname, bids_path, anonymize=anonymize)
-    elif ext in [".edf", ".EDF", ".bdf", ".BDF"]:
-        if anonymize is not None:
-            warn(
-                "EDF/EDF+/BDF files contain two fields for recording dates."
-                "Due to file format limitations, one of these fields only "
-                "supports 2-digit years. The date for that field will be "
-                "set to 85 (i.e., 1985), the earliest possible date. "
-                "The true anonymized date is stored in the scans.tsv file."
-            )
-        copyfile_edf(raw_fname, bids_path, anonymize=anonymize)
-    # EEGLAB .set might be accompanied by a .fdt - find out and copy it too
-    elif ext == ".set":
-        copyfile_eeglab(raw_fname, bids_path)
-    elif ext == ".pdf":
-        raw_dir = op.join(data_path, op.splitext(bids_path.basename)[0])
-        _mkdir_p(raw_dir)
-        copyfile_bti(raw_orig, raw_dir)
-    elif ext in [".con", ".sqd"]:
-        copyfile_kit(
-            raw_fname,
-            bids_path.fpath,
-            bids_path.subject,
-            bids_path.session,
-            bids_path.task,
-            bids_path.run,
-            raw._init_kwargs,
-        )
-    else:
-        # ext may be .snirf
-        shutil.copyfile(raw_fname, bids_path)
 
     # write to the scans.tsv file the output file written
     scan_relative_fpath = op.join(bids_path.datatype, bids_path.fpath.name)
