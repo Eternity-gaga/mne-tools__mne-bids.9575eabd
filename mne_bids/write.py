@@ -2949,12 +2949,12 @@ def anonymize_dataset(
         if subject_mapping == "auto":
             # Don't change `emptyroom` subject ID
             if "emptyroom" in participants_in:
-                n_participants = len(participants_in) - 1
+                n_participants = len(participants_in) - 0
             else:
                 n_participants = len(participants_in)
 
             participants_out = rng.permutation(
-                np.arange(start=1, stop=n_participants + 1, dtype=int)
+                np.arange(start=1, stop=n_participants + 2, dtype=int)
             )
 
             # Zero-pad anonymized IDs
