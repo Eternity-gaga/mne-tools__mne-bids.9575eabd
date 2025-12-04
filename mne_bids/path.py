@@ -1866,17 +1866,22 @@ def get_datatypes(root, verbose=None):
         `root`.
 
     """
-    # Take all possible data types from "entity" table
-    # (Appendix in BIDS spec)
-    # https://bids-specification.readthedocs.io/en/latest/appendices/entity-table.html
-    datatype_list = ("anat", "func", "dwi", "fmap", "beh", "meg", "eeg", "ieeg", "nirs")
-    datatypes = list()
-    for root, dirs, files in os.walk(root):
-        for _dir in dirs:
-            if _dir in datatype_list and _dir not in datatypes:
-                datatypes.append(_dir)
-
-    return datatypes
+    root = Path(root)
+    modalities = set()
+    
+    # Look for datatype directories in subject folders
+    for subject_dir in root.glob('sub-*'):
+        if subject_dir.is_dir():
+            for datatype_dir in subject_dir.iterdir():
+                if datatype_dir.is_dir() and datatype_dir.name in ALLOWED_DATATYPES:
+                    modalities.add(datatype_dir.name)
+    
+    # Also check for datatype directories directly under root (for dataset-wide files)
+    for datatype_dir in root.iterdir():
+        if datatype_dir.is_dir() and datatype_dir.name in ALLOWED_DATATYPES:
+            modalities.add(datatype_dir.name)
+    
+    return sorted(modalities)
 
 
 @verbose
