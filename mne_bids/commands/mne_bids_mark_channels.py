@@ -22,13 +22,6 @@ def run():
     """Run the mark_channels command."""
     from mne.commands.utils import get_optparser
 
-    parser = get_optparser(
-        __file__,
-        usage="usage: %prog options args",
-        prog_prefix="mne_bids",
-        version=mne_bids.__version__,
-    )
-
     parser.add_option(
         "--ch_name",
         dest="ch_names",
@@ -114,8 +107,6 @@ def run():
     )
 
     bids_paths = bids_path.match()
-    # Only keep data we can actually read & write.
-    allowed_extensions = list(reader.keys())
     bids_paths = [p for p in bids_paths if p.extension in allowed_extensions]
 
     if not bids_paths:
