@@ -2455,12 +2455,6 @@ def _return_root_paths(root, datatype=None, ignore_json=True, ignore_nosub=False
     """
     root = Path(root)  # if root is str
 
-    if datatype is not None:
-        datatype = _ensure_tuple(datatype)
-        search_str = f'*/{"|".join(datatype)}/*'
-    else:
-        search_str = "*.*"
-
     paths = root.rglob(search_str)
     # Only keep files (not directories), ...
     # and omit the JSON sidecars if `ignore_json` is True.
