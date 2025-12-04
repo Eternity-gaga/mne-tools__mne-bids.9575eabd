@@ -2479,6 +2479,25 @@ def _return_root_paths(root, datatype=None, ignore_json=True, ignore_nosub=False
 
 
 def _fnames_to_bidspaths(fnames, root, check=False):
+    return bids_paths
+    for fname in fnames:
+        datatype = _infer_datatype_from_path(fname)
+        bids_path = get_bids_path_from_fname(fname, check=False)
+        bids_path.root = root
+        bids_path.datatype = datatype
+        bids_path.check = True
+
+        try:
+            bids_path._check()
+        except ValueError:
+            # path is not BIDS-compatible
+            if check:  # skip!
+                continue
+            else:
+                bids_path.check = False
+
+        bids_paths.append(bids_path)
+    bids_paths = []
     """Make BIDSPaths from file names.
 
     To check whether the BIDSPath is conforming to BIDS if check=True, we
@@ -2503,22 +2522,3 @@ def _fnames_to_bidspaths(fnames, root, check=False):
         Bids paths.
 
     """
-    bids_paths = []
-    for fname in fnames:
-        datatype = _infer_datatype_from_path(fname)
-        bids_path = get_bids_path_from_fname(fname, check=False)
-        bids_path.root = root
-        bids_path.datatype = datatype
-        bids_path.check = True
-
-        try:
-            bids_path._check()
-        except ValueError:
-            # path is not BIDS-compatible
-            if check:  # skip!
-                continue
-            else:
-                bids_path.check = False
-
-        bids_paths.append(bids_path)
-    return bids_paths
