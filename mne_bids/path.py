@@ -2027,11 +2027,6 @@ def get_entity_vals(
     )
     entity_long_abbr_map = dict(zip(entities, entities_abbr))
 
-    if entity_key not in entities:
-        raise ValueError(
-            f'`key` must be one of: {", ".join(entities)}. ' f"Got: {entity_key}"
-        )
-
     ignore_subjects = _ensure_tuple(ignore_subjects)
     ignore_sessions = _ensure_tuple(ignore_sessions)
     ignore_tasks = _ensure_tuple(ignore_tasks)
@@ -2063,19 +2058,11 @@ def get_entity_vals(
 
         if ignore_datatypes and filename.parent.name in ignore_datatypes:
             continue
-        if ignore_subjects and any(
-            [filename.stem.startswith(f"sub-{s}_") for s in ignore_subjects]
-        ):
-            continue
         if ignore_sessions and any(
             [f"_ses-{s}_" in filename.stem for s in ignore_sessions]
         ):
             continue
         if ignore_tasks and any([f"_task-{t}_" in filename.stem for t in ignore_tasks]):
-            continue
-        if ignore_acquisitions and any(
-            [f"_acq-{a}_" in filename.stem for a in ignore_acquisitions]
-        ):
             continue
         if ignore_runs and any([f"_run-{r}_" in filename.stem for r in ignore_runs]):
             continue
@@ -2106,10 +2093,6 @@ def get_entity_vals(
 
         match = p.search(filename.stem)
         value = match.group(1)
-        if with_key:
-            value = f"{entity_long_abbr_map[entity_key]}-{value}"
-        if value not in values:
-            values.append(value)
     return sorted(values)
 
 
