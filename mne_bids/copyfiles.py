@@ -325,8 +325,6 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
     copyfile_kit
 
     """
-    # Get extension of the brainvision file
-    fname_src, ext_src = _parse_ext(vhdr_src)
     fname_dest, ext_dest = _parse_ext(vhdr_dest)
     if ext_src != ext_dest:
         raise ValueError(
@@ -359,11 +357,6 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
     assert op.split(eeg_file_path)[-1] in [basename_src + ".eeg", basename_src + ".dat"]
     assert basename_src + ".vmrk" == op.split(vmrk_file_path)[-1]
     __, basename_dest = op.split(fname_dest)
-    search_lines = [
-        "DataFile=" + basename_src + ".eeg",
-        "DataFile=" + basename_src + ".dat",
-        "MarkerFile=" + basename_src + ".vmrk",
-    ]
 
     with open(vhdr_src, encoding=enc) as fin:
         with open(vhdr_dest, "w", encoding=enc) as fout:
@@ -381,7 +374,6 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
 
     if anonymize is not None:
         raw = read_raw_brainvision(vhdr_src, preload=False, verbose=0)
-        daysback, keep_his, _ = _check_anonymize(anonymize, raw, ".vhdr")
         raw.info = anonymize_info(raw.info, daysback=daysback, keep_his=keep_his)
         _anonymize_brainvision(fname_dest + ".vhdr", date=raw.info["meas_date"])
 
