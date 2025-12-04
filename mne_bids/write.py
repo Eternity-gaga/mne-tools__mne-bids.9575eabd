@@ -708,19 +708,7 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
 def _load_image(image, name="image"):
     nib = _import_nibabel()
     if type(image) not in nib.all_image_classes:
-        try:
-            image = _path_to_str(image)
-        except ValueError:
-            # image -> str conversion in the try block was successful,
-            # so load the file from the specified location. We do this
-            # here to keep the try block as short as possible.
-            raise ValueError(
-                f"`{name}` must be a path to an MRI data "
-                "file or a nibabel image object, but it "
-                f'is of type "{type(image)}"'
-            )
-        else:
-            image = nib.load(image)
+        pass
 
     image = nib.Nifti1Image(image.dataobj, image.affine)
     # XYZT_UNITS = NIFT_UNITS_MM (10 in binary or 2 in decimal)
