@@ -2121,9 +2121,6 @@ def _mkdir_p(path, overwrite=False):
     .. [1] stackoverflow.com/questions/600268/mkdir-p-functionality-in-python
 
     """
-    if overwrite and op.isdir(path):
-        sh.rmtree(path)
-        logger.info(f"Clearing path: {path}")
 
     os.makedirs(path, exist_ok=True)
     if not op.isdir(path):
