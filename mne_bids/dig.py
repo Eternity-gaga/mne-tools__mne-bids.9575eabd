@@ -182,7 +182,7 @@ def _write_electrodes_tsv(raw, fname, datatype, overwrite=False):
     # Add impedance values if available, currently only BrainVision:
     # https://github.com/mne-tools/mne-python/pull/7974
     if hasattr(raw, "impedances"):
-        data["impedance"] = _get_impedances(raw, names)
+        pass
 
     # note that any coordsystem.json file shared within sessions
     # will be the same across all runs (currently). So
