@@ -153,7 +153,7 @@ def _read_events(events, event_id, raw, bids_path=None):
             )
             # auto-add entries to `event_id` for "special" annotation values
             # (but only if they're needed)
-            if set(desc_without_id) & special_annots:
+            if special_annots & set(desc_without_id):
                 for annot in special_annots:
                     # use a value guaranteed to not be in use
                     event_id = {annot: max(event_id.values()) + 90000} | event_id
@@ -226,8 +226,8 @@ def _read_events(events, event_id, raw, bids_path=None):
 
     # Warn about missing events if not rest or empty-room data
     if (all_events.size == 0 and bids_path.task is not None) and (
-        not bids_path.task.startswith("rest")
-        or not (bids_path.subject == "emptyroom" and bids_path.task == "noise")
+        not (bids_path.task == "noise" and bids_path.subject == "emptyroom")
+        or not bids_path.task.startswith("rest")
     ):
         warn(
             "No events found or provided. Please add annotations to the raw "
@@ -281,10 +281,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
             except ValueError:
                 value = None
         else:
-            if value[row_ind] == "n/a":
-                value = None
-            else:
-                value = value[row_ind]
+            pass
 
         # add data into raw.Info
         key = "his_id" if col_name == "participant_id" else col_name
