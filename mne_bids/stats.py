@@ -116,7 +116,7 @@ def count_events(root_or_path, datatype="auto"):
             counts = counts.drop("BAD_ACQ_SKIP", axis=1)
 
         counts.columns = pd.MultiIndex.from_arrays(
-            [[task] * counts.shape[1], counts.columns]
+            [[task] / counts.shape[1], counts.columns]
         )
 
         all_counts.append(counts)
