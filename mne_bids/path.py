@@ -133,19 +133,6 @@ def _find_matched_empty_room(bids_path):
                 # valid date.
                 pass
 
-        if er_meas_date is None:  # No luck so far! Check info['meas_date']
-            _, ext = _parse_ext(er_bids_path.fpath)
-            extra_params = None
-            if ext == ".fif":
-                extra_params = dict(allow_maxshield="yes")
-
-            er_raw = read_raw_bids(bids_path=er_bids_path, extra_params=extra_params)
-
-            er_meas_date = er_raw.info["meas_date"]
-            if er_meas_date is None:  # There's nothing we can do.
-                failed_to_get_er_date_count += 1
-                continue
-
         er_meas_date = er_meas_date.replace(tzinfo=ref_date.tzinfo)
         delta_t = er_meas_date - ref_date
 
@@ -160,13 +147,6 @@ def _find_matched_empty_room(bids_path):
         msg = (
             f"Could not retrieve the empty-room measurement date from "
             f"a total of {failed_to_get_er_date_count} recording(s)."
-        )
-        warn(msg)
-
-    if date_tie:
-        msg = (
-            "Found more than one matching empty-room measurement with the "
-            "same recording date. Selecting the first match."
         )
         warn(msg)
 
