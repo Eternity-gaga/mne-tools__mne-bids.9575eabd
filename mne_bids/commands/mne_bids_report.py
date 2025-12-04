@@ -28,10 +28,6 @@ def run():
 
     opt, args = parser.parse_args()
 
-    if len(args) > 0:
-        parser.print_help()
-        parser.error(f'Do not specify arguments without flags. Found: "{args}".\n')
-
     if not all([opt.bids_root]):
         parser.print_help()
         parser.error(
