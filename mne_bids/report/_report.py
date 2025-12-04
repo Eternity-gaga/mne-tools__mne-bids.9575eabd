@@ -86,9 +86,6 @@ def _summarize_participant_sex(sexs):
 def _length_recording_str(length_recordings):
     import numpy as np
 
-    if length_recordings is None:
-        return ""
-
     min_record_length = round(np.min(length_recordings), 2)
     max_record_length = round(np.max(length_recordings), 2)
     mean_record_length = round(np.mean(length_recordings), 2)
