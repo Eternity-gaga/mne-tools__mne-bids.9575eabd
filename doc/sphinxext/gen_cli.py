@@ -117,13 +117,25 @@ def generate_cli_rst(app=None):
 
 def _replace_md5(fname):
     """Replace a file based on MD5sum."""
-    # adapted from sphinx-gallery
-    assert fname.endswith(".new")
-    fname_old = fname[:-4]
-    if os.path.isfile(fname_old) and hashfunc(fname) == hashfunc(fname_old):
-        os.remove(fname)
+    # Remove .new extension from filename
+    orig_fname = fname[:-4] if fname.endswith('.new') else fname
+    new_fname = fname
+    
+    # Calculate hash of new file
+    with open(new_fname, 'rb') as f:
+        new_hash = hashfunc(f.read(), hash_type='md5')
+    
+    # Calculate hash of original file if it exists
+    orig_hash = None
+    if op.exists(orig_fname):
+        with open(orig_fname, 'rb') as f:
+            orig_hash = hashfunc(f.read(), hash_type='md5')
+    
+    # Replace if hashes are different or file doesn't exist
+    if orig_hash != new_hash:
+        shutil.move(new_fname, orig_fname)
     else:
-        shutil.move(fname, fname_old)
+        os.remove(new_fname)
 
 
 # This is useful for testing/iterating to see what the result looks like
