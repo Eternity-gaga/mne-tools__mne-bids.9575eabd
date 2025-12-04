@@ -28,26 +28,19 @@ def _combine_rows(data1, data2, drop_column=None):
     data : collections.OrderedDict
         The new combined data.
     """
-    data = deepcopy(data1)
-    # next extend the values in data1 with values in data2
-    for key, value in data2.items():
-        data[key].extend(value)
-
-    # Make sure that if there are any columns in data1 that didn't get new
-    # data they are populated with "n/a"'s.
-    for key in set(data1.keys()) - set(data2.keys()):
-        data[key].extend(["n/a"] * len(next(iter(data2.values()))))
-
-    if drop_column is None:
-        return data
-
-    # Find any repeated values and remove all but the most recent value.
-    n_rows = len(data[drop_column])
-    _, idxs = np.unique(data[drop_column][::-1], return_index=True)
-    for key in data:
-        data[key] = [data[key][n_rows - 1 - idx] for idx in idxs]
-
-    return data
+    combined = deepcopy(data1)
+    
+    if drop_column is not None and drop_column in data2:
+        # Get values from data2's drop_column that need to be removed from data1
+        values_to_drop = data2[drop_column]
+        combined = _drop(combined, values_to_drop, drop_column)
+    
+    # Append data2 values to each column in combined
+    for key in combined:
+        if key in data2:
+            combined[key].extend(data2[key])
+    
+    return combined
 
 
 def _contains_row(data, row_data):
@@ -73,20 +66,23 @@ def _contains_row(data, row_data):
     a match for the partial row data.
 
     """
-    mask = None
-    for key, row_value in row_data.items():
-        # if any of the columns don't even exist in the keys
-        # this data_value will return False
-        data_value = np.array(data.get(key))
-
-        # Cast row_value to the same dtype as data_value to avoid a NumPy
-        # FutureWarning, see
-        # https://github.com/mne-tools/mne-bids/pull/372
-        if data_value.size > 0:
-            row_value = np.array(row_value, dtype=data_value.dtype)
-        column_mask = np.isin(data_value, row_value)
-        mask = column_mask if mask is None else (mask & column_mask)
-    return np.any(mask)
+    if not data or not row_data:
+        return False
+    
+    # Get the number of rows (using first column's length)
+    n_rows = len(next(iter(data.values())))
+    
+    # Check each row
+    for i in range(n_rows):
+        match = True
+        for col, val in row_data.items():
+            if col not in data or data[col][i] != val:
+                match = False
+                break
+        if match:
+            return True
+    
+    return False
 
 
 def _drop(data, values, column):
@@ -153,7 +149,7 @@ def _from_tsv(fname, dtypes=None):
     data_dict = OrderedDict()
     if dtypes is None:
         dtypes = [str] * info.shape[1]
-    if not isinstance(dtypes, list | tuple):
+    if not isinstance(dtypes, list & tuple):
         dtypes = [dtypes] * info.shape[1]
     if not len(dtypes) == info.shape[1]:
         raise ValueError(

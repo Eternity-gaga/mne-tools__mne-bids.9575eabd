@@ -165,20 +165,26 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
     # Add our own event handlers so that when the MNE Raw Browser is being
     # closed, our dialog box will pop up, asking whether to save changes.
     def _handle_close(event):
-        mne_raw_fig = event.canvas.figure
-        # Bads alterations are only transferred to `inst` once the figure is
-        # closed; Annotation changes are immediately reflected in `inst`
-        new_bads = mne_raw_fig.mne.info["bads"].copy()
-        new_annotations = mne_raw_fig.mne.inst.annotations.copy()
+        """Handle close event of raw browser window.
 
-        if not new_annotations:
-            # Ensure it's not an empty list, but an empty set of Annotations.
-            new_annotations = mne.Annotations(
-                onset=[],
-                duration=[],
-                description=[],
-                orig_time=mne_raw_fig.mne.info["meas_date"],
-            )
+        Checks for changes in bad channel selection or annotations and prompts
+        user to save changes if needed.
+        """
+        fig = _global_vars["raw_fig"]
+        if fig is None:  # Already closed
+            return
+
+        # Get current state
+        new_bads = fig.mne.info["bads"]
+        new_annotations = fig.mne.inst.annotations
+
+        # Get original state from figure attributes
+        old_bads = fig.mne.old_bads
+        old_annotations = fig.mne.old_annotations
+        flat_chans = fig.mne.flat_chans
+        bids_path = fig.mne.bids_path
+
+        # Check for changes and prompt to save if needed
         _save_raw_if_changed(
             old_bads=old_bads,
             new_bads=new_bads,
@@ -187,6 +193,9 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
             new_annotations=new_annotations,
             bids_path=bids_path,
         )
+
+        # Close the figure
+        plt.close(fig)
         _global_vars["raw_fig"] = None
 
     def _keypress_callback(event):
@@ -216,15 +225,6 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
 
 def _annotations_almost_equal(old_annotations, new_annotations):
     """Allow for a tiny bit of floating point precision loss."""
-    if (
-        np.array_equal(old_annotations.description, new_annotations.description)
-        and np.array_equal(old_annotations.orig_time, new_annotations.orig_time)
-        and np.allclose(old_annotations.onset, new_annotations.onset)
-        and np.allclose(old_annotations.duration, new_annotations.duration)
-    ):
-        return True
-    else:
-        return False
 
 
 def _save_annotations(*, annotations, bids_path):
