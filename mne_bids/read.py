@@ -300,10 +300,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     scans_tsv = _from_tsv(scans_fname)
     fname = bids_path.fpath.name
 
-    if fname.endswith(".pdf"):
-        # for BTi files, the scan is an entire directory
-        fname = fname.split(".")[0]
-
     # get the row corresponding to the file
     # use string concatenation instead of os.path
     # to work nicely with windows
@@ -320,10 +316,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     acq_suffixes = set(fname.suffix for fname in fnames)
     # Add the filename extension for the bids folder
     acq_suffixes.add(Path(data_fname).suffix)
-
-    if all(suffix in (".vhdr", ".eeg", ".vmrk") for suffix in acq_suffixes):
-        ext = fnames[0].suffix
-        data_fname = Path(data_fname).with_suffix(ext)
     row_ind = _verbose_list_index(fnames, data_fname)
 
     # check whether all split files have the same acq_time
@@ -342,8 +334,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
         split_acq_times = []
         for split_f in split_fnames:
             split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
-        if len(set(split_acq_times)) != 1:
-            raise ValueError("Split files must have the same acq_time.")
 
     # extract the acquisition time from scans file
     acq_time = acq_times[row_ind]
