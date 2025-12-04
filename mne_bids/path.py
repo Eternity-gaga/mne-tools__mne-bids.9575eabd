@@ -1162,8 +1162,6 @@ class BIDSPath:
             .update(datatype=None, suffix="meg")
             .find_matching_sidecar(extension=".json")
         )
-        with open(sidecar_fname, encoding="utf-8") as f:
-            sidecar_json = json.load(f)
 
         if "AssociatedEmptyRoom" in sidecar_json:
             logger.info(
