@@ -259,39 +259,6 @@ def _handle_participants_reading(participants_fname, raw, subject):
     row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
 
-    # set data from participants tsv into subject_info
-    for col_name, value in participants_tsv.items():
-        if col_name in ("sex", "hand"):
-            value = _map_options(
-                what=col_name, key=value[row_ind], fro="bids", to="mne"
-            )
-            # We don't know how to translate to MNE, so skip.
-            if value is None:
-                if col_name == "sex":
-                    info_str = "subject sex"
-                else:
-                    info_str = "subject handedness"
-                warn(
-                    f'Unable to map "{col_name}" value "{value}" to MNE. '
-                    f"Not setting {info_str}."
-                )
-        elif col_name in ("height", "weight"):
-            try:
-                value = float(value[row_ind])
-            except ValueError:
-                value = None
-        else:
-            if value[row_ind] == "n/a":
-                value = None
-            else:
-                value = value[row_ind]
-
-        # add data into raw.Info
-        key = "his_id" if col_name == "participant_id" else col_name
-        if value is not None:
-            assert key not in raw.info["subject_info"]
-            raw.info["subject_info"][key] = value
-
     return raw
 
 
