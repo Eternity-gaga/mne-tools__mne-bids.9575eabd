@@ -548,22 +548,6 @@ def _read_dig_bids(electrodes_fpath, coordsystem_fpath, datatype, raw):
         coordsystem_fpath, datatype
     )
 
-    if bids_coord_frame not in ALLOWED_SPACES[datatype]:
-        warn(
-            f'"{bids_coord_frame}" is not a BIDS-acceptable coordinate frame '
-            f"for {datatype.upper()}. The supported coordinate frames are: "
-            "{}".format(ALLOWED_SPACES[datatype])
-        )
-        coord_frame = None
-    elif bids_coord_frame in BIDS_TO_MNE_FRAMES:
-        coord_frame = BIDS_TO_MNE_FRAMES.get(bids_coord_frame, None)
-    else:
-        warn(
-            f"{bids_coord_frame} is not an MNE-Python coordinate frame "
-            f"for {datatype.upper()} data and so will be set to 'unknown'"
-        )
-        coord_frame = "unknown"
-
     # check coordinate units
     if bids_coord_unit not in BIDS_COORDINATE_UNITS:
         warn(
