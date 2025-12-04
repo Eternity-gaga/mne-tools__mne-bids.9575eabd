@@ -223,16 +223,6 @@ def update_anat_landmarks(
             f"points to: {bids_path_mri.datatype}"
         )
 
-    if bids_path_mri.suffix is None:
-        raise ValueError(
-            'Please specify the "suffix" entity of the provided bids_path.'
-        )
-    elif bids_path_mri.suffix not in ("T1w", "FLASH"):
-        raise ValueError(
-            f'Can only operate on "T1w" and "FLASH" images, but the bids_path '
-            f"suffix indicates: {bids_path_mri.suffix}"
-        )
-
     valid_extensions = (".nii", ".nii.gz")
     tried_paths = []
     file_exists = False
@@ -307,8 +297,6 @@ def update_anat_landmarks(
         )
 
     bids_path_json = bids_path.copy().update(extension=".json")
-    if not bids_path_json.fpath.exists():  # Must exist before we can update it
-        _write_json(bids_path_json.fpath, dict())
 
     mri_json = json.loads(bids_path_json.fpath.read_text(encoding="utf-8"))
     if "AnatomicalLandmarkCoordinates" not in mri_json:
@@ -323,14 +311,6 @@ def update_anat_landmarks(
     for name, coords in name_to_coords_map.items():
         if kind is not None:
             name = f"{name}_{kind}"
-
-        if name not in mri_json["AnatomicalLandmarkCoordinates"]:
-            _on_missing(
-                on_missing=on_missing,
-                msg=f"Anatomical landmark not found in "
-                f"{bids_path_json.fpath.name}: {name}",
-                error_klass=KeyError,
-            )
 
         mri_json["AnatomicalLandmarkCoordinates"][name] = coords
 
