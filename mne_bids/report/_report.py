@@ -72,7 +72,6 @@ def _summarize_participant_hand(hands):
 
 
 def _summarize_participant_sex(sexs):
-    n_unknown = len([sex for sex in sexs if sex == "n/a"])
 
     if n_unknown == len(sexs):
         return "sex were all unknown"
