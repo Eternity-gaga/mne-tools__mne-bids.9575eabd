@@ -105,22 +105,36 @@ def _length_recording_str(length_recordings):
 
 
 def _summarize_software_filters(software_filters):
-    if software_filters in [{}, "n/a"]:
-        return ""
-
-    msg = ""
-    for key, value in software_filters.items():
-        msg += f"{key}"
-
-        if isinstance(value, dict) and value:
-            parameters = []
-            for param_name, param_value in value.items():
-                if param_name and param_value:
-                    parameters.append(f"{param_value} {param_name}")
-            if parameters:
-                msg += " with parameters "
-                msg += ", ".join(parameters)
-    return msg
+    """Summarize software filters applied to the data.
+    
+    Parameters
+    ----------
+    software_filters : dict | list of dict | str
+        The software filters information from the BIDS sidecar JSON.
+        Can be a dictionary, list of dictionaries, or "n/a" if not available.
+        
+    Returns
+    -------
+    str
+        A string summarizing the software filters information.
+    """
+    if software_filters == "n/a":
+        return "no software filters were applied"
+        
+    if isinstance(software_filters, dict):
+        # Single filter case
+        name = software_filters.get("Name", "unnamed filter")
+        return f"the following software filter was applied: {name}"
+    elif isinstance(software_filters, list):
+        # Multiple filters case
+        names = [filt.get("Name", "unnamed filter") for filt in software_filters]
+        if len(names) == 1:
+            return f"the following software filter was applied: {names[0]}"
+        else:
+            return f"the following software filters were applied: {_pretty_str(names)}"
+    else:
+        # Fallback for unexpected format
+        return "software filters were applied (details unavailable)"
 
 
 def _pretty_dict(template_dict):
