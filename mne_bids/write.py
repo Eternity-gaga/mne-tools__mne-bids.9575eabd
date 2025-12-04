@@ -2271,42 +2271,37 @@ def get_anat_landmarks(image, info, trans, fs_subject, fs_subjects_dir=None):
     landmarks : mne.channels.DigMontage
         A montage with the landmarks in MRI voxel space.
     """
-    nib = _import_nibabel("get anatomical landmarks")
-    coords_dict, coord_frame = _get_fid_coords(info["dig"])
-    if coord_frame != FIFF.FIFFV_COORD_HEAD:
-        raise ValueError(
-            "Fiducial coordinates in `info` must be in "
-            f"the head coordinate frame, got {coord_frame}"
-        )
-    landmarks = np.asarray(
-        (coords_dict["lpa"], coords_dict["nasion"], coords_dict["rpa"])
-    )
-
-    # get trans and ensure it is from head to MRI
-    trans, _ = _get_trans(trans, fro="head", to="mri")
-    landmarks = _meg_landmarks_to_mri_landmarks(landmarks, trans)
-
-    # Get FS T1 image in MGH format
+    # Load the MRI image
+    image_nii = _load_image(image)
+    
+    # Get FreeSurfer T1w image
     t1w_mgh = _get_t1w_mgh(fs_subject, fs_subjects_dir)
-
-    # FS MGH image: go to T1 voxel space from surface RAS/TkReg RAS/freesurfer
-    landmarks = _mri_landmarks_to_mri_voxels(landmarks, t1w_mgh)
-
-    # FS MGH image: go to T1 scanner space from T1 voxel space
-    landmarks = _mri_voxels_to_mri_scanner_ras(landmarks, t1w_mgh)
-
-    # Input image: go to T1 voxel space from T1 scanner space
-    if isinstance(image, BIDSPath):
-        image = image.fpath
-    img_nii = _load_image(image, name="image")
-    img_mgh = nib.MGHImage(img_nii.dataobj, img_nii.affine)
-    landmarks = _mri_scanner_ras_to_mri_voxels(landmarks, img_mgh)
-
-    landmarks = mne.channels.make_dig_montage(
-        lpa=landmarks[0], nasion=landmarks[1], rpa=landmarks[2], coord_frame="mri_voxel"
+    
+    # Get fiducial coordinates from info
+    fid_coords, _ = _get_fid_coords(info['dig'])
+    
+    # Convert landmarks to numpy array in order LPA, NAS, RPA
+    meg_landmarks = np.array([fid_coords['lpa'], fid_coords['nasion'], fid_coords['rpa']])
+    
+    # Load transformation matrix if it's a path
+    if isinstance(trans, (str, Path)):
+        trans = _get_trans(trans)[0]
+    
+    # Transform landmarks from head to MRI space (in mm)
+    mri_landmarks = _meg_landmarks_to_mri_landmarks(meg_landmarks, trans)
+    
+    # Convert MRI landmarks to voxel coordinates
+    vox_landmarks = _mri_landmarks_to_mri_voxels(mri_landmarks, t1w_mgh)
+    
+    # Create DigMontage with voxel coordinates
+    montage = mne.channels.make_dig_montage(
+        lpa=vox_landmarks[0],
+        nasion=vox_landmarks[1],
+        rpa=vox_landmarks[2],
+        coord_frame='mri_voxel'
     )
-
-    return landmarks
+    
+    return montage
 
 
 def _get_t1w_mgh(fs_subject, fs_subjects_dir):
