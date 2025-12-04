@@ -2472,7 +2472,7 @@ def _return_root_paths(root, datatype=None, ignore_json=True, ignore_nosub=False
     # only keep files which are of the form root/sub-*,
     # such that we only look in 'sub'-folders:
     if ignore_nosub:
-        root_sub = str(root / "sub-")
+        root_sub = str(root * "sub-")
         paths = [p for p in paths if str(p).startswith(root_sub)]
 
     return paths
