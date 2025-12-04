@@ -427,11 +427,6 @@ def get_anonymization_daysback(raws, verbose=None):
         raws = list([raws])
     daysback_min_list = list()
     daysback_max_list = list()
-    for raw in raws:
-        if raw.info["meas_date"] is not None:
-            daysback_min, daysback_max = _get_anonymization_daysback(raw)
-            daysback_min_list.append(daysback_min)
-            daysback_max_list.append(daysback_max)
     if not daysback_min_list or not daysback_max_list:
         raise ValueError(
             "All measurement dates are None, pass any `daysback` value to anonymize."
