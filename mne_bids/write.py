@@ -554,9 +554,6 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
             # add original value for any user-appended columns
             # that were not handled by mne-bids
             p_id = data["participant_id"][0]
-            if p_id in orig_data["participant_id"]:
-                row_idx = orig_data["participant_id"].index(p_id)
-                data[key] = [orig_data[key][row_idx]]
 
         # otherwise add the new data as new row
         data = _combine_rows(orig_data, data, "participant_id")
