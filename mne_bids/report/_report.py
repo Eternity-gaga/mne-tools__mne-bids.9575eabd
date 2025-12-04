@@ -186,55 +186,40 @@ def _summarize_participants_tsv(root):
     template_dict : dict
         A dictionary of values for various template strings.
     """
-    participants_tsv_fpath = op.join(root, "participants.tsv")
-    if not op.exists(participants_tsv_fpath):
+    participants_fpath = op.join(root, "participants.tsv")
+    if not op.exists(participants_fpath):
         return dict()
 
-    participants_tsv = _from_tsv(str(participants_tsv_fpath))
-    p_ids = participants_tsv["participant_id"]
-    logger.info(f"Summarizing participants.tsv {participants_tsv_fpath}...")
-
-    # summarize sex count statistics
-    keys = ["M", "F", "n/a"]
-    p_sex = participants_tsv.get("sex")
-    # phrasing works for both sex and gender
-    p_gender = participants_tsv.get("gender")
-    sexs = ["n/a"]
-    if p_sex or p_gender:
-        # only summarize sex if it conforms to `keys` referenced above
-        p_sex = p_gender if p_sex is None else p_sex
-        if all([sex.upper() in keys for sex in p_sex if sex != "n/a"]):
-            sexs = p_sex
-
-    # summarize hand count statistics
-    keys = ["R", "L", "A", "n/a"]
-    p_hands = participants_tsv.get("hand")
-    hands = ["n/a"]
-    if p_hands:
-        # only summarize handedness if it conforms to
-        # mne-bids handedness
-        if all([hand.upper() in keys for hand in p_hands if hand != "n/a"]):
-            hands = p_hands
-
-    # summarize age statistics: mean, std, min, max
-    p_ages = participants_tsv.get("age")
-    min_age, max_age = "n/a", "n/a"
-    mean_age, std_age = "n/a", "n/a"
-    n_age_unknown = len(p_ages) if p_ages else len(p_ids)
-    if p_ages:
-        # only summarize age if they are numerics
-        if all([age.isnumeric() for age in p_ages if age != "n/a"]):
-            age_list = [float(age) for age in p_ages if age != "n/a"]
-            n_age_unknown = len(p_ids) - len(age_list)
-            if age_list:
-                min_age, max_age = np.min(age_list), np.max(age_list)
-                mean_age, std_age = np.mean(age_list), np.std(age_list)
-
+    participants_tsv = _from_tsv(participants_fpath)
+    
+    # Get relevant columns, default to empty lists if columns don't exist
+    ages = participants_tsv.get("age", ["n/a"] * len(participants_tsv["participant_id"]))
+    sexes = participants_tsv.get("sex", ["n/a"] * len(participants_tsv["participant_id"]))
+    hands = participants_tsv.get("hand", ["n/a"] * len(participants_tsv["participant_id"]))
+    
+    # Calculate age statistics
+    numeric_ages = [float(age) for age in ages if age != "n/a"]
+    n_unknown_age = len([age for age in ages if age == "n/a"])
+    
+    if numeric_ages:
+        min_age = min(numeric_ages)
+        max_age = max(numeric_ages)
+        mean_age = np.mean(numeric_ages)
+        std_age = np.std(numeric_ages)
+    else:
+        min_age = max_age = mean_age = std_age = "n/a"
+    
+    # Create summary strings using helper functions
+    age_str = _range_str(min_age, max_age, mean_age, std_age, n_unknown_age, "age")
+    sex_str = _summarize_participant_sex(sexes)
+    hand_str = _summarize_participant_hand(hands)
+    
     template_dict = {
-        "sexs": _summarize_participant_sex(sexs),
-        "hands": _summarize_participant_hand(hands),
-        "ages": _range_str(min_age, max_age, mean_age, std_age, n_age_unknown, "age"),
+        "age": age_str,
+        "sex": sex_str,
+        "hand": hand_str,
     }
+    
     return template_dict
 
 
