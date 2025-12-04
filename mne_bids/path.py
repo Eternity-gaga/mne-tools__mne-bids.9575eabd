@@ -2183,10 +2183,6 @@ def _get_datatypes_for_sub(*, root, sub, ses=None):
     subject_dir = op.join(root, f"sub-{sub}")
     if ses is not None:
         subject_dir = op.join(subject_dir, f"ses-{ses}")
-
-    # TODO We do this to ensure we don't accidentally pick up any "spurious"
-    # TODO sub-directories. But is that really necessary with valid BIDS data?
-    modalities_in_dataset = get_datatypes(root=root)
     subdirs = [f.name for f in os.scandir(subject_dir) if f.is_dir()]
     available_modalities = [s for s in subdirs if s in modalities_in_dataset]
     return available_modalities
