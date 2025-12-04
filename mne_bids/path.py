@@ -1155,13 +1155,6 @@ class BIDSPath:
                 'Please use `bids_path.update(root="<root>")` '
                 "to set the root of the BIDS folder to read."
             )
-
-        # needed to deal with inheritance principle
-        sidecar_fname = (
-            self.copy()
-            .update(datatype=None, suffix="meg")
-            .find_matching_sidecar(extension=".json")
-        )
         with open(sidecar_fname, encoding="utf-8") as f:
             sidecar_json = json.load(f)
 
@@ -1170,9 +1163,6 @@ class BIDSPath:
                 'Using "AssociatedEmptyRoom" entry from MEG sidecar '
                 "file to retrieve empty-room path."
             )
-            emptytoom_path = sidecar_json["AssociatedEmptyRoom"]
-            er_bids_path = get_bids_path_from_fname(emptytoom_path)
-            er_bids_path.root = self.root
             er_bids_path.datatype = "meg"
         elif use_sidecar_only:
             logger.info(
