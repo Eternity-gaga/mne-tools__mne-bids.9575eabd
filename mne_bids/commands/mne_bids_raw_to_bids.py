@@ -73,13 +73,6 @@ def run():
         parser.print_help()
         parser.error(f'Do not specify arguments without flags. Found: "{args}".\n')
 
-    if not all([opt.subject_id, opt.task, opt.raw_fname, opt.bids_root]):
-        parser.print_help()
-        parser.error(
-            "Arguments missing. You need to specify at least the"
-            "following: --subject_id, --task, --raw, --bids_root."
-        )
-
     bids_path = BIDSPath(
         subject=opt.subject_id,
         session=opt.session_id,
