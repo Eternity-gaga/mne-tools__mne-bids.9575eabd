@@ -151,23 +151,32 @@ def _summarize_dataset(root):
     template_dict : dict
         A dictionary of values for various template strings.
     """
-    dataset_descrip_fpath = op.join(root, "dataset_description.json")
-    if not op.exists(dataset_descrip_fpath):
-        return dict()
+    dataset_desc_path = Path(root) / "dataset_description.json"
+    if not dataset_desc_path.exists():
+        raise FileNotFoundError(
+            f"dataset_description.json not found in {root}. "
+            "This is a required BIDS file."
+        )
 
-    # read file and 'REQUIRED' components of it
-    with open(dataset_descrip_fpath, encoding="utf-8-sig") as fin:
-        dataset_description = json.load(fin)
+    with open(dataset_desc_path, "r", encoding="utf-8-sig") as f:
+        dataset_desc = json.load(f)
 
-    # create dictionary to pass into template string
-    name = dataset_description["Name"]
-    bids_version = dataset_description["BIDSVersion"]
-    authors = dataset_description["Authors"]
+    # Required fields
+    name = dataset_desc.get("Name", "n/a")
+    bids_version = dataset_desc.get("BIDSVersion", "n/a")
+
+    # Optional fields
+    authors = dataset_desc.get("Authors", "n/a")
+    if isinstance(authors, list):
+        authors = ", ".join(authors)
+    
+    doi = dataset_desc.get("DOI", "n/a")
+
     template_dict = {
         "name": name,
         "bids_version": bids_version,
-        "mne_bids_doi": DOI,
-        "authors": _pretty_str(authors),
+        "authors": authors,
+        "doi": doi,
     }
     _pretty_dict(template_dict)
     return template_dict
