@@ -348,37 +348,6 @@ def _events_json(fname, extra_columns=None, has_trial_type=True, overwrite=False
     if extra_columns is None:
         extra_columns = dict()
 
-    new_data = {
-        "onset": {
-            "Description": (
-                "Onset (in seconds) of the event from the beginning of the first data"
-                "point. Negative onsets account for events before the first stored "
-                "data point."
-            ),
-            "Units": "s",
-        },
-        "duration": {
-            "Description": (
-                "Duration of the event in seconds from onset. "
-                "Must be zero, positive, or 'n/a' if unavailable. "
-                "A zero value indicates an impulse event. "
-            ),
-            "Units": "s",
-        },
-        "sample": {
-            "Description": (
-                "The event onset time in number of sampling points."
-                "First sample is 0."
-            ),
-        },
-        "value": {
-            "Description": (
-                "The event code (also known as trigger code or event ID) "
-                "associated with the event."
-            )
-        },
-    }
-
     if has_trial_type:
         new_data["trial_type"] = {
             "Description": "The type, category, or name of the event."
@@ -390,9 +359,6 @@ def _events_json(fname, extra_columns=None, has_trial_type=True, overwrite=False
     # make sure to append any JSON fields added by the user
     fname = Path(fname)
     if fname.exists():
-        orig_data = json.loads(
-            fname.read_text(encoding="utf-8"), object_pairs_hook=OrderedDict
-        )
         new_data = {**orig_data, **new_data}
 
     _write_json(fname, new_data, overwrite)
