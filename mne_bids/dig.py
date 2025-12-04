@@ -50,10 +50,24 @@ def _handle_electrodes_reading(electrodes_fname, coord_frame, coord_unit):
     ch_names_tsv = electrodes_dict["name"]
 
     def _float_or_nan(val):
-        if val == "n/a":
+        """Convert a value to float if possible, otherwise return NaN.
+    
+        Parameters
+        ----------
+        val : str or float
+            The value to convert.
+        
+        Returns
+        -------
+        float or np.nan
+            The converted float value or NaN if conversion is not possible.
+        """
+        if isinstance(val, str) and val.lower() == "n/a":
             return np.nan
-        else:
+        try:
             return float(val)
+        except (ValueError, TypeError):
+            return np.nan
 
     # convert coordinates to float and create list of tuples
     electrodes_dict["x"] = [_float_or_nan(x) for x in electrodes_dict["x"]]
