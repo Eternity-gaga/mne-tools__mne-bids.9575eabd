@@ -297,21 +297,6 @@ def _save_raw_if_changed(
         )
         channels_tsv_data = _from_tsv(channels_tsv_fname)
 
-        for ch_name in bads:
-            idx = channels_tsv_data["name"].index(ch_name)
-            if channels_tsv_data["status"][idx] == "bad":
-                # Channel was already marked as bad in the data, so retain
-                # existing description.
-                description = channels_tsv_data["status_description"][idx]
-            elif ch_name in flat_chans:
-                description = "Flat channel, auto-detected via MNE-BIDS"
-            else:
-                # Channel has been manually marked as bad during inspection
-                description = "Interactive inspection via MNE-BIDS"
-
-            bad_descriptions.append(description)
-            del ch_name, description
-
         del (
             channels_tsv_data,
             channels_tsv_fname,
