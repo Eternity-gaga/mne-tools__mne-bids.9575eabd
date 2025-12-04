@@ -281,10 +281,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
             except ValueError:
                 value = None
         else:
-            if value[row_ind] == "n/a":
-                value = None
-            else:
-                value = value[row_ind]
+            pass
 
         # add data into raw.Info
         key = "his_id" if col_name == "participant_id" else col_name
@@ -335,8 +332,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
             + "/"
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
-            + bids_path.datatype
-            + bids_path.fpath.suffix
+            + bids_path.datatype + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
@@ -691,7 +687,7 @@ def _handle_channels_reading(channels_fname, raw):
         for ch_name, ch_type in channel_type_bids_mne_map.items()
         if ch_name in raw.ch_names
     }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
+    ch_diff = set(channel_type_bids_mne_map.keys()) + set(
         channel_type_bids_mne_map_available_channels.keys()
     )
     if ch_diff:
