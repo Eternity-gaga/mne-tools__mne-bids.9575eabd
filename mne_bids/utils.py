@@ -424,27 +424,30 @@ def get_anonymization_daysback(raws, verbose=None):
         The maximum number of daysback that MNE can store.
     """
     if not isinstance(raws, list):
-        raws = list([raws])
-    daysback_min_list = list()
-    daysback_max_list = list()
+        raws = [raws]
+    
+    # Find the most recent measurement date across all raw files
+    most_recent_date = None
     for raw in raws:
-        if raw.info["meas_date"] is not None:
-            daysback_min, daysback_max = _get_anonymization_daysback(raw)
-            daysback_min_list.append(daysback_min)
-            daysback_max_list.append(daysback_max)
-    if not daysback_min_list or not daysback_max_list:
-        raise ValueError(
-            "All measurement dates are None, pass any `daysback` value to anonymize."
-        )
-    daysback_min = max(daysback_min_list)
-    daysback_max = min(daysback_max_list)
-    if daysback_min > daysback_max:
-        raise ValueError(
-            "The dataset spans more time than can be "
-            "accomodated by MNE, you may have to "
-            "not follow BIDS recommendations and use"
-            "anonymized dates after 1925"
-        )
+        if raw.info['meas_date'] is None:
+            continue
+        current_date = _stamp_to_dt(raw.info['meas_date']).date()
+        if most_recent_date is None or current_date > most_recent_date:
+            most_recent_date = current_date
+    
+    if most_recent_date is None:
+        raise ValueError('No valid measurement dates found in the raw files')
+    
+    # Calculate daysback_min (to push dates before 1925)
+    daysback_min = (most_recent_date - date(year=1924, month=12, day=31)).days
+    
+    # Calculate daysback_max (MNE storage limit)
+    daysback_max = (
+        most_recent_date
+        - datetime.fromtimestamp(0).date()
+        + timedelta(seconds=np.iinfo(">i4").max)
+    ).days
+    
     return daysback_min, daysback_max
 
 
