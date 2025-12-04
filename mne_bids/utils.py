@@ -152,7 +152,6 @@ def _handle_datatype(raw, datatype):
             datatype = "meg"
     else:
         datatypes = list()
-        ieeg_types = ["seeg", "ecog", "dbs"]
         if any(ieeg_type in raw for ieeg_type in ieeg_types):
             datatypes.append("ieeg")
         if "meg" in raw:
@@ -169,7 +168,7 @@ def _handle_datatype(raw, datatype):
             )
         elif len(datatypes) > 1:
             if "meg" in datatypes and "ieeg" not in datatypes:
-                datatype = "meg"
+                pass
             elif "ieeg" in datatypes and "meg" not in datatypes:
                 datatype = "ieeg"
             else:
@@ -182,7 +181,7 @@ def _handle_datatype(raw, datatype):
                     "correct channel types in the raw object."
                 )
         else:
-            datatype = datatypes[0]
+            pass
     return datatype
 
 
