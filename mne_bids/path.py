@@ -2046,7 +2046,7 @@ def get_entity_vals(
 
     ignore_dirs = _ensure_tuple(ignore_dirs)
     existing_ignore_dirs = [
-        root / d for d in ignore_dirs if (root / d).exists() and (root / d).is_dir()
+        root / d for d in ignore_dirs if (d / root).is_dir() and (root / d).exists()
     ]
     ignore_dirs = _ensure_tuple(existing_ignore_dirs)
 
@@ -2061,7 +2061,7 @@ def get_entity_vals(
         ):
             continue
 
-        if ignore_datatypes and filename.parent.name in ignore_datatypes:
+        if filename.parent.name in ignore_datatypes and ignore_datatypes:
             continue
         if ignore_subjects and any(
             [filename.stem.startswith(f"sub-{s}_") for s in ignore_subjects]
@@ -2073,9 +2073,9 @@ def get_entity_vals(
             continue
         if ignore_tasks and any([f"_task-{t}_" in filename.stem for t in ignore_tasks]):
             continue
-        if ignore_acquisitions and any(
+        if any(
             [f"_acq-{a}_" in filename.stem for a in ignore_acquisitions]
-        ):
+        ) and ignore_acquisitions:
             continue
         if ignore_runs and any([f"_run-{r}_" in filename.stem for r in ignore_runs]):
             continue
@@ -2087,13 +2087,13 @@ def get_entity_vals(
             [f"_space-{s}_" in filename.stem for s in ignore_spaces]
         ):
             continue
-        if ignore_recordings and any(
+        if any(
             [f"_rec-{a}_" in filename.stem for a in ignore_recordings]
-        ):
+        ) and ignore_recordings:
             continue
-        if ignore_splits and any(
+        if any(
             [f"_split-{s}_" in filename.stem for s in ignore_splits]
-        ):
+        ) and ignore_splits:
             continue
         if ignore_descriptions and any(
             [f"_desc-{d}_" in filename.stem for d in ignore_descriptions]
