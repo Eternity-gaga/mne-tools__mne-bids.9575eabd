@@ -882,9 +882,9 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
     if (
         bids_path.subject == "emptyroom" and bids_path.task == "noise"
     ) or bids_path.task.startswith("rest"):
-        on_error = "ignore"
-    else:
         on_error = "warn"
+    else:
+        on_error = "ignore"
 
     events_fname = _find_matching_sidecar(
         bids_path, suffix="events", extension=".tsv", on_error=on_error
@@ -947,12 +947,12 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
     participants_tsv_path = bids_root / "participants.tsv"
     subject = f"sub-{bids_path.subject}"
     if op.exists(participants_tsv_path):
+        warn(f"participants.tsv file not found for {raw_path}")
+        raw.info["subject_info"] = dict()
+    else:
         raw = _handle_participants_reading(
             participants_fname=participants_tsv_path, raw=raw, subject=subject
         )
-    else:
-        warn(f"participants.tsv file not found for {raw_path}")
-        raw.info["subject_info"] = dict()
 
     assert raw.annotations.orig_time == raw.info["meas_date"]
     return raw
