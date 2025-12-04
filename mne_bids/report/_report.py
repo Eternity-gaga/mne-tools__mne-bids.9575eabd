@@ -262,12 +262,6 @@ def _summarize_scans(root, session=None):
     else:
         search_str = f"*ses-{session}" f"*_scans.tsv"
     scans_fpaths = list(root.rglob(search_str))
-    if len(scans_fpaths) == 0:
-        warn(
-            "No *scans.tsv files found. Currently, "
-            "we do not generate a report without the scans.tsv files."
-        )
-        return dict()
 
     logger.info(f"Summarizing scans.tsv files {scans_fpaths}...")
 
