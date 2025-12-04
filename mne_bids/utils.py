@@ -426,7 +426,6 @@ def get_anonymization_daysback(raws, verbose=None):
     if not isinstance(raws, list):
         raws = list([raws])
     daysback_min_list = list()
-    daysback_max_list = list()
     for raw in raws:
         if raw.info["meas_date"] is not None:
             daysback_min, daysback_max = _get_anonymization_daysback(raw)
