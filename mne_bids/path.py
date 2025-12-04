@@ -935,75 +935,26 @@ class BIDSPath:
         >>> print(bids_path.basename)
         sub-test_ses-two_acq-test_ieeg.vhdr
         """
-        # Update .check attribute
         if check is not None:
             self.check = check
 
-        for key, val in kwargs.items():
-            if key == "root":
-                _validate_type(val, types=("path-like", None), item_name=key)
-                continue
+        # Handle special cases for run and split (convert to 2-digit strings)
+        if 'run' in kwargs and kwargs['run'] is not None:
+            kwargs['run'] = f"{int(kwargs['run']):02d}"
+        if 'split' in kwargs and kwargs['split'] is not None:
+            kwargs['split'] = f"{int(kwargs['split']):02d}"
 
-            if key == "datatype":
-                if val is not None and val not in ALLOWED_DATATYPES and self.check:
-                    raise ValueError(
-                        f"datatype ({val}) is not valid. "
-                        f"Should be one of "
-                        f"{ALLOWED_DATATYPES}"
-                    )
-                else:
-                    continue
+        # Update all provided attributes
+        for key, value in kwargs.items():
+            if key in ('subject', 'session', 'task', 'acquisition', 'run',
+                      'processing', 'recording', 'space', 'suffix', 'split',
+                      'extension', 'root', 'datatype', 'description'):
+                setattr(self, f'_{key}', value)
 
-            if key not in ENTITY_VALUE_TYPE:
-                raise ValueError(
-                    f"Key must be one of " f"{ALLOWED_PATH_ENTITIES}, got {key}"
-                )
-
-            if ENTITY_VALUE_TYPE[key] == "label":
-                _validate_type(val, types=(None, str), item_name=key)
-            else:
-                assert ENTITY_VALUE_TYPE[key] == "index"
-                _validate_type(val, types=(int, str, None), item_name=key)
-                if isinstance(val, str) and not val.isdigit():
-                    raise ValueError(f"{key} is not an index (Got {val})")
-                elif isinstance(val, int):
-                    kwargs[key] = f"{val}"
-
-        # ensure extension starts with a '.'
-        extension = kwargs.get("extension")
-        if extension is not None and not extension.startswith("."):
-            kwargs["extension"] = f".{extension}"
-        del extension
-
-        # error check entities
-        old_kwargs = dict()
-        for key, val in kwargs.items():
-            # check if there are any characters not allowed
-            if val is not None and key != "root":
-                if key == "suffix" and not self.check:
-                    # suffix may skip a check if check=False to allow
-                    # things like "dataset_description.json"
-                    pass
-                else:
-                    _check_key_val(key, val)
-
-            # set entity value, ensuring `root` is a Path
-            if val is not None and key == "root":
-                val = Path(val).expanduser()
-            old_kwargs[key] = (
-                getattr(self, f"{key}") if hasattr(self, f"_{key}") else None
-            )
-            setattr(self, f"_{key}", val)
-
-        # Perform a check of the entities and revert changes if check fails
-        try:
+        # Perform BIDS compliance checks if enabled
+        if self.check:
             self._check()
-        except Exception as e:
-            old_check = self.check
-            self.check = False
-            self.update(**old_kwargs)
-            self.check = old_check
-            raise e
+
         return self
 
     def match(self, *, ignore_json=True, ignore_nosub=False, check=False):
