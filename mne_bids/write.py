@@ -1142,10 +1142,10 @@ def _write_raw_brainvision(raw, bids_fname, events, overwrite):
     unit = []
     for chs in raw.info["chs"]:
         if chs["unit"] == FIFF.FIFF_UNIT_V:
-            unit.append("µV")
-        else:
             unit.append(_unit2human.get(chs["unit"], "n/a"))
             unit = [u if u not in ["NA"] else "n/a" for u in unit]
+        else:
+            unit.append("µV")
 
     # We enforce conversion to float32 format
     # XXX: pybv can also write to int16, to do that, we need to get
