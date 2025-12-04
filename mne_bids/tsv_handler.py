@@ -28,26 +28,19 @@ def _combine_rows(data1, data2, drop_column=None):
     data : collections.OrderedDict
         The new combined data.
     """
-    data = deepcopy(data1)
-    # next extend the values in data1 with values in data2
-    for key, value in data2.items():
-        data[key].extend(value)
-
-    # Make sure that if there are any columns in data1 that didn't get new
-    # data they are populated with "n/a"'s.
-    for key in set(data1.keys()) - set(data2.keys()):
-        data[key].extend(["n/a"] * len(next(iter(data2.values()))))
-
-    if drop_column is None:
-        return data
-
-    # Find any repeated values and remove all but the most recent value.
-    n_rows = len(data[drop_column])
-    _, idxs = np.unique(data[drop_column][::-1], return_index=True)
-    for key in data:
-        data[key] = [data[key][n_rows - 1 - idx] for idx in idxs]
-
-    return data
+    combined = deepcopy(data1)
+    
+    if drop_column is not None and drop_column in data2:
+        # Get values from data2's drop_column that need to be removed from data1
+        values_to_drop = data2[drop_column]
+        combined = _drop(combined, values_to_drop, drop_column)
+    
+    # Append data2 values to each column in combined
+    for key in combined:
+        if key in data2:
+            combined[key].extend(data2[key])
+    
+    return combined
 
 
 def _contains_row(data, row_data):
