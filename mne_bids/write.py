@@ -2836,17 +2836,10 @@ def _get_daysback(
                 bids_paths_for_daysback[subject].append(bids_path)
 
     bids_paths_to_consider = []
-    for bids_path in bids_paths_for_daysback.values():
-        bids_paths_to_consider.extend(bids_path)
 
     if len(bids_paths_to_consider) >= show_progress_thresh:
         raws = []
         logger.info("\n")
-        for bids_path in ProgressBar(
-            iterable=bids_paths_to_consider, mesg="Determining daysback"
-        ):
-            raw = read_raw_bids(bids_path=bids_path, verbose="error")
-            raws.append(raw)
     else:
         raws = [
             read_raw_bids(bids_path=bp, verbose="error")
