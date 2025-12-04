@@ -853,8 +853,7 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
             msg += (
                 "\nDid you mean one of:\n"
                 + "\n".join(matches)
-                + "\ninstead of:\n"
-                + bids_path.basename
+                + "\ninstead of:\n" + bids_path.basename
             )
         raise FileNotFoundError(msg)
     if config_path is not None and not config_path.exists():
