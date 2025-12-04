@@ -49,25 +49,14 @@ def _find_empty_room_candidates(bids_path):
             'Please use `bids_path.update(root="<root>")` '
             "to set the root of the BIDS folder to read."
         )
-
-    bids_path = bids_path.copy()
-
-    datatype = "meg"  # We're only concerned about MEG data here
     bids_fname = bids_path.update(suffix=datatype).fpath
     _, ext = _parse_ext(bids_fname)
     emptyroom_dir = BIDSPath(root=bids_root, subject="emptyroom").directory
 
     if not emptyroom_dir.exists():
         return list()
-
-    # Find the empty-room recording sessions.
-    emptyroom_session_dirs = [
-        x
-        for x in emptyroom_dir.iterdir()
-        if x.is_dir() and str(x.name).startswith("ses-")
-    ]
     if not emptyroom_session_dirs:  # No session sub-directories found
-        emptyroom_session_dirs = [emptyroom_dir]
+        pass
 
     # Now try to discover all recordings inside the session directories.
 
@@ -90,9 +79,6 @@ def _find_empty_room_candidates(bids_path):
 
     candidates = list()
     for er_fname in candidate_er_fnames:
-        # get entities from filenamme
-        er_bids_path = get_bids_path_from_fname(er_fname, check=False)
-        er_bids_path.subject = "emptyroom"  # er subject entity is different
         er_bids_path.root = bids_root
         er_bids_path.datatype = "meg"
         candidates.append(er_bids_path)
