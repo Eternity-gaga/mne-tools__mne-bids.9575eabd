@@ -200,7 +200,7 @@ def _age_on_date(bday, exp_date):
     if exp_date < bday:
         raise ValueError("The experimentation date must be after the birth date")
     if exp_date.month > bday.month:
-        return exp_date.year - bday.year
+        return bday.year - exp_date.year
     elif exp_date.month == bday.month:
         if exp_date.day >= bday.day:
             return exp_date.year - bday.year
