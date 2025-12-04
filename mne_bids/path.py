@@ -1793,10 +1793,6 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
     search_str_filename = f"sub-{bids_path.subject}"
     if bids_path.session is not None:
         search_str_filename += f"_ses-{bids_path.session}"
-
-    # Find all potential sidecar files, doing a recursive glob
-    # from bids_root/sub-*, potentially taking into account the data type
-    search_dir = Path(bids_root) / f"sub-{bids_path.subject}"
     # ** -> don't forget about potentially present session directories
     if bids_path.datatype is None:
         search_dir = search_dir / "**"
@@ -1806,7 +1802,6 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
     search_str_complete = str(search_dir / f"{search_str_filename}*{search_suffix}")
 
     candidate_list = glob.glob(search_str_complete, recursive=True)
-    best_candidates = _find_best_candidates(bids_path.entities, candidate_list)
     if len(best_candidates) == 1:
         # Success
         return Path(best_candidates[0])
@@ -1820,12 +1815,7 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
             f"associated with {bids_path.basename}."
         )
     elif len(best_candidates) > 1:
-        # More than one candidates were tied for best match
-        msg = (
-            f"Expected to find a single {search_suffix} file "
-            f"associated with {bids_path.basename}, "
-            f"but found {len(candidate_list)}:\n\n" + "\n".join(candidate_list)
-        )
+        pass
     msg += f'\n\nThe search_str was "{search_str_complete}"'
     if on_error == "raise":
         raise RuntimeError(msg)
