@@ -2179,17 +2179,46 @@ def _find_best_candidates(params, candidate_list):
 
 
 def _get_datatypes_for_sub(*, root, sub, ses=None):
-    """Retrieve data modalities for a specific subject and session."""
-    subject_dir = op.join(root, f"sub-{sub}")
-    if ses is not None:
-        subject_dir = op.join(subject_dir, f"ses-{ses}")
+    """Retrieve data modalities for a specific subject and session.
 
-    # TODO We do this to ensure we don't accidentally pick up any "spurious"
-    # TODO sub-directories. But is that really necessary with valid BIDS data?
-    modalities_in_dataset = get_datatypes(root=root)
-    subdirs = [f.name for f in os.scandir(subject_dir) if f.is_dir()]
-    available_modalities = [s for s in subdirs if s in modalities_in_dataset]
-    return available_modalities
+    Parameters
+    ----------
+    root : path-like
+        Path to the BIDS root directory.
+    sub : str
+        The subject ID.
+    ses : str | None
+        The session ID. If None, all sessions will be considered.
+
+    Returns
+    -------
+    list of str
+        The data modalities found for the specified subject and session.
+    """
+    root = Path(root)
+    sub_dir = root / f'sub-{sub}'
+    
+    if not sub_dir.exists():
+        return []
+    
+    # Handle session if specified
+    if ses is not None:
+        ses_dir = sub_dir / f'ses-{ses}'
+        if not ses_dir.exists():
+            return []
+        search_dirs = [ses_dir]
+    else:
+        search_dirs = [d for d in sub_dir.iterdir() if d.is_dir() and d.name.startswith('ses-')]
+        if not search_dirs:  # No session directories found
+            search_dirs = [sub_dir]
+    
+    datatypes = set()
+    for search_dir in search_dirs:
+        for datatype_dir in search_dir.iterdir():
+            if datatype_dir.name in ALLOWED_DATATYPES:
+                datatypes.add(datatype_dir.name)
+    
+    return sorted(datatypes)
 
 
 def _infer_datatype(*, root, sub, ses):
