@@ -437,8 +437,6 @@ class BIDSPath:
         # Create the data path based on the available entities:
         # root, subject, session, and datatype
         data_path = "" if self.root is None else self.root
-        if self.subject is not None:
-            data_path = op.join(data_path, f"sub-{self.subject}")
         if self.session is not None:
             data_path = op.join(data_path, f"ses-{self.session}")
         # datatype will allow 'meg', 'eeg', 'ieeg', 'anat'
