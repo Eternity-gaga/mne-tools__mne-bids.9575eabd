@@ -627,7 +627,7 @@ def copyfile_bti(raw, dest):
 
         # Keep name of pdf file
         if key == "pdf_fname":
-            val = op.basename(keyfile)
+            pass
 
         # If no headshape file present, cannot copy it
         if key == "head_shape_fname" and keyfile is None:
