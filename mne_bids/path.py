@@ -1504,49 +1504,38 @@ def print_dir_tree(folder, max_depth=None, return_str=False):
         If `return_str` is ``True``, the directory tree is returned as a
         string. Else, ``None`` is returned and the directory tree is printed.
     """
-    folder = _check_fname(
-        fname=folder, overwrite="read", must_exist=True, name="Folder", need_dir=True
-    )
     max_depth = _check_max_depth(max_depth)
+    folder = Path(folder).expanduser()
+    
+    if not folder.exists():
+        raise ValueError(f"Folder {folder} does not exist")
+    if not folder.is_dir():
+        raise ValueError(f"{folder} is not a directory")
 
-    _validate_type(return_str, bool, "return_str")
-    outfile = StringIO() if return_str else None
+    output = StringIO() if return_str else None
 
-    # Base length of a tree branch, to normalize each tree's start to 0
-    baselen = len(str(folder).split(os.sep)) - 1
-
-    # Recursively walk through all directories
-    for root, dirs, files in os.walk(folder, topdown=True):
-        # Since we're using `topdown=True`, sorting `dirs` ensures that
-        # `os.walk` will continue walking through directories in alphabetical
-        # order. So although we're not actually using `dirs` anywhere below,
-        # sorting it here is imperative to ensure the correct (alphabetical)
-        # directory sort order in the output.
-        dirs.sort()
-        files.sort()
-
-        # Check how far we have walked
-        branchlen = len(root.split(os.sep)) - baselen
-
-        # Only print if this is up to the depth we asked
-        if branchlen <= max_depth:
-            if branchlen <= 1:
-                print(f"|{op.basename(root) + os.sep}", file=outfile)
+    def _print_tree(path, prefix='', depth=0):
+        if depth > max_depth:
+            return
+            
+        contents = sorted(path.iterdir())
+        for i, child in enumerate(contents):
+            if i == len(contents) - 1:
+                new_prefix = prefix + "    "
+                line_prefix = prefix + "└── "
             else:
-                print(
-                    "|{} {}".format(
-                        (branchlen - 1) * "---", op.basename(root) + os.sep
-                    ),
-                    file=outfile,
-                )
+                new_prefix = prefix + "│   " 
+                line_prefix = prefix + "├── "
+                
+            print(f"{line_prefix}{child.name}", file=output)
+            if child.is_dir():
+                _print_tree(child, new_prefix, depth + 1)
 
-            # Only print files if we are NOT yet up to max_depth or beyond
-            if branchlen < max_depth:
-                for file in files:
-                    print("|{} {}".format(branchlen * "---", file), file=outfile)
+    print(folder.name, file=output)
+    _print_tree(folder, depth=1)
 
-    if outfile is not None:
-        return outfile.getvalue()
+    if return_str:
+        return output.getvalue()
 
 
 def _parse_ext(raw_fname):
