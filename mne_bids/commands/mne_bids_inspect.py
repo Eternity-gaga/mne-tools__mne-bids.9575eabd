@@ -76,10 +76,6 @@ def run():
             f"Please do not specify arguments without flags. " f"Got: {args}.\n"
         )
 
-    if opt.bids_root is None:
-        parser.print_help()
-        parser.error("You must specify bids_root")
-
     bids_path = BIDSPath(
         subject=opt.subject,
         session=opt.session,
