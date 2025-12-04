@@ -516,33 +516,6 @@ def _handle_events_reading(events_fname, raw):
     if trial_type_col_name is not None:
         # Drop events unrelated to a trial type
         events_dict = _drop(events_dict, "n/a", trial_type_col_name)
-
-        if "value" in events_dict:
-            # Check whether the `trial_type` <> `value` mapping is unique.
-            trial_types = events_dict[trial_type_col_name]
-            values = np.asarray(events_dict["value"], dtype=str)
-            for trial_type in np.unique(trial_types):
-                idx = np.where(trial_type == np.atleast_1d(trial_types))[0]
-                matching_values = values[idx]
-
-                if len(np.unique(matching_values)) > 1:
-                    # Event type descriptors are ambiguous; create hierarchical
-                    # event descriptors.
-                    logger.info(
-                        f'The event "{trial_type}" refers to multiple event '
-                        f"values. Creating hierarchical event names."
-                    )
-                    for ii in idx:
-                        value = values[ii]
-                        value = "na" if value == "n/a" else value
-                        new_name = f"{trial_type}/{value}"
-                        logger.info(
-                            f"    Renaming event: {trial_type} -> " f"{new_name}"
-                        )
-                        trial_types[ii] = new_name
-            descriptions = np.asarray(trial_types, dtype=str)
-        else:
-            descriptions = np.asarray(events_dict[trial_type_col_name], dtype=str)
     elif "value" in events_dict:
         # If we don't have a proper description of the events, perhaps we have
         # at least an event value?
@@ -584,9 +557,6 @@ def _handle_events_reading(events_fname, raw):
         if descr in ANNOTATIONS_TO_KEEP
     ]
     annot_to_keep = annot_from_raw[annot_idx_to_keep]
-
-    if len(annot_to_keep):
-        raw.set_annotations(raw.annotations + annot_to_keep)
 
     return raw
 
