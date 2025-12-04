@@ -816,9 +816,8 @@ def _mri_scanner_ras_to_mri_voxels(ras_landmarks, img_mgh):
     return vox_landmarks
 
 
-def _sidecar_json(
-    raw, task, manufacturer, fname, datatype, emptyroom_fname=None, overwrite=False
-):
+def _sidecar_json(raw, task, manufacturer, fname, datatype, emptyroom_fname
+    =None, overwrite=False):
     """Create a sidecar json file depending on the suffix and save it.
 
     The sidecar json file provides meta data about the data
@@ -845,188 +844,66 @@ def _sidecar_json(
         Defaults to False.
 
     """
-    sfreq = raw.info["sfreq"]
-    try:
-        powerlinefrequency = raw.info["line_freq"]
-        powerlinefrequency = "n/a" if powerlinefrequency is None else powerlinefrequency
-    except KeyError:
-        raise ValueError(
-            "PowerLineFrequency parameter is required in the sidecar files. "
-            "Please specify it in info['line_freq'] before saving to BIDS, "
-            "e.g. by running: "
-            "    raw.info['line_freq'] = 60"
-            "in your script, or by passing: "
-            "    --line_freq 60 "
-            "in the command line for a 60 Hz line frequency. If the frequency "
-            "is unknown, set it to None"
+    # Create metadata dictionary
+    data = OrderedDict()
+
+    # Basic recording info
+    data['TaskName'] = task
+    data['SamplingFrequency'] = raw.info['sfreq']
+    data['PowerLineFrequency'] = raw.info['line_freq']
+    data['Manufacturer'] = manufacturer
+    data['RecordingDuration'] = raw.times[-1] + (1 / raw.info['sfreq'])
+    
+    # Handle MEG specific metadata
+    if datatype == 'meg':
+        system, _ = _get_meg_system(raw.info)
+        data['DewarPosition'] = 'n/a'
+        data['SoftwareFilters'] = 'n/a'
+        data['DigitizedLandmarks'] = bool(raw.info['dig'])
+        data['DigitizedHeadPoints'] = bool(
+            len([d for d in raw.info['dig'] 
+                if d['kind'] == FIFF.FIFFV_POINT_EXTRA])
         )
-
-    if isinstance(raw, BaseRaw):
-        rec_type = "continuous"
-    elif isinstance(raw, Epochs):
-        rec_type = "epoched"
+        
+        # Add empty room info if provided
+        if emptyroom_fname is not None:
+            data['AssociatedEmptyRoom'] = str(emptyroom_fname)
+    
+    # Handle EEG/iEEG specific metadata
+    elif datatype in ['eeg', 'ieeg']:
+        data['EEGReference'] = 'n/a'
+        if datatype == 'eeg':
+            scheme = _infer_eeg_placement_scheme(raw)
+            if scheme is not None:
+                data['EEGPlacementScheme'] = scheme
+    
+    # Handle NIRS specific metadata
+    elif datatype == 'nirs':
+        data['NIRSSourceOptodes'] = 'n/a'
+        data['NIRSDetectorOptodes'] = 'n/a'
+    
+    # Add CHPI info if available
+    if datatype == 'meg' and len(get_chpi_info(raw.info)[0]) > 0:
+        data['ContinuousHeadLocalization'] = True
+        data['HeadCoilFrequency'] = [float(f) for f in raw.info['hpi_freqs']]
     else:
-        rec_type = "n/a"
-
-    # determine whether any channels have to be ignored:
-    n_ignored = len(
-        [
-            ch_name
-            for ch_name in IGNORED_CHANNELS.get(manufacturer, list())
-            if ch_name in raw.ch_names
-        ]
-    )
-    # all ignored channels are trigger channels at the moment...
-
-    n_megchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_MEG_CH])
-    n_megrefchan = len(
-        [ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_REF_MEG_CH]
-    )
-    n_eegchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_EEG_CH])
-    n_ecogchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_ECOG_CH])
-    n_seegchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_SEEG_CH])
-    n_eogchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_EOG_CH])
-    n_ecgchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_ECG_CH])
-    n_emgchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_EMG_CH])
-    n_miscchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_MISC_CH])
-    n_stimchan = (
-        len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_STIM_CH])
-        - n_ignored
-    )
-    n_dbschan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_DBS_CH])
-    nirs_channels = [ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_FNIRS_CH]
-    n_nirscwchan = len(nirs_channels)
-    n_nirscwsrc = len(
-        np.unique([ch["ch_name"].split(" ")[0].split("_")[0] for ch in nirs_channels])
-    )
-    n_nirscwdet = len(
-        np.unique([ch["ch_name"].split(" ")[0].split("_")[1] for ch in nirs_channels])
-    )
-
-    # Set DigitizedLandmarks to True if any of LPA, RPA, NAS are found
-    # Set DigitizedHeadPoints to True if any "Extra" points are found
-    # (DigitizedHeadPoints done for Neuromag MEG files only)
-    digitized_head_points = False
-    digitized_landmark = False
-    if datatype == "meg" and raw.info["dig"] is not None:
-        for dig_point in raw.info["dig"]:
-            if dig_point["kind"] in [
-                FIFF.FIFFV_POINT_NASION,
-                FIFF.FIFFV_POINT_RPA,
-                FIFF.FIFFV_POINT_LPA,
-            ]:
-                digitized_landmark = True
-            elif dig_point["kind"] == FIFF.FIFFV_POINT_EXTRA and str(
-                raw.filenames[0]
-            ).endswith(".fif"):
-                digitized_head_points = True
-    software_filters = {
-        "SpatialCompensation": {"GradientOrder": raw.compensation_grade}
-    }
-
-    # Compile cHPI information, if any.
-    system, _ = _get_meg_system(raw.info)
-    chpi = None
-    hpi_freqs = []
-    if datatype == "meg":
-        # We need to handle different data formats differently
-        if system == "CTF_275":
-            try:
-                mne.chpi.extract_chpi_locs_ctf(raw)
-                chpi = True
-            except RuntimeError:
-                chpi = False
-                logger.info("Could not find cHPI information in raw data.")
-        elif system == "KIT":
-            try:
-                mne.chpi.extract_chpi_locs_kit(raw)
-                chpi = True
-            except (RuntimeError, ValueError):
-                chpi = False
-                logger.info("Could not find cHPI information in raw data.")
-        elif system in ["122m", "306m"]:
-            n_active_hpi = mne.chpi.get_active_chpi(raw, on_missing="ignore")
-            chpi = bool(n_active_hpi.sum() > 0)
-            if chpi:
-                hpi_freqs, _, _ = get_chpi_info(info=raw.info, on_missing="ignore")
-                hpi_freqs = list(hpi_freqs)
-
-    # Define datatype-specific JSON dictionaries
-    ch_info_json_common = [
-        ("TaskName", task),
-        ("Manufacturer", manufacturer),
-        ("PowerLineFrequency", powerlinefrequency),
-        ("SamplingFrequency", sfreq),
-        ("SoftwareFilters", "n/a"),
-        ("RecordingDuration", raw.times[-1]),
-        ("RecordingType", rec_type),
-    ]
-
-    ch_info_json_meg = [
-        ("DewarPosition", "n/a"),
-        ("DigitizedLandmarks", digitized_landmark),
-        ("DigitizedHeadPoints", digitized_head_points),
-        ("MEGChannelCount", n_megchan),
-        ("MEGREFChannelCount", n_megrefchan),
-        ("SoftwareFilters", software_filters),
-    ]
-
-    if chpi is not None:
-        ch_info_json_meg.append(("ContinuousHeadLocalization", chpi))
-        ch_info_json_meg.append(("HeadCoilFrequency", hpi_freqs))
-
-    if emptyroom_fname is not None:
-        ch_info_json_meg.append(("AssociatedEmptyRoom", str(emptyroom_fname)))
-
-    ch_info_json_eeg = [
-        ("EEGReference", "n/a"),
-        ("EEGGround", "n/a"),
-        ("EEGPlacementScheme", _infer_eeg_placement_scheme(raw)),
-        ("Manufacturer", manufacturer),
-    ]
-
-    ch_info_json_ieeg = [
-        ("iEEGReference", "n/a"),
-        ("ECOGChannelCount", n_ecogchan),
-        ("SEEGChannelCount", n_seegchan + n_dbschan),
-    ]
-
-    ch_info_json_nirs = [("Manufacturer", manufacturer)]
-
-    ch_info_ch_counts = [
-        ("EEGChannelCount", n_eegchan),
-        ("EOGChannelCount", n_eogchan),
-        ("ECGChannelCount", n_ecgchan),
-        ("EMGChannelCount", n_emgchan),
-        ("MiscChannelCount", n_miscchan),
-        ("TriggerChannelCount", n_stimchan),
-    ]
-
-    ch_info_ch_counts_nirs = [
-        ("NIRSChannelCount", n_nirscwchan),
-        ("NIRSSourceOptodeCount", n_nirscwsrc),
-        ("NIRSDetectorOptodeCount", n_nirscwdet),
-    ]
-
-    # Stitch together the complete JSON dictionary
-    ch_info_json = ch_info_json_common
-    if datatype == "meg":
-        append_datatype_json = ch_info_json_meg
-    elif datatype == "eeg":
-        append_datatype_json = ch_info_json_eeg
-    elif datatype == "ieeg":
-        append_datatype_json = ch_info_json_ieeg
-    elif datatype == "nirs":
-        append_datatype_json = ch_info_json_nirs
-        ch_info_ch_counts.extend(ch_info_ch_counts_nirs)
-
-    ch_info_json += append_datatype_json
-    ch_info_json += ch_info_ch_counts
-    ch_info_json = OrderedDict(ch_info_json)
-
-    _write_json(fname, ch_info_json, overwrite)
-
-    return fname
+        data['ContinuousHeadLocalization'] = False
+    
+    # Add software filters if any
+    if raw.info.get('lowpass') is not None:
+        data['SoftwareFilters'] = {
+            'Highpass': {
+                'CutoffFrequency': raw.info['highpass'],
+                'FilterOrder': 'n/a'
+            },
+            'Lowpass': {
+                'CutoffFrequency': raw.info['lowpass'],
+                'FilterOrder': 'n/a'
+            }
+        }
+    
+    # Write the JSON file
+    _write_json(fname, data, overwrite)
 
 
 def _deface(image, landmarks, deface):
