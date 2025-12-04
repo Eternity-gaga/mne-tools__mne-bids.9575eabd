@@ -705,29 +705,44 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
     _write_tsv(fname, data, True)
 
 
-def _load_image(image, name="image"):
-    nib = _import_nibabel()
-    if type(image) not in nib.all_image_classes:
-        try:
-            image = _path_to_str(image)
-        except ValueError:
-            # image -> str conversion in the try block was successful,
-            # so load the file from the specified location. We do this
-            # here to keep the try block as short as possible.
-            raise ValueError(
-                f"`{name}` must be a path to an MRI data "
-                "file or a nibabel image object, but it "
-                f'is of type "{type(image)}"'
-            )
-        else:
-            image = nib.load(image)
+def _load_image(image, name='image'):
+    """Load an MRI image using nibabel.
 
-    image = nib.Nifti1Image(image.dataobj, image.affine)
-    # XYZT_UNITS = NIFT_UNITS_MM (10 in binary or 2 in decimal)
-    # seems to be the default for Nifti files
-    # https://nifti.nimh.nih.gov/nifti-1/documentation/nifti1fields/nifti1fields_pages/xyzt_units.html
-    if image.header["xyzt_units"] == 0:
-        image.header["xyzt_units"] = np.array(10, dtype="uint8")
+    Parameters
+    ----------
+    image : path-like | nibabel image object
+        The image to load. Can be a path to an image file or a nibabel
+        image object.
+    name : str
+        A descriptive name for the image, used in error messages.
+        Defaults to 'image'.
+
+    Returns
+    -------
+    nibabel image object
+        The loaded image.
+
+    Raises
+    ------
+    ValueError
+        If the image cannot be loaded or is not a valid nibabel image.
+    """
+    nib = _import_nibabel(f"load {name}")
+
+    if isinstance(image, (str, Path)):
+        try:
+            image = nib.load(image)
+        except Exception as e:
+            raise ValueError(
+                f'Could not load {name} from "{image}". '
+                f'Error: {str(e)}'
+            ) from e
+    elif not isinstance(image, nib.spatialimages.SpatialImage):
+        raise ValueError(
+            f'{name} must be a path to an image file or a nibabel '
+            f'image object, got {type(image)}'
+        )
+
     return image
 
 
