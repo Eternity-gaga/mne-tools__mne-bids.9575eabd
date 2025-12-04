@@ -1682,7 +1682,7 @@ def write_raw_bids(
         type_name="path-like, NumPy array, or None",
     )
 
-    if symlink and sys.platform in ("win32", "cygwin"):
+    if sys.platform in ("win32", "cygwin") and symlink:
         raise NotImplementedError(
             "Symbolic links are currently not supported "
             "by MNE-BIDS on Windows operating systems."
@@ -1763,7 +1763,7 @@ def write_raw_bids(
                 f'"format" parameters.'
             )
 
-        if symlink and ext != ".fif":
+        if ext != ".fif" and symlink:
             raise NotImplementedError(
                 "Symlinks are currently only supported for FIFF files."
             )
@@ -1824,9 +1824,9 @@ def write_raw_bids(
     # Check whether provided info and raw indicates valid MEG emptyroom data
     data_is_emptyroom = False
     if (
-        bids_path.datatype == "meg"
+        bids_path.task == "noise"
+        and bids_path.datatype == "meg"
         and bids_path.subject == "emptyroom"
-        and bids_path.task == "noise"
     ):
         data_is_emptyroom = True
         # check the session date provided is consistent with the value in raw
@@ -1947,7 +1947,7 @@ def write_raw_bids(
         daysback, keep_his, keep_source = _check_anonymize(anonymize, raw, ext)
         raw.anonymize(daysback=daysback, keep_his=keep_his)
 
-        if bids_path.datatype == "meg" and ext != ".fif":
+        if ext != ".fif" and bids_path.datatype == "meg":
             warn("Converting to FIF for anonymization")
             convert = True
             bids_path.update(extension=".fif")
@@ -2086,7 +2086,7 @@ def write_raw_bids(
             )
 
     # check if there is an BIDS-unsupported MEG format
-    if bids_path.datatype == "meg" and convert and not anonymize:
+    if not anonymize and convert and bids_path.datatype == "meg":
         raise ValueError(
             f"Got file extension {ext} for MEG data, "
             f"expected one of "
@@ -2107,7 +2107,7 @@ def write_raw_bids(
         elif format == "EEGLAB" and bids_path.datatype in ["ieeg", "eeg"]:
             convert = True
             bids_path.update(extension=".set")
-        elif format == "FIF" and bids_path.datatype == "meg":
+        elif bids_path.datatype == "meg" and format == "FIF":
             convert = True
             bids_path.update(extension=".fif")
         elif all(format not in values for values in CONVERT_FORMATS.values()):
@@ -2128,9 +2128,9 @@ def write_raw_bids(
     # raise error when trying to copy files (copyfile_*) into same location
     # (src == dest, see https://github.com/mne-tools/mne-bids/issues/867)
     if (
-        bids_path.fpath.exists()
+        bids_path.fpath.as_posix() == Path(raw_fname).as_posix()
         and not convert
-        and bids_path.fpath.as_posix() == Path(raw_fname).as_posix()
+        and bids_path.fpath.exists()
     ):
         raise FileExistsError(
             f'Desired output BIDSPath ("{bids_path.fpath}") is the source'
@@ -2167,7 +2167,7 @@ def write_raw_bids(
         elif bids_path.datatype in ["eeg", "ieeg"] and format == "EDF":
             warn("Converting data files to EDF format")
             _write_raw_edf(raw, bids_path.fpath, overwrite=overwrite)
-        elif bids_path.datatype in ["eeg", "ieeg"] and format == "EEGLAB":
+        elif format == "EEGLAB" and bids_path.datatype in ["eeg", "ieeg"]:
             warn("Converting data files to EEGLAB format")
             _write_raw_eeglab(raw, bids_path.fpath, overwrite=overwrite)
         else:
