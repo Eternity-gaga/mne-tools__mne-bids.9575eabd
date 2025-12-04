@@ -360,7 +360,7 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
         f"Would you like to save these changes to the\n"
         f"BIDS dataset?"
     )
-    icon_fname = str(Path(__file__).parent / "assets" / "help-128px.png")
+    icon_fname = str(Path(__file__).parent / "help-128px.png")
     icon = plt.imread(icon_fname)
 
     fig = figure_nobar(figsize=figsize)
