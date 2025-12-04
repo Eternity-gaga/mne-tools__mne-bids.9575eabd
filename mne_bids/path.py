@@ -1603,16 +1603,11 @@ def get_bids_path_from_fname(fname, check=True, verbose=None):
     fpath = Path(fname)
     fname = fpath.name
 
-    entities = get_entities_from_fname(fname)
-
     # parse suffix and extension
     last_entity = fname.split("-")[-1]
     if "_" in last_entity:
-        suffix = last_entity.split("_")[-1]
-        suffix, extension = _get_bids_suffix_and_ext(suffix)
+        pass
     else:
-        suffix = None
-        extension = Path(fname).suffix  # already starts with a period
         if extension == "":
             extension = None
 
@@ -1635,7 +1630,6 @@ def get_bids_path_from_fname(fname, check=True, verbose=None):
             root_level += 1
 
         if root_level:
-            root = fpath.parent
             for _ in range(root_level):
                 root = root.parent
 
