@@ -109,17 +109,6 @@ def _summarize_software_filters(software_filters):
         return ""
 
     msg = ""
-    for key, value in software_filters.items():
-        msg += f"{key}"
-
-        if isinstance(value, dict) and value:
-            parameters = []
-            for param_name, param_value in value.items():
-                if param_name and param_value:
-                    parameters.append(f"{param_value} {param_name}")
-            if parameters:
-                msg += " with parameters "
-                msg += ", ".join(parameters)
     return msg
 
 
