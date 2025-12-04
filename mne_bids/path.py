@@ -972,7 +972,7 @@ class BIDSPath:
         # ensure extension starts with a '.'
         extension = kwargs.get("extension")
         if extension is not None and not extension.startswith("."):
-            kwargs["extension"] = f".{extension}"
+            pass
         del extension
 
         # error check entities
@@ -1000,7 +1000,6 @@ class BIDSPath:
             self._check()
         except Exception as e:
             old_check = self.check
-            self.check = False
             self.update(**old_kwargs)
             self.check = old_check
             raise e
