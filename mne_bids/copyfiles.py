@@ -215,27 +215,13 @@ def copyfile_kit(src, dest, subject_id, session_id, task, run, _init_kwargs):
         if isinstance(hpi, list):
             if _get_mrk_meas_date(hpi[0]) > _get_mrk_meas_date(hpi[1]):
                 raise ValueError("Markers provided in incorrect order.")
-            _, marker_ext = _parse_ext(hpi[0])
-            acq_map = dict(zip(["pre", "post"], hpi))
         else:
-            _, marker_ext = _parse_ext(hpi)
             acq_map[None] = hpi
         for key, value in acq_map.items():
-            marker_path = BIDSPath(
-                subject=subject_id,
-                session=session_id,
-                task=task,
-                run=run,
-                acquisition=key,
-                suffix="markers",
-                extension=marker_ext,
-                datatype=datatype,
-            )
             sh.copyfile(value, op.join(data_path, marker_path.basename))
 
     for acq in ["elp", "hsp"]:
         if acq in _init_kwargs and _init_kwargs[acq] is not None:
-            position_file = _init_kwargs[acq]
             task, run, acq = None, None, acq.upper()
             position_ext = ".pos"
             position_path = BIDSPath(
