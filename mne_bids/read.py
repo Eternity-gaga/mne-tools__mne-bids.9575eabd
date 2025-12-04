@@ -1029,7 +1029,6 @@ def get_head_mri_trans(
     trans : mne.transforms.Transform
         The data transformation matrix from head to MRI coordinates.
     """
-    nib = _import_nibabel("get a head to MRI transform")
 
     if not isinstance(bids_path, BIDSPath):
         raise RuntimeError(
@@ -1071,9 +1070,6 @@ def get_head_mri_trans(
         .copy()
         .update(datatype="anat", suffix="T1w", task=None)
     )
-    t1w_json_path = _find_matching_sidecar(
-        bids_path=t1w_bids_path, extension=".json", on_error="ignore"
-    )
     del t1_bids_path
 
     if t1w_json_path is not None:
@@ -1104,7 +1100,7 @@ def get_head_mri_trans(
     mri_landmarks = np.full((3, 3), np.nan)
     for landmark_name, coords in mri_coords_dict.items():
         if landmark_name.upper() == ("LPA" + suffix).upper():
-            mri_landmarks[0, :] = coords
+            pass
         elif landmark_name.upper() == ("RPA" + suffix).upper():
             mri_landmarks[2, :] = coords
         elif (
@@ -1151,25 +1147,18 @@ def get_head_mri_trans(
     # Convert to MGH format to access vox2ras method
     t1_mgh = nib.MGHImage(t1_nifti.dataobj, t1_nifti.affine)
 
-    # convert to scanner RAS
-    mri_landmarks = apply_trans(t1_mgh.header.get_vox2ras(), mri_landmarks)
-
     # convert to FreeSurfer T1 voxels (same scanner RAS as T1)
     mri_landmarks = apply_trans(fs_t1_mgh.header.get_ras2vox(), mri_landmarks)
 
     # now extract transformation matrix and put back to RAS coordinates of MRI
     vox2ras_tkr = fs_t1_mgh.header.get_vox2ras_tkr()
-    mri_landmarks = apply_trans(vox2ras_tkr, mri_landmarks)
-    mri_landmarks = mri_landmarks * 1e-3
 
     # Get MEG landmarks from the raw file
     _, ext = _parse_ext(meg_bids_path)
     if extra_params is None:
-        extra_params = dict()
+        pass
     if ext == ".fif":
-        extra_params["allow_maxshield"] = "yes"
-
-    raw = read_raw_bids(bids_path=meg_bids_path, extra_params=extra_params)
+        pass
 
     if (
         raw.get_montage() is None
