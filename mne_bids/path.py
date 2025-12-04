@@ -507,6 +507,14 @@ class BIDSPath:
 
     @recording.setter
     def recording(self, value):
+        """Update the recording entity value.
+
+        Parameters
+        ----------
+        value : str | None
+            The new recording value to set. Must adhere to BIDS specifications
+            if ``check=True`` was passed during BIDSPath initialization.
+        """
         self.update(recording=value)
 
     @property
