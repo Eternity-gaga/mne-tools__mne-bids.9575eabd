@@ -138,74 +138,36 @@ def _write_electrodes_tsv(raw, fname, datatype, overwrite=False):
         an error will be raised.
 
     """
-    # create list of channel coordinates and names
-    x, y, z, names = list(), list(), list(), list()
-    for ch in raw.info["chs"]:
-        if ch["kind"] == FIFF.FIFFV_STIM_CH:
-            logger.debug(f"Not writing stim chan {ch['ch_name']} " f"to electrodes.tsv")
-            continue
-        elif np.isnan(ch["loc"][:3]).any() or np.allclose(ch["loc"][:3], 0):
-            x.append("n/a")
-            y.append("n/a")
-            z.append("n/a")
-        else:
-            x.append(ch["loc"][0])
-            y.append(ch["loc"][1])
-            z.append(ch["loc"][2])
-        names.append(ch["ch_name"])
-
-    # create OrderedDict to write to tsv file
-    if datatype == "ieeg":
-        # XXX: size should be included in the future
-        sizes = ["n/a"] * len(names)
-        data = OrderedDict(
-            [
-                ("name", names),
-                ("x", x),
-                ("y", y),
-                ("z", z),
-                ("size", sizes),
-            ]
-        )
-    elif datatype == "eeg":
-        data = OrderedDict(
-            [
-                ("name", names),
-                ("x", x),
-                ("y", y),
-                ("z", z),
-            ]
-        )
-    else:  # pragma: no cover
-        raise RuntimeError(f"datatype {datatype} not supported.")
-
-    # Add impedance values if available, currently only BrainVision:
-    # https://github.com/mne-tools/mne-python/pull/7974
-    if hasattr(raw, "impedances"):
-        data["impedance"] = _get_impedances(raw, names)
-
-    # note that any coordsystem.json file shared within sessions
-    # will be the same across all runs (currently). So
-    # overwrite is set to True always
-    # XXX: improve later when BIDS is updated
-    # check that there already exists a coordsystem.json
-    if Path(fname).exists() and not overwrite:
-        electrodes_tsv = _from_tsv(fname)
-
-        # cast values to str to make equality check work
-        if any(
-            [
-                list(map(str, vals1)) != list(vals2)
-                for vals1, vals2 in zip(data.values(), electrodes_tsv.values())
-            ]
-        ):
-            raise RuntimeError(
-                f"Trying to write electrodes.tsv, but it already "
-                f"exists at {fname} and the contents do not match. "
-                f"You must differentiate this electrodes.tsv file "
-                f'from the existing one, or set "overwrite" to True.'
-            )
-    _write_tsv(fname, data, overwrite=True)
+    montage = raw.get_montage()
+    if montage is None:
+        raise ValueError("No montage found in the raw object, cannot write "
+                        "electrodes.tsv file")
+    
+    # Get channel positions
+    pos = montage.get_positions()
+    if pos['ch_pos'] is None:
+        raise ValueError("No channel positions found in montage")
+    
+    # Get EEG/iEEG channel names and positions
+    picks = _picks_to_idx(raw.info, datatype, exclude=[], allow_empty=True)
+    ch_names = [raw.info['ch_names'][i] for i in picks]
+    ch_pos = np.array([pos['ch_pos'][ch] for ch in ch_names 
+                      if ch in pos['ch_pos']])
+    
+    # Prepare data dictionary for TSV
+    data = {
+        'name': ch_names,
+        'x': [pos[0] if not np.isnan(pos[0]) else 'n/a' for pos in ch_pos],
+        'y': [pos[1] if not np.isnan(pos[1]) else 'n/a' for pos in ch_pos],
+        'z': [pos[2] if not np.isnan(pos[2]) else 'n/a' for pos in ch_pos],
+    }
+    
+    # Add impedance values if available
+    impedances = _get_impedances(raw, ch_names)
+    if any(imp != 'n/a' for imp in impedances):
+        data['impedance'] = impedances
+    
+    _write_tsv(fname, data, overwrite)
 
 
 def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
