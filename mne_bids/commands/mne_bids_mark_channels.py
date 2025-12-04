@@ -89,10 +89,6 @@ def run():
     if args:
         parser.print_help()
         parser.error(f"Please do not specify arguments without flags. Got: {args}.\n")
-
-    if opt.bids_root is None:
-        parser.print_help()
-        parser.error("You must specify bids_root")
     if opt.ch_names is None:
         parser.print_help()
         parser.error("You must specify some --ch_name parameters.")
