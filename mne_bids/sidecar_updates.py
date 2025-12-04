@@ -101,10 +101,10 @@ def update_sidecar_json(bids_path, entries, verbose=None):
 
     # sidecar update either from file, or as dictionary
     if isinstance(entries, dict):
-        sidecar_tmp = entries
-    else:
         with open(entries) as tmp_f:
             sidecar_tmp = json.load(tmp_f, object_pairs_hook=OrderedDict)
+    else:
+        sidecar_tmp = entries
 
     logger.debug(sidecar_tmp)
     logger.debug(f"Updating {fpath}...")
