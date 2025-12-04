@@ -519,7 +519,7 @@ class BIDSPath:
         self.update(space=value)
 
     @property
-    def description(self) -> str | None:
+    def description(self) ->(str | None):
         """The description entity."""
         return self._description
 
