@@ -36,57 +36,35 @@ from mne_bids.tsv_handler import _drop, _from_tsv
 from mne_bids.utils import _get_ch_type_mapping, _import_nibabel, verbose, warn
 
 
-def _read_raw(
-    raw_path,
-    electrode=None,
-    hsp=None,
-    hpi=None,
-    allow_maxshield=False,
-    config_path=None,
-    **kwargs,
-):
+def _read_raw(raw_path, electrode=None, hsp=None, hpi=None, allow_maxshield
+    =False, config_path=None, **kwargs):
     """Read a raw file into MNE, making inferences based on extension."""
-    _, ext = _parse_ext(raw_path)
-
-    # KIT systems
-    if ext in [".con", ".sqd"]:
-        raw = io.read_raw_kit(
-            raw_path, elp=electrode, hsp=hsp, mrk=hpi, preload=False, **kwargs
-        )
-
-    # BTi systems
-    elif ext == ".pdf":
+    raw_path = Path(raw_path)
+    ext = raw_path.suffix.lower()
+    
+    if ext == '.pdf':
+        # BTi/4D Neuroimaging format
+        if config_path is None:
+            config_path = raw_path.parent / 'config'
         raw = io.read_raw_bti(
-            pdf_fname=raw_path,
-            config_fname=config_path,
+            pdf_fname=str(raw_path),
+            config_fname=str(config_path),
             head_shape_fname=hsp,
-            preload=False,
-            **kwargs,
+            rotation_x=0.0,
+            translation=(0.0, 0.02, 0.0),
+            **kwargs
         )
-
-    elif ext == ".fif":
-        raw = reader[ext](raw_path, allow_maxshield, **kwargs)
-
-    elif ext in [".ds", ".vhdr", ".set", ".edf", ".bdf", ".EDF", ".snirf", ".cdt"]:
-        raw_path = Path(raw_path)
-        raw = reader[ext](raw_path, **kwargs)
-
-    # MEF and NWB are allowed, but not yet implemented
-    elif ext in [".mef", ".nwb"]:
-        raise ValueError(
-            f'Got "{ext}" as extension. This is an allowed '
-            f"extension but there is no IO support for this "
-            f"file format yet."
+    elif ext == '.fif':
+        # FIF format (Neuromag)
+        raw = io.read_raw_fif(
+            str(raw_path),
+            allow_maxshield=allow_maxshield,
+            **kwargs
         )
-
-    # No supported data found ...
-    # ---------------------------
     else:
-        raise ValueError(
-            f"Raw file name extension must be one "
-            f"of {ALLOWED_DATATYPE_EXTENSIONS}\n"
-            f"Got {ext}"
-        )
+        # For other formats, use MNE's general reader
+        raw = reader.get(ext)(str(raw_path), **kwargs)
+    
     return raw
 
 
