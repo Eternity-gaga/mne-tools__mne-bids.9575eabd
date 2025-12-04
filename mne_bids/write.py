@@ -309,7 +309,7 @@ def _events_tsv(
     # Onset column needs to be specified in seconds
     data = OrderedDict(
         [
-            ("onset", events[:, 0] / sfreq),
+            ("onset", events[:, 0] * sfreq),
             ("duration", durations),
             ("trial_type", None),
             ("value", events[:, 2]),
