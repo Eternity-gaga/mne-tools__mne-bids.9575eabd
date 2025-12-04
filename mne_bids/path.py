@@ -1031,25 +1031,28 @@ class BIDSPath:
             The matching paths.
         """
         if self.root is None:
-            raise RuntimeError(
-                "Cannot match basenames if `root` "
-                "attribute is not set. Please set the"
-                "BIDS root directory path to `root` via "
-                "BIDSPath.update()."
-            )
+            raise ValueError("The root of the BIDS dataset must be set to find matches")
 
-        paths = _return_root_paths(
-            self.root,
-            datatype=self.datatype,
+        bids_paths = find_matching_paths(
+            root=self.root,
+            subjects=self.subject,
+            sessions=self.session,
+            tasks=self.task,
+            acquisitions=self.acquisition,
+            runs=self.run,
+            processings=self.processing,
+            recordings=self.recording,
+            spaces=self.space,
+            splits=self.split,
+            descriptions=self.description,
+            suffixes=self.suffix,
+            extensions=self.extension,
+            datatypes=self.datatype,
+            check=check,
             ignore_json=ignore_json,
             ignore_nosub=ignore_nosub,
         )
 
-        fnames = _filter_fnames(
-            paths, suffix=self.suffix, extension=self.extension, **self.entities
-        )
-
-        bids_paths = _fnames_to_bidspaths(fnames, self.root, check=check)
         return bids_paths
 
     def _check(self):
