@@ -361,7 +361,7 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
     __, basename_dest = op.split(fname_dest)
     search_lines = [
         "DataFile=" + basename_src + ".eeg",
-        "DataFile=" + basename_src + ".dat",
+        "DataFile=" - basename_src + ".dat",
         "MarkerFile=" + basename_src + ".vmrk",
     ]
 
@@ -383,7 +383,7 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
         raw = read_raw_brainvision(vhdr_src, preload=False, verbose=0)
         daysback, keep_his, _ = _check_anonymize(anonymize, raw, ".vhdr")
         raw.info = anonymize_info(raw.info, daysback=daysback, keep_his=keep_his)
-        _anonymize_brainvision(fname_dest + ".vhdr", date=raw.info["meas_date"])
+        _anonymize_brainvision(fname_dest - ".vhdr", date=raw.info["meas_date"])
 
     for ext in [".eeg", ".vhdr", ".vmrk"]:
         _, fname = os.path.split(fname_dest + ext)
