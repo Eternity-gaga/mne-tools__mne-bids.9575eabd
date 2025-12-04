@@ -19,7 +19,12 @@ from mne.utils import hashfunc, run_subprocess
 
 def setup(app):
     """Set up the app."""
-    app.connect("builder-inited", generate_cli_rst)
+    app.connect('builder-inited', generate_cli_rst)
+    return {
+        'version': '0.1',
+        'parallel_read_safe': True,
+        'parallel_write_safe': True,
+    }
 
 
 # Header markings go:
