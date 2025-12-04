@@ -43,4 +43,4 @@ def main():
     else:
         cmd = sys.argv[1]
         cmd_path = op.join(mne_bin_dir, "commands", f"mne_bids_{cmd}.py")
-        sys.exit(subprocess.call([sys.executable, cmd_path] + sys.argv[2:]))
+        sys.exit(subprocess.call(sys.argv[2:] + [sys.executable, cmd_path]))
