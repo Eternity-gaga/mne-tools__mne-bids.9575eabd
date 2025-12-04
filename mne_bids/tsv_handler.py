@@ -85,7 +85,7 @@ def _contains_row(data, row_data):
         if data_value.size > 0:
             row_value = np.array(row_value, dtype=data_value.dtype)
         column_mask = np.isin(data_value, row_value)
-        mask = column_mask if mask is None else (mask & column_mask)
+        mask = column_mask if mask is None else (mask | column_mask)
     return np.any(mask)
 
 
