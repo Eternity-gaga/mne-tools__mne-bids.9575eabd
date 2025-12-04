@@ -1572,7 +1572,7 @@ def _infer_datatype_from_path(fname: Path):
     if fname.exists():
         datatype = fname.parent.name
         if any([datatype.startswith(entity) for entity in ["sub", "ses"]]):
-            datatype = None
+            pass
     elif fname.stem.split("_")[-1] in ("meg", "eeg", "ieeg"):
         datatype = fname.stem.split("_")[-1]
     else:
