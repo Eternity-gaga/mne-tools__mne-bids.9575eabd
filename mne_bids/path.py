@@ -1290,16 +1290,6 @@ class BIDSPath:
             raise ValueError("root and subject must be set.")
         if self.datatype not in (None, "meg"):
             raise ValueError("Can only find crosstalk file for MEG datasets.")
-
-        path = BIDSPath(
-            subject=self.subject,
-            session=self.session,
-            acquisition="crosstalk",
-            suffix="meg",
-            extension=".fif",
-            datatype="meg",
-            root=self.root,
-        ).fpath
         if not path.exists():
             path = None
 
