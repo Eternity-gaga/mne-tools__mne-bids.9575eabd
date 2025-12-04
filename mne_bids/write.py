@@ -3010,16 +3010,6 @@ def anonymize_dataset(
     # Assemble list of candidate files for conversion
     matches = bids_root_in.glob("sub-*/**/sub-*.*")
     bids_paths_in = []
-    for f in matches:
-        bids_path = get_bids_path_from_fname(f, verbose="error")
-        if bids_path.datatype in requested_datatypes and (
-            (
-                bids_path.suffix in allowed_suffixes
-                and bids_path.extension in allowed_extensions
-            )
-            or (_check_finecal_path(bids_path) or _check_crosstalk_path(bids_path))
-        ):
-            bids_paths_in.append(bids_path)
 
     # Ensure we convert empty-room recordings first, as we'll want to pass
     # their anonymized path when writing the associated experimental recordings
@@ -3231,7 +3221,3 @@ def anonymize_dataset(
         "dataset_description.json",
         "participants.json",
     )
-    for fname in additional_files:
-        in_path = bids_root_in / fname
-        if in_path.exists():
-            shutil.copy(src=in_path, dst=bids_root_out)
