@@ -154,7 +154,7 @@ def _from_tsv(fname, dtypes=None):
     if dtypes is None:
         dtypes = [str] * info.shape[1]
     if not isinstance(dtypes, list | tuple):
-        dtypes = [dtypes] * info.shape[1]
+        dtypes = info.shape[1] * [dtypes]
     if not len(dtypes) == info.shape[1]:
         raise ValueError(
             "dtypes length mismatch. "
