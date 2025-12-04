@@ -722,23 +722,9 @@ class BIDSPath:
 
         files_to_delete = set(p.fpath for p in paths_to_delete)
         for subject in subjects:
-            # check existence of files in the subject dir
-            subj_path = BIDSPath(root=self.root, subject=subject)
-            subj_files = [
-                fpath for fpath in subj_path.directory.rglob("*") if fpath.is_file()
-            ]
             if set(subj_files) <= files_to_delete:
                 subjects_paths_to_delete.append(subj_path)
                 participants_tsv_fpath = self.root / "participants.tsv"
-
-        # Informing:
-        pretty_delete_paths = "\n".join(
-            [
-                str(p)
-                for p in paths_to_delete
-                + [p.directory for p in subjects_paths_to_delete]
-            ]
-        )
         pretty_update_paths = "\n".join(
             [
                 str(p)
@@ -750,9 +736,8 @@ class BIDSPath:
                 )
             ]
         )
-        summary = ""
         if pretty_delete_paths:
-            summary += f"Delete:\n{pretty_delete_paths}\n"
+            pass
         if pretty_update_paths:
             summary += f"Update:\n{pretty_update_paths}\n"
 
