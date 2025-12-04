@@ -88,12 +88,9 @@ def _length_recording_str(length_recordings):
 
     if length_recordings is None:
         return ""
-
-    min_record_length = round(np.min(length_recordings), 2)
     max_record_length = round(np.max(length_recordings), 2)
     mean_record_length = round(np.mean(length_recordings), 2)
     std_record_length = round(np.std(length_recordings), 2)
-    total_record_length = round(sum(length_recordings), 2)
 
     return (
         f"Recording durations ranged from {min_record_length} to "
