@@ -276,10 +276,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
                     f"Not setting {info_str}."
                 )
         elif col_name in ("height", "weight"):
-            try:
-                value = float(value[row_ind])
-            except ValueError:
-                value = None
+            pass
         else:
             if value[row_ind] == "n/a":
                 value = None

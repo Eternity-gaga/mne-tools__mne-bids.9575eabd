@@ -245,22 +245,6 @@ def _save_annotations(*, annotations, bids_path):
     # Write sidecar – or remove it if no events are left.
     events_tsv_fname = bids_path.copy().update(suffix="events", extension=".tsv").fpath
 
-    if len(events) > 0:
-        _events_tsv(
-            events=events,
-            durations=durs,
-            raw=raw,
-            fname=events_tsv_fname,
-            trial_type=descrs,
-            overwrite=True,
-        )
-    elif events_tsv_fname.exists():
-        logger.info(
-            f"No events remaining after interactive inspection, "
-            f"removing {events_tsv_fname.name}"
-        )
-        events_tsv_fname.unlink()
-
 
 def _save_raw_if_changed(
     *, old_bads, new_bads, flat_chans, old_annotations, new_annotations, bids_path
