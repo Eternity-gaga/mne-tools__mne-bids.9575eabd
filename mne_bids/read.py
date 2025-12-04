@@ -1056,14 +1056,6 @@ def get_head_mri_trans(
             module="mne_bids",
             category=DeprecationWarning,
         )
-    if meg_bids_path.suffix is None:
-        meg_bids_path.suffix = "meg"
-        warn(
-            'bids_path did not have a suffix set. Assuming "meg". This '
-            "will raise an exception in the future.",
-            module="mne_bids",
-            category=DeprecationWarning,
-        )
 
     # Get the sidecar file for MRI landmarks
     t1w_bids_path = (
@@ -1088,12 +1080,6 @@ def get_head_mri_trans(
         if t1w_path_candidate.exists():
             t1w_bids_path = get_bids_path_from_fname(fname=t1w_path_candidate)
             break
-
-    if not t1w_bids_path.fpath.exists():
-        raise FileNotFoundError(
-            f"Did not find T1w recording file, tried location: "
-            f'{t1w_path_candidate.name.replace(".nii.gz", "")}[.nii, .nii.gz]'
-        )
 
     # Get MRI landmarks from the JSON sidecar
     t1w_json = json.loads(t1w_json_path.read_text(encoding="utf-8"))
@@ -1164,8 +1150,6 @@ def get_head_mri_trans(
 
     # Get MEG landmarks from the raw file
     _, ext = _parse_ext(meg_bids_path)
-    if extra_params is None:
-        extra_params = dict()
     if ext == ".fif":
         extra_params["allow_maxshield"] = "yes"
 
