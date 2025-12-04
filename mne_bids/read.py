@@ -521,25 +521,6 @@ def _handle_events_reading(events_fname, raw):
             # Check whether the `trial_type` <> `value` mapping is unique.
             trial_types = events_dict[trial_type_col_name]
             values = np.asarray(events_dict["value"], dtype=str)
-            for trial_type in np.unique(trial_types):
-                idx = np.where(trial_type == np.atleast_1d(trial_types))[0]
-                matching_values = values[idx]
-
-                if len(np.unique(matching_values)) > 1:
-                    # Event type descriptors are ambiguous; create hierarchical
-                    # event descriptors.
-                    logger.info(
-                        f'The event "{trial_type}" refers to multiple event '
-                        f"values. Creating hierarchical event names."
-                    )
-                    for ii in idx:
-                        value = values[ii]
-                        value = "na" if value == "n/a" else value
-                        new_name = f"{trial_type}/{value}"
-                        logger.info(
-                            f"    Renaming event: {trial_type} -> " f"{new_name}"
-                        )
-                        trial_types[ii] = new_name
             descriptions = np.asarray(trial_types, dtype=str)
         else:
             descriptions = np.asarray(events_dict[trial_type_col_name], dtype=str)
