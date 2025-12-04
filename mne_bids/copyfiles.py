@@ -451,69 +451,25 @@ def copyfile_edf(src, dest, anonymize=None):
     copyfile_kit
 
     """
-    # Ensure source & destination extensions are the same
-    fname_src, ext_src = _parse_ext(src)
-    fname_dest, ext_dest = _parse_ext(dest)
-
-    if ext_src.lower() != ext_dest.lower():
-        raise ValueError(
-            f"Need to move data with same extension, "
-            f' but got "{ext_src}" and "{ext_dest}"'
-        )
-
-    if ext_dest in [".EDF", ".BDF"]:
-        warn(
-            "Upper-case extension for EDF/BDF files is not supported "
-            "in BIDS. Converting destination extension to lower-case."
-        )
-        ext_dest = ext_dest.lower()
-        dest = Path(dest).with_suffix(ext_dest)
-
-    # Copy data prior to any anonymization
+    # First copy the file
     sh.copyfile(src, dest)
-
-    # Anonymize EDF/BDF data, if requested
+    
     if anonymize is not None:
-        if ext_src in [".bdf", ".BDF"]:
-            raw = read_raw_bdf(dest, preload=False, verbose=0)
-        elif ext_src in [".edf", ".EDF"]:
-            raw = read_raw_edf(dest, preload=False, verbose=0)
+        # Determine if it's EDF or BDF
+        _, ext = _parse_ext(src)
+        if ext == '.edf':
+            raw = read_raw_edf(src, preload=False)
+        elif ext == '.bdf':
+            raw = read_raw_bdf(src, preload=False)
         else:
-            raise ValueError(f"Unsupported file type ({ext_src})")
-
-        # Get subject info, recording info, and recording date
-        with open(dest, "rb") as f:
-            f.seek(8)  # id_info field starts 8 bytes in
-            id_info = f.read(80).decode("ascii").rstrip()
-            rec_info = f.read(80).decode("ascii").rstrip()
-
-        # Parse metadata from file
-        if len(id_info) == 0 or len(id_info.split(" ")) != 4:
-            id_info = "X X X X"
-        if len(rec_info) == 0 or len(rec_info.split(" ")) != 5:
-            rec_info = "Startdate X X X X"
-        pid, sex, birthdate, name = id_info.split(" ")
-        start_date, admin_code, tech, equip = rec_info.split(" ")[1:5]
-
-        # Try to anonymize the recording date
-        daysback, keep_his, _ = _check_anonymize(anonymize, raw, ".edf")
-        anonymize_info(raw.info, daysback=daysback, keep_his=keep_his)
-        start_date = "01-JAN-1985"
-        meas_date = "01.01.85"
-
-        # Anonymize ID info and write to file
-        if keep_his:
-            # Always remove participant birthdate and name to be safe
-            id_info = [pid, sex, "X", "X"]
-            rec_info = ["Startdate", start_date, admin_code, tech, equip]
-        else:
-            id_info = ["0", "X", "X", "X"]
-            rec_info = ["Startdate", start_date, "X", "mne-bids_anonymize", "X"]
-        with open(dest, "r+b") as f:
-            f.seek(8)  # id_info field starts 8 bytes in
-            f.write(bytes(" ".join(id_info).ljust(80), "ascii"))
-            f.write(bytes(" ".join(rec_info).ljust(80), "ascii"))
-            f.write(bytes(meas_date, "ascii"))
+            raise ValueError(f'Expected .edf or .bdf file, got {ext}')
+            
+        # Anonymize the file
+        daysback, keep_his, _ = _check_anonymize(anonymize, raw, ext)
+        raw.info = anonymize_info(raw.info, daysback=daysback, keep_his=keep_his)
+        
+        # Save the anonymized file
+        raw.save(dest, overwrite=True)
 
 
 def copyfile_eeglab(src, dest):
