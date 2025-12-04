@@ -465,7 +465,7 @@ class BIDSPath:
         self.update(session=value)
 
     @property
-    def task(self) -> str | None:
+    def task(self) ->(str | None):
         """The experimental task."""
         return self._task
 
