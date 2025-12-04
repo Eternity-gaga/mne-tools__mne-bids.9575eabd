@@ -607,117 +607,31 @@ def _handle_channels_reading(channels_fname, raw):
 
     Updates status (bad) and types of channels.
     """
-    logger.info(f"Reading channel info from {channels_fname}.")
-    channels_dict = _from_tsv(channels_fname)
-    ch_names_tsv = channels_dict["name"]
-
-    # Now we can do some work.
-    # The "type" column is mandatory in BIDS. We can use it to set channel
-    # types in the raw data using a mapping between channel types
-    channel_type_bids_mne_map = dict()
-
-    # Get the best mapping we currently have from BIDS to MNE nomenclature
-    bids_to_mne_ch_types = _get_ch_type_mapping(fro="bids", to="mne")
-    ch_types_json = channels_dict["type"]
-    for ch_name, ch_type in zip(ch_names_tsv, ch_types_json):
-        # We don't map MEG channels for now, as there's no clear 1:1 mapping
-        # from BIDS to MNE coil types.
-        if ch_type.upper() in (
-            "MEGGRADAXIAL",
-            "MEGMAG",
-            "MEGREFGRADAXIAL",
-            "MEGGRADPLANAR",
-            "MEGREFMAG",
-            "MEGOTHER",
-        ):
-            continue
-
-        # Try to map from BIDS nomenclature to MNE, leave channel type
-        # untouched if we are uncertain
-        updated_ch_type = bids_to_mne_ch_types.get(ch_type, None)
-
-        if updated_ch_type is None:
-            # XXX Try again with uppercase spelling – this should be removed
-            # XXX once https://github.com/bids-standard/bids-validator/issues/1018
-            # XXX has been resolved.
-            # XXX x-ref https://github.com/mne-tools/mne-bids/issues/481
-            updated_ch_type = bids_to_mne_ch_types.get(ch_type.upper(), None)
-            if updated_ch_type is not None:
-                msg = (
-                    "The BIDS dataset contains channel types in lowercase "
-                    "spelling. This violates the BIDS specification and "
-                    "will raise an error in the future."
-                )
-                warn(msg)
-
-        if updated_ch_type is None:
-            # We don't have an appropriate mapping, so make it a "misc" channel
-            channel_type_bids_mne_map[ch_name] = "misc"
-            warn(
-                f'No BIDS -> MNE mapping found for channel type "{ch_type}". '
-                f'Type of channel "{ch_name}" will be set to "misc".'
-            )
-        else:
-            # We found a mapping, so use it
-            channel_type_bids_mne_map[ch_name] = updated_ch_type
-
-    # Special handling for (synthesized) stimulus channel
-    synthesized_stim_ch_name = "STI 014"
-    if (
-        synthesized_stim_ch_name in raw.ch_names
-        and synthesized_stim_ch_name not in ch_names_tsv
-    ):
-        logger.info(
-            f'The stimulus channel "{synthesized_stim_ch_name}" is present in '
-            f"the raw data, but not included in channels.tsv. Removing the "
-            f"channel."
-        )
-        raw.drop_channels([synthesized_stim_ch_name])
-
-    # Rename channels in loaded Raw to match those read from the BIDS sidecar
-    if len(ch_names_tsv) != len(raw.ch_names):
-        warn(
-            f"The number of channels in the channels.tsv sidecar file "
-            f"({len(ch_names_tsv)}) does not match the number of channels "
-            f"in the raw data file ({len(raw.ch_names)}). Will not try to "
-            f"set channel names."
-        )
-    else:
-        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
-
-    # Set the channel types in the raw data according to channels.tsv
-    channel_type_bids_mne_map_available_channels = {
-        ch_name: ch_type
-        for ch_name, ch_type in channel_type_bids_mne_map.items()
-        if ch_name in raw.ch_names
-    }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
-        channel_type_bids_mne_map_available_channels.keys()
-    )
-    if ch_diff:
-        warn(
-            f"Cannot set channel type for the following channels, as they "
-            f'are missing in the raw data: {", ".join(sorted(ch_diff))}'
-        )
-    raw.set_channel_types(
-        channel_type_bids_mne_map_available_channels, on_unit_change="ignore"
-    )
-
-    # Set bad channels based on _channels.tsv sidecar
-    if "status" in channels_dict:
-        bads_tsv = _get_bads_from_tsv_data(channels_dict)
-        bads_avail = [ch_name for ch_name in bads_tsv if ch_name in raw.ch_names]
-
-        ch_diff = set(bads_tsv) - set(bads_avail)
-        if ch_diff:
-            warn(
-                f'Cannot set "bad" status for the following channels, as '
-                f"they are missing in the raw data: "
-                f'{", ".join(sorted(ch_diff))}'
-            )
-
-        raw.info["bads"] = bads_avail
-
+    channels_tsv = _from_tsv(channels_fname)
+    
+    # Get bad channels from channels.tsv
+    bads = _get_bads_from_tsv_data(channels_tsv)
+    
+    # Update raw.info['bads'] with bad channels from TSV, preserving any existing bads
+    if bads:
+        existing_bads = set(raw.info['bads'])
+        new_bads = set(bads) - existing_bads
+        if new_bads:
+            raw.info['bads'].extend(new_bads)
+    
+    # Update channel types based on channels.tsv
+    if 'type' in channels_tsv:
+        ch_names = raw.info['ch_names']
+        ch_types = channels_tsv['type']
+        name_to_type = dict(zip(channels_tsv['name'], ch_types))
+        
+        for ch_idx, ch_name in enumerate(ch_names):
+            if ch_name in name_to_type:
+                bids_type = name_to_type[ch_name]
+                mne_type = _get_ch_type_mapping(fro='bids', to='mne', ch_type=bids_type)
+                if mne_type is not None and mne_type != raw.get_channel_types(picks=ch_idx)[0]:
+                    raw.set_channel_types({ch_name: mne_type})
+    
     return raw
 
 
