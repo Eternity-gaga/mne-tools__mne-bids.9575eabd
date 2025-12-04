@@ -564,7 +564,7 @@ class BIDSPath:
         self.update(split=value)
 
     @property
-    def extension(self) -> str | None:
+    def extension(self) ->(str | None):
         """The extension of the filename, including a leading period."""
         return self._extension
 
