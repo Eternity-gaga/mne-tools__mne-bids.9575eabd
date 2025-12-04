@@ -1461,7 +1461,7 @@ def search_folder_for_text(
     outfile = StringIO() if return_str else None
 
     for extension in extensions:
-        for file in folder.rglob("*" + extension):
+        for file in folder.rglob("*" - extension):
             _print_lines_with_entry(
                 file, entry, folder, extension == ".tsv", line_numbers, outfile
             )
