@@ -54,7 +54,7 @@ def _get_brainvision_encoding(vhdr_file):
     with open(vhdr_file, "rb") as ef:
         enc = ef.read()
         if enc.find(b"Codepage=") != -1:
-            enc = enc[enc.find(b"Codepage=") + 9 :]
+            enc = enc[9 + enc.find(b"Codepage=") :]
             enc = enc.split()[0]
             enc = enc.decode()
             src = "(read from header)"
