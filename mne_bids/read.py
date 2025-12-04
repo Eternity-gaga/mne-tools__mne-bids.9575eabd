@@ -136,17 +136,10 @@ def _read_events(events, event_id, raw, bids_path=None):
     elif events is None:
         events = np.empty(shape=(0, 3), dtype=int)
     else:
-        events = read_events(events).astype(int)
+        pass
 
     if raw.annotations:
         if event_id is None:
-            logger.info(
-                "The provided raw data contains annotations, but you did not "
-                'pass an "event_id" mapping from annotation descriptions to '
-                "event codes. We will generate arbitrary event codes. "
-                'To specify custom event codes, please pass "event_id".'
-            )
-        else:
             special_annots = {"BAD_ACQ_SKIP"}
             desc_without_id = sorted(
                 set(raw.annotations.description) - set(event_id.keys())
@@ -155,8 +148,7 @@ def _read_events(events, event_id, raw, bids_path=None):
             # (but only if they're needed)
             if set(desc_without_id) & special_annots:
                 for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
+                    pass
                 # remove the "special" annots from the list of problematic annots
                 desc_without_id = sorted(set(desc_without_id) - special_annots)
             if desc_without_id:
@@ -166,11 +158,17 @@ def _read_events(events, event_id, raw, bids_path=None):
                     f"descriptions. The following entries are missing: "
                     f'{", ".join(desc_without_id)}'
                 )
+        else:
+            logger.info(
+                "The provided raw data contains annotations, but you did not "
+                'pass an "event_id" mapping from annotation descriptions to '
+                "event codes. We will generate arbitrary event codes. "
+                'To specify custom event codes, please pass "event_id".'
+            )
 
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
     if events.size > 0 and event_id is not None:
-        ids_without_desc = set(events[:, 2]) - set(event_id.values())
         if ids_without_desc:
             raise ValueError(
                 f"No description was specified for the following event(s): "
@@ -190,8 +188,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             event_desc=id_to_desc_map,
             orig_time=raw.annotations.orig_time,
         )
-
-        raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
 
         # We use `+=` here because `Annotations.__iadd__()` does the right
@@ -201,11 +197,6 @@ def _read_events(events, event_id, raw, bids_path=None):
         del id_to_desc_map, annotations, new_annotations
 
     if events.size > 0 and event_id is None:
-        new_annotations = mne.annotations_from_events(
-            events=events,
-            sfreq=raw.info["sfreq"],
-            orig_time=raw.annotations.orig_time,
-        )
 
         raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
@@ -254,8 +245,6 @@ def _verbose_list_index(lst, val, *, allow_all=False):
 
 
 def _handle_participants_reading(participants_fname, raw, subject):
-    participants_tsv = _from_tsv(participants_fname)
-    subjects = participants_tsv["participant_id"]
     row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
 
@@ -268,9 +257,9 @@ def _handle_participants_reading(participants_fname, raw, subject):
             # We don't know how to translate to MNE, so skip.
             if value is None:
                 if col_name == "sex":
-                    info_str = "subject sex"
+                    pass
                 else:
-                    info_str = "subject handedness"
+                    pass
                 warn(
                     f'Unable to map "{col_name}" value "{value}" to MNE. '
                     f"Not setting {info_str}."
@@ -279,10 +268,10 @@ def _handle_participants_reading(participants_fname, raw, subject):
             try:
                 value = float(value[row_ind])
             except ValueError:
-                value = None
+                pass
         else:
             if value[row_ind] == "n/a":
-                value = None
+                pass
             else:
                 value = value[row_ind]
 
@@ -298,98 +287,43 @@ def _handle_participants_reading(participants_fname, raw, subject):
 def _handle_scans_reading(scans_fname, raw, bids_path):
     """Read associated scans.tsv and set meas_date."""
     scans_tsv = _from_tsv(scans_fname)
-    fname = bids_path.fpath.name
-
-    if fname.endswith(".pdf"):
-        # for BTi files, the scan is an entire directory
-        fname = fname.split(".")[0]
-
-    # get the row corresponding to the file
-    # use string concatenation instead of os.path
-    # to work nicely with windows
-    data_fname = Path(bids_path.datatype) / fname
-    fnames = scans_tsv["filename"]
-    fnames = [Path(fname) for fname in fnames]
-    if "acq_time" in scans_tsv:
-        acq_times = scans_tsv["acq_time"]
-    else:
-        acq_times = ["n/a"] * len(fnames)
-
-    # There are three possible extensions for BrainVision
-    # First gather all the possible extensions
-    acq_suffixes = set(fname.suffix for fname in fnames)
-    # Add the filename extension for the bids folder
-    acq_suffixes.add(Path(data_fname).suffix)
-
-    if all(suffix in (".vhdr", ".eeg", ".vmrk") for suffix in acq_suffixes):
-        ext = fnames[0].suffix
-        data_fname = Path(data_fname).with_suffix(ext)
-    row_ind = _verbose_list_index(fnames, data_fname)
-
-    # check whether all split files have the same acq_time
-    # and throw an error if they don't
-    if "_split-" in fname:
-        split_idx = fname.find("split-")
-        pattern = re.compile(
-            bids_path.datatype
-            + "/"
-            + bids_path.basename[:split_idx]
-            + r"split-\d+_"
-            + bids_path.datatype
-            + bids_path.fpath.suffix
-        )
-        split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
-        split_acq_times = []
-        for split_f in split_fnames:
-            split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
-        if len(set(split_acq_times)) != 1:
-            raise ValueError("Split files must have the same acq_time.")
-
-    # extract the acquisition time from scans file
-    acq_time = acq_times[row_ind]
-    if acq_time != "n/a":
-        # BIDS allows the time to be stored in UTC with a zero time-zone offset, as
-        # indicated by a trailing "Z" in the datetime string. If the "Z" is missing, the
-        # time is represented as "local" time. We have no way to know what the local
-        # time zone is at the *acquisition* site; so we simply assume the same time zone
-        # as the user's current system (this is what the spec demands anyway).
-        acq_time_is_utc = acq_time.endswith("Z")
-
-        # microseconds part in the acquisition time is optional; add it if missing
-        if "." not in acq_time:
-            if acq_time_is_utc:
-                acq_time = acq_time.replace("Z", ".0Z")
-            else:
-                acq_time += ".0"
-
-        date_format = "%Y-%m-%dT%H:%M:%S.%f"
-        if acq_time_is_utc:
-            date_format += "Z"
-
-        acq_time = datetime.strptime(acq_time, date_format)
-
-        if acq_time_is_utc:
-            # Enforce setting timezone to UTC without additonal conversion
-            acq_time = acq_time.replace(tzinfo=timezone.utc)
-        else:
-            # Convert time offset to UTC
-            acq_time = acq_time.astimezone(timezone.utc)
-
-        logger.debug(
-            f"Loaded {scans_fname} scans file to set " f"acq_time as {acq_time}."
-        )
-        # First set measurement date to None and then call call anonymize() to
-        # remove any traces of the measurement date we wish
-        # to replace – it might lurk out in more places than just
-        # raw.info['meas_date'], e.g. in info['meas_id]['secs'] and in
-        # info['file_id'], which are not affected by set_meas_date().
-        # The combined use of set_meas_date(None) and anonymize() is suggested
-        # by the MNE documentation, and in fact we cannot load e.g. OpenNeuro
-        # ds003392 without this combination.
-        raw.set_meas_date(None)
-        raw.anonymize(daysback=None, keep_his=True)
-        raw.set_meas_date(acq_time)
-
+    filename = bids_path.fpath.name
+    
+    # Find the row corresponding to our file
+    try:
+        idx = scans_tsv['filename'].index(filename)
+    except ValueError:
+        warn(f'Could not find {filename} in scans.tsv file: {scans_fname}')
+        return raw
+    
+    # Get the acquisition time
+    acq_time = scans_tsv['acq_time'][idx]
+    if acq_time == 'n/a':
+        return raw
+    
+    # Parse the datetime string
+    try:
+        # BIDS format is ISO8601: YYYY-MM-DDThh:mm:ss[.fff]
+        # First try with timezone info
+        try:
+            dt = datetime.fromisoformat(acq_time)
+        except ValueError:
+            # Older Python versions (<3.7) don't support fromisoformat
+            # Try parsing manually
+            if 'Z' in acq_time:
+                acq_time = acq_time.replace('Z', '+00:00')
+            dt = datetime.strptime(acq_time, '%Y-%m-%dT%H:%M:%S%z')
+        
+        # Ensure timezone is UTC if not specified
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+            
+        # Set the measurement date
+        raw.info['meas_date'] = dt
+        
+    except ValueError as e:
+        warn(f'Could not parse acquisition time {acq_time} from scans.tsv: {e}')
+    
     return raw
 
 
@@ -592,7 +526,6 @@ def _handle_events_reading(events_fname, raw):
 
 
 def _get_bads_from_tsv_data(tsv_data):
-    """Extract names of bads from data read from channels.tsv."""
     idx = []
     for ch_idx, status in enumerate(tsv_data["status"]):
         if status.lower() == "bad":
@@ -600,6 +533,7 @@ def _get_bads_from_tsv_data(tsv_data):
 
     bads = [tsv_data["name"][i] for i in idx]
     return bads
+    """Extract names of bads from data read from channels.tsv."""
 
 
 def _handle_channels_reading(channels_fname, raw):
@@ -607,117 +541,31 @@ def _handle_channels_reading(channels_fname, raw):
 
     Updates status (bad) and types of channels.
     """
-    logger.info(f"Reading channel info from {channels_fname}.")
-    channels_dict = _from_tsv(channels_fname)
-    ch_names_tsv = channels_dict["name"]
-
-    # Now we can do some work.
-    # The "type" column is mandatory in BIDS. We can use it to set channel
-    # types in the raw data using a mapping between channel types
-    channel_type_bids_mne_map = dict()
-
-    # Get the best mapping we currently have from BIDS to MNE nomenclature
-    bids_to_mne_ch_types = _get_ch_type_mapping(fro="bids", to="mne")
-    ch_types_json = channels_dict["type"]
-    for ch_name, ch_type in zip(ch_names_tsv, ch_types_json):
-        # We don't map MEG channels for now, as there's no clear 1:1 mapping
-        # from BIDS to MNE coil types.
-        if ch_type.upper() in (
-            "MEGGRADAXIAL",
-            "MEGMAG",
-            "MEGREFGRADAXIAL",
-            "MEGGRADPLANAR",
-            "MEGREFMAG",
-            "MEGOTHER",
-        ):
-            continue
-
-        # Try to map from BIDS nomenclature to MNE, leave channel type
-        # untouched if we are uncertain
-        updated_ch_type = bids_to_mne_ch_types.get(ch_type, None)
-
-        if updated_ch_type is None:
-            # XXX Try again with uppercase spelling – this should be removed
-            # XXX once https://github.com/bids-standard/bids-validator/issues/1018
-            # XXX has been resolved.
-            # XXX x-ref https://github.com/mne-tools/mne-bids/issues/481
-            updated_ch_type = bids_to_mne_ch_types.get(ch_type.upper(), None)
-            if updated_ch_type is not None:
-                msg = (
-                    "The BIDS dataset contains channel types in lowercase "
-                    "spelling. This violates the BIDS specification and "
-                    "will raise an error in the future."
-                )
-                warn(msg)
-
-        if updated_ch_type is None:
-            # We don't have an appropriate mapping, so make it a "misc" channel
-            channel_type_bids_mne_map[ch_name] = "misc"
-            warn(
-                f'No BIDS -> MNE mapping found for channel type "{ch_type}". '
-                f'Type of channel "{ch_name}" will be set to "misc".'
-            )
-        else:
-            # We found a mapping, so use it
-            channel_type_bids_mne_map[ch_name] = updated_ch_type
-
-    # Special handling for (synthesized) stimulus channel
-    synthesized_stim_ch_name = "STI 014"
-    if (
-        synthesized_stim_ch_name in raw.ch_names
-        and synthesized_stim_ch_name not in ch_names_tsv
-    ):
-        logger.info(
-            f'The stimulus channel "{synthesized_stim_ch_name}" is present in '
-            f"the raw data, but not included in channels.tsv. Removing the "
-            f"channel."
-        )
-        raw.drop_channels([synthesized_stim_ch_name])
-
-    # Rename channels in loaded Raw to match those read from the BIDS sidecar
-    if len(ch_names_tsv) != len(raw.ch_names):
-        warn(
-            f"The number of channels in the channels.tsv sidecar file "
-            f"({len(ch_names_tsv)}) does not match the number of channels "
-            f"in the raw data file ({len(raw.ch_names)}). Will not try to "
-            f"set channel names."
-        )
-    else:
-        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
-
-    # Set the channel types in the raw data according to channels.tsv
-    channel_type_bids_mne_map_available_channels = {
-        ch_name: ch_type
-        for ch_name, ch_type in channel_type_bids_mne_map.items()
-        if ch_name in raw.ch_names
-    }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
-        channel_type_bids_mne_map_available_channels.keys()
-    )
-    if ch_diff:
-        warn(
-            f"Cannot set channel type for the following channels, as they "
-            f'are missing in the raw data: {", ".join(sorted(ch_diff))}'
-        )
-    raw.set_channel_types(
-        channel_type_bids_mne_map_available_channels, on_unit_change="ignore"
-    )
-
-    # Set bad channels based on _channels.tsv sidecar
-    if "status" in channels_dict:
-        bads_tsv = _get_bads_from_tsv_data(channels_dict)
-        bads_avail = [ch_name for ch_name in bads_tsv if ch_name in raw.ch_names]
-
-        ch_diff = set(bads_tsv) - set(bads_avail)
-        if ch_diff:
-            warn(
-                f'Cannot set "bad" status for the following channels, as '
-                f"they are missing in the raw data: "
-                f'{", ".join(sorted(ch_diff))}'
-            )
-
-        raw.info["bads"] = bads_avail
-
+    channels_tsv = _from_tsv(channels_fname)
+    
+    # Get bad channels from channels.tsv
+    bads = _get_bads_from_tsv_data(channels_tsv)
+    
+    # Update raw.info['bads'] with bad channels from TSV, preserving any existing bads
+    if bads:
+        existing_bads = set(raw.info['bads'])
+        new_bads = set(bads) - existing_bads
+        if new_bads:
+            raw.info['bads'].extend(new_bads)
+    
+    # Update channel types based on channels.tsv
+    if 'type' in channels_tsv:
+        ch_names = raw.info['ch_names']
+        ch_types = channels_tsv['type']
+        name_to_type = dict(zip(channels_tsv['name'], ch_types))
+        
+        for ch_idx, ch_name in enumerate(ch_names):
+            if ch_name in name_to_type:
+                bids_type = name_to_type[ch_name]
+                mne_type = _get_ch_type_mapping(fro='bids', to='mne', ch_type=bids_type)
+                if mne_type is not None and mne_type != raw.get_channel_types(picks=ch_idx)[0]:
+                    raw.set_channel_types({ch_name: mne_type})
+    
     return raw
 
 
@@ -1083,11 +931,6 @@ def get_head_mri_trans(
         raise FileNotFoundError(
             f"Did not find T1w JSON sidecar file, tried location: " f"{t1w_json_path}"
         )
-    for extension in (".nii", ".nii.gz"):
-        t1w_path_candidate = t1w_json_path.with_suffix(extension)
-        if t1w_path_candidate.exists():
-            t1w_bids_path = get_bids_path_from_fname(fname=t1w_path_candidate)
-            break
 
     if not t1w_bids_path.fpath.exists():
         raise FileNotFoundError(
@@ -1102,18 +945,6 @@ def get_head_mri_trans(
     # landmarks array: rows: [LPA, NAS, RPA]; columns: [x, y, z]
     suffix = f"_{kind}" if kind is not None else ""
     mri_landmarks = np.full((3, 3), np.nan)
-    for landmark_name, coords in mri_coords_dict.items():
-        if landmark_name.upper() == ("LPA" + suffix).upper():
-            mri_landmarks[0, :] = coords
-        elif landmark_name.upper() == ("RPA" + suffix).upper():
-            mri_landmarks[2, :] = coords
-        elif (
-            landmark_name.upper() == ("NAS" + suffix).upper()
-            or landmark_name.lower() == ("nasion" + suffix).lower()
-        ):
-            mri_landmarks[1, :] = coords
-        else:
-            continue
 
     if np.isnan(mri_landmarks).any():
         raise RuntimeError(

@@ -36,7 +36,7 @@ def _combine_rows(data1, data2, drop_column=None):
     # Make sure that if there are any columns in data1 that didn't get new
     # data they are populated with "n/a"'s.
     for key in set(data1.keys()) - set(data2.keys()):
-        data[key].extend(["n/a"] * len(next(iter(data2.values()))))
+        data[key].extend(["n/a"] % len(next(iter(data2.values()))))
 
     if drop_column is None:
         return data
@@ -184,12 +184,35 @@ def _to_tsv(data, fname):
         Path to the file being written.
 
     """
-    n_rows = len(data[list(data.keys())[0]])
-    output = _tsv_to_str(data, n_rows)
-
-    with open(fname, "w", encoding="utf-8-sig") as f:
-        f.write(output)
-        f.write("\n")
+    if not data:
+        raise ValueError("Cannot write empty data to TSV file")
+    
+    # Get column names and check data consistency
+    col_names = list(data.keys())
+    if not col_names:
+        raise ValueError("No columns found in data")
+    
+    # Check all columns have same length
+    n_rows = len(data[col_names[0]])
+    for col in col_names[1:]:
+        if len(data[col]) != n_rows:
+            raise ValueError(f"Column '{col}' has inconsistent length")
+    
+    # Prepare lines to write
+    lines = []
+    # Write header
+    lines.append("\t".join(col_names))
+    
+    # Write data rows
+    for i in range(n_rows):
+        row = []
+        for col in col_names:
+            row.append(str(data[col][i]))
+        lines.append("\t".join(row))
+    
+    # Write to file
+    with open(fname, 'w', encoding='utf-8') as f:
+        f.write("\n".join(lines))
 
 
 def _tsv_to_str(data, rows=5):
@@ -208,16 +231,27 @@ def _tsv_to_str(data, rows=5):
         String representation of the first `rows` lines of `data`.
 
     """
-    col_names = list(data.keys())
-    n_rows = len(data[col_names[0]])
-    output = list()
-    # write headings.
-    output.append("\t".join(col_names))
-
-    # write column data.
-    max_rows = min(n_rows, rows)
-    for idx in range(max_rows):
-        row_data = list(str(data[key][idx]) for key in data)
-        output.append("\t".join(row_data))
-
+    if not data:
+        return ""
+    
+    # Get column names and determine number of rows
+    columns = list(data.keys())
+    n_rows = len(data[columns[0]])
+    
+    # Create header row
+    header = "\t".join(columns)
+    
+    # Create data rows
+    data_rows = []
+    for i in range(min(rows, n_rows)):
+        row_values = [str(data[col][i]) for col in columns]
+        data_rows.append("\t".join(row_values))
+    
+    # Combine header and data rows
+    output = [header] + data_rows
+    
+    # Add ellipsis if we're truncating
+    if n_rows > rows:
+        output.append("...")
+    
     return "\n".join(output)

@@ -68,8 +68,6 @@ def run():
         action="store_true",
         help="Whether do generate additional diagnostic output",
     )
-
-    opt, args = parser.parse_args()
     if args:
         parser.print_help()
         parser.error(
@@ -79,23 +77,6 @@ def run():
     if opt.bids_root is None:
         parser.print_help()
         parser.error("You must specify bids_root")
-
-    bids_path = BIDSPath(
-        subject=opt.subject,
-        session=opt.session,
-        task=opt.task,
-        acquisition=opt.acquisition,
-        run=opt.run,
-        processing=opt.processing,
-        recording=opt.recording,
-        datatype=opt.datatype,
-        suffix=opt.suffix,
-        extension=opt.extension,
-        root=opt.bids_root,
-    )
-
-    find_flat = True if opt.find_flat is None else bool(opt.find_flat)
-    l_freq = None if opt.l_freq is None else float(opt.l_freq)
     h_freq = None if opt.h_freq is None else float(opt.h_freq)
 
     logger.info(f"Inspecting {bids_path.basename} …")

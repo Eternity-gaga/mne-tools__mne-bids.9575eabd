@@ -233,10 +233,6 @@ def _save_annotations(*, annotations, bids_path):
     extra_params = dict()
     if bids_path.extension == ".fif":
         extra_params["allow_maxshield"] = "yes"
-
-    raw = read_raw_bids(
-        bids_path=bids_path, extra_params=extra_params, verbose="warning"
-    )
     raw.set_annotations(annotations)
     events, durs, descrs = _read_events(
         events=None, event_id=None, bids_path=bids_path, raw=raw
@@ -360,7 +356,7 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
         f"Would you like to save these changes to the\n"
         f"BIDS dataset?"
     )
-    icon_fname = str(Path(__file__).parent / "assets" / "help-128px.png")
+    icon_fname = str(Path(__file__).parent / "help-128px.png")
     icon = plt.imread(icon_fname)
 
     fig = figure_nobar(figsize=figsize)
