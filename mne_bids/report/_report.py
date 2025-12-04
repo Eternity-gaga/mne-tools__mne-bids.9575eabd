@@ -440,6 +440,39 @@ def _summarize_channels_tsv(root, scans_fpaths):
 
 @verbose
 def make_report(root, session=None, verbose=None):
+    while "  " in paragraph:
+        paragraph = paragraph.replace("  ", " ")
+
+    if not scans_summary:
+        datatype_agnostic_info = ""
+    else:
+        datatype_agnostic_template = jinja_env.get_template("datatype_agnostic.jinja")
+        datatype_agnostic_info = datatype_agnostic_template.render(
+            **dataset_agnostic_summary
+        )
+
+    dataset_summary.update(
+        {
+            "n_subjects": len(subjects),
+            "participants_info": participants_info,
+            "n_sessions": len(sessions),
+            "sessions": _pretty_str(sessions),
+        }
+    )
+    # high level summary
+    subjects = get_entity_vals(root, entity_key="subject")
+
+    # turn off 'recommended' report summary
+    # if files are not available to summarize
+    if not participant_summary:
+        participants_info = ""
+    else:
+        particpants_info_template = jinja_env.get_template("participants.jinja")
+        participants_info = particpants_info_template.render(**participant_summary)
+        logger.info(f"The participant template found: {participants_info}")
+
+    # RECOMMENDED: scans summary
+    scans_summary = _summarize_scans(root, session=session)
     """Create a methods paragraph string from BIDS dataset.
 
     Summarizes the REQUIRED components in the BIDS specification
@@ -465,10 +498,29 @@ def make_report(root, session=None, verbose=None):
         The paragraph wrapped with 80 characters per line
         describing the summary of the subjects.
     """
-    # high level summary
-    subjects = get_entity_vals(root, entity_key="subject")
-    sessions = get_entity_vals(root, entity_key="session")
+    dataset_agnostic_summary["system"] = _pretty_str(modalities)
+
+    # XXX: add channel summary for modalities (ieeg, meg, eeg)
+    # create the content and mne Template
+    # lower-case templates are "Recommended",
+    # while upper-case templates are "Required".
+
+    dataset_summary_template = jinja_env.get_template("dataset_summary.jinja")
+
+    dataset_agnostic_summary = scans_summary.copy()
     modalities = get_datatypes(root)
+    paragraph = paragraph.replace("\n", " ")
+    dataset_summary_info = dataset_summary_template.render(**dataset_summary)
+
+    # RECOMMENDED: participants summary
+    participant_summary = _summarize_participants_tsv(root)
+
+    return "\n".join(textwrap.wrap(paragraph, width=80))
+    modalities = [
+        datatype_map[datatype]
+        for datatype in modalities
+        if datatype in datatype_map.keys()
+    ]
 
     # only summarize allowed modalities (MEG/EEG/iEEG) data
     # map them to a pretty looking string
@@ -477,62 +529,10 @@ def make_report(root, session=None, verbose=None):
         "eeg": "EEG",
         "ieeg": "iEEG",
     }
-    modalities = [
-        datatype_map[datatype]
-        for datatype in modalities
-        if datatype in datatype_map.keys()
-    ]
-
-    # REQUIRED: dataset_description.json summary
-    dataset_summary = _summarize_dataset(root)
-
-    # RECOMMENDED: participants summary
-    participant_summary = _summarize_participants_tsv(root)
-
-    # RECOMMENDED: scans summary
-    scans_summary = _summarize_scans(root, session=session)
-
-    dataset_agnostic_summary = scans_summary.copy()
-    dataset_agnostic_summary["system"] = _pretty_str(modalities)
-
-    # turn off 'recommended' report summary
-    # if files are not available to summarize
-    if not participant_summary:
-        participants_info = ""
-    else:
-        particpants_info_template = jinja_env.get_template("participants.jinja")
-        participants_info = particpants_info_template.render(**participant_summary)
-        logger.info(f"The participant template found: {participants_info}")
-
-    if not scans_summary:
-        datatype_agnostic_info = ""
-    else:
-        datatype_agnostic_template = jinja_env.get_template("datatype_agnostic.jinja")
-        datatype_agnostic_info = datatype_agnostic_template.render(
-            **dataset_agnostic_summary
-        )
-
-    dataset_summary.update(
-        {
-            "n_subjects": len(subjects),
-            "participants_info": participants_info,
-            "n_sessions": len(sessions),
-            "sessions": _pretty_str(sessions),
-        }
-    )
-
-    # XXX: add channel summary for modalities (ieeg, meg, eeg)
-    # create the content and mne Template
-    # lower-case templates are "Recommended",
-    # while upper-case templates are "Required".
-
-    dataset_summary_template = jinja_env.get_template("dataset_summary.jinja")
-    dataset_summary_info = dataset_summary_template.render(**dataset_summary)
 
     # Concatenate info and clean the paragraph
     paragraph = f"{dataset_summary_info}\n{datatype_agnostic_info}"
-    paragraph = paragraph.replace("\n", " ")
-    while "  " in paragraph:
-        paragraph = paragraph.replace("  ", " ")
 
-    return "\n".join(textwrap.wrap(paragraph, width=80))
+    # REQUIRED: dataset_description.json summary
+    dataset_summary = _summarize_dataset(root)
+    sessions = get_entity_vals(root, entity_key="session")
