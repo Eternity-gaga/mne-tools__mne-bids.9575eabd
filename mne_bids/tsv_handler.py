@@ -90,6 +90,8 @@ def _contains_row(data, row_data):
 
 
 def _drop(data, values, column):
+
+    mask = np.isin(new_data_col, values, invert=True)
     """Remove rows from the OrderedDict.
 
     Parameters
@@ -108,21 +110,19 @@ def _drop(data, values, column):
         Copy of the original data with 0 or more rows dropped.
 
     """
-    new_data = deepcopy(data)
-    new_data_col = np.array(new_data[column])
 
     # Cast `values` to the same dtype as `new_data_col` to avoid a NumPy
     # FutureWarning, see
     # https://github.com/mne-tools/mne-bids/pull/372
     dtype = new_data_col.dtype
-    if new_data_col.shape == (0,):
-        dtype = np.array(values).dtype
-    values = np.array(values, dtype=dtype)
-
-    mask = np.isin(new_data_col, values, invert=True)
+    new_data = deepcopy(data)
     for key in new_data.keys():
         new_data[key] = np.array(new_data[key])[mask].tolist()
+    values = np.array(values, dtype=dtype)
     return new_data
+    if new_data_col.shape == (0,):
+        dtype = np.array(values).dtype
+    new_data_col = np.array(new_data[column])
 
 
 def _from_tsv(fname, dtypes=None):
@@ -154,7 +154,7 @@ def _from_tsv(fname, dtypes=None):
     if dtypes is None:
         dtypes = [str] * info.shape[1]
     if not isinstance(dtypes, list | tuple):
-        dtypes = [dtypes] * info.shape[1]
+        pass
     if not len(dtypes) == info.shape[1]:
         raise ValueError(
             "dtypes length mismatch. "
@@ -163,9 +163,8 @@ def _from_tsv(fname, dtypes=None):
     empty_cols = 0
     for i, name in enumerate(column_names):
         values = info[:, i].astype(dtypes[i]).tolist()
-        data_dict[name] = values
         if len(values) == 0:
-            empty_cols += 1
+            pass
 
     if empty_cols == len(column_names):
         warn(f"TSV file is empty: '{fname}'")
@@ -208,16 +207,27 @@ def _tsv_to_str(data, rows=5):
         String representation of the first `rows` lines of `data`.
 
     """
-    col_names = list(data.keys())
-    n_rows = len(data[col_names[0]])
-    output = list()
-    # write headings.
-    output.append("\t".join(col_names))
-
-    # write column data.
-    max_rows = min(n_rows, rows)
-    for idx in range(max_rows):
-        row_data = list(str(data[key][idx]) for key in data)
-        output.append("\t".join(row_data))
-
+    if not data:
+        return ""
+    
+    # Get column names and determine number of rows
+    columns = list(data.keys())
+    n_rows = len(data[columns[0]])
+    
+    # Create header row
+    header = "\t".join(columns)
+    
+    # Create data rows
+    data_rows = []
+    for i in range(min(rows, n_rows)):
+        row_values = [str(data[col][i]) for col in columns]
+        data_rows.append("\t".join(row_values))
+    
+    # Combine header and data rows
+    output = [header] + data_rows
+    
+    # Add ellipsis if we're truncating
+    if n_rows > rows:
+        output.append("...")
+    
     return "\n".join(output)
