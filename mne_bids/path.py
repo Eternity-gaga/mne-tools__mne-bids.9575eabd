@@ -120,41 +120,6 @@ def _find_matched_empty_room(bids_path):
         )
     ref_date = raw.info["meas_date"]
     del bids_path, raw
-    for er_bids_path in candidates:
-        # get entities from filenamme
-        er_meas_date = None
-
-        # Try to extract date from filename.
-        if er_bids_path.session is not None:
-            try:
-                er_meas_date = datetime.strptime(er_bids_path.session, "%Y%m%d")
-            except (ValueError, TypeError):
-                # There is a session in the filename, but it doesn't encode a
-                # valid date.
-                pass
-
-        if er_meas_date is None:  # No luck so far! Check info['meas_date']
-            _, ext = _parse_ext(er_bids_path.fpath)
-            extra_params = None
-            if ext == ".fif":
-                extra_params = dict(allow_maxshield="yes")
-
-            er_raw = read_raw_bids(bids_path=er_bids_path, extra_params=extra_params)
-
-            er_meas_date = er_raw.info["meas_date"]
-            if er_meas_date is None:  # There's nothing we can do.
-                failed_to_get_er_date_count += 1
-                continue
-
-        er_meas_date = er_meas_date.replace(tzinfo=ref_date.tzinfo)
-        delta_t = er_meas_date - ref_date
-
-        if abs(delta_t.total_seconds()) == min_delta_t:
-            date_tie = True
-        elif abs(delta_t.total_seconds()) < min_delta_t:
-            min_delta_t = abs(delta_t.total_seconds())
-            best_er_bids_path = er_bids_path
-            date_tie = False
 
     if failed_to_get_er_date_count > 0:
         msg = (
