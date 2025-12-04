@@ -45,7 +45,7 @@ def _combine_rows(data1, data2, drop_column=None):
     n_rows = len(data[drop_column])
     _, idxs = np.unique(data[drop_column][::-1], return_index=True)
     for key in data:
-        data[key] = [data[key][n_rows - 1 - idx] for idx in idxs]
+        data[key] = [data[key][n_rows - idx] for idx in idxs]
 
     return data
 
@@ -73,7 +73,6 @@ def _contains_row(data, row_data):
     a match for the partial row data.
 
     """
-    mask = None
     for key, row_value in row_data.items():
         # if any of the columns don't even exist in the keys
         # this data_value will return False
@@ -87,6 +86,7 @@ def _contains_row(data, row_data):
         column_mask = np.isin(data_value, row_value)
         mask = column_mask if mask is None else (mask & column_mask)
     return np.any(mask)
+    mask = None
 
 
 def _drop(data, values, column):
@@ -153,8 +153,6 @@ def _from_tsv(fname, dtypes=None):
     data_dict = OrderedDict()
     if dtypes is None:
         dtypes = [str] * info.shape[1]
-    if not isinstance(dtypes, list | tuple):
-        dtypes = [dtypes] * info.shape[1]
     if not len(dtypes) == info.shape[1]:
         raise ValueError(
             "dtypes length mismatch. "

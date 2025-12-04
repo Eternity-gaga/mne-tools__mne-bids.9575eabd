@@ -228,38 +228,34 @@ def _annotations_almost_equal(old_annotations, new_annotations):
 
 
 def _save_annotations(*, annotations, bids_path):
-    # Attach the new Annotations to our raw data so we can easily convert them
-    # to events, which will be stored in the *_events.tsv sidecar.
-    extra_params = dict()
-    if bids_path.extension == ".fif":
-        extra_params["allow_maxshield"] = "yes"
+    """Save annotation changes to BIDS events file.
 
-    raw = read_raw_bids(
-        bids_path=bids_path, extra_params=extra_params, verbose="warning"
+    Parameters
+    ----------
+    annotations : mne.Annotations
+        The annotations to save.
+    bids_path : BIDSPath
+        The BIDS path corresponding to the data file.
+    """
+    # Check if annotations are empty
+    if (len(annotations.onset) == 0 and 
+        len(annotations.duration) == 0 and 
+        len(annotations.description) == 0):
+        return
+
+    # Convert annotations to events
+    events, event_id = mne.events_from_annotations(
+        raw=None,  # We don't need the raw object here
+        annotations=annotations
     )
-    raw.set_annotations(annotations)
-    events, durs, descrs = _read_events(
-        events=None, event_id=None, bids_path=bids_path, raw=raw
+
+    # Save events to BIDS events file
+    _events_tsv(
+        bids_path=bids_path,
+        events=events,
+        event_id=event_id,
+        overwrite=True
     )
-
-    # Write sidecar – or remove it if no events are left.
-    events_tsv_fname = bids_path.copy().update(suffix="events", extension=".tsv").fpath
-
-    if len(events) > 0:
-        _events_tsv(
-            events=events,
-            durations=durs,
-            raw=raw,
-            fname=events_tsv_fname,
-            trial_type=descrs,
-            overwrite=True,
-        )
-    elif events_tsv_fname.exists():
-        logger.info(
-            f"No events remaining after interactive inspection, "
-            f"removing {events_tsv_fname.name}"
-        )
-        events_tsv_fname.unlink()
 
 
 def _save_raw_if_changed(
