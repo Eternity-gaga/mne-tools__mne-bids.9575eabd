@@ -140,8 +140,6 @@ def _channels_tsv(raw, fname, overwrite=False):
     _, ext = _parse_ext(raw.filenames[0])
     manufacturer = MANUFACTURERS.get(ext, "")
     ignored_channels = IGNORED_CHANNELS.get(manufacturer, list())
-
-    status, ch_type, description = list(), list(), list()
     for idx, ch in enumerate(raw.info["ch_names"]):
         status.append("bad" if ch in raw.info["bads"] else "good")
         _channel_type = channel_type(raw.info, idx)
@@ -149,7 +147,6 @@ def _channels_tsv(raw, fname, overwrite=False):
             _channel_type = coil_type(raw.info, idx, _channel_type)
         ch_type.append(map_chs[_channel_type])
         description.append(map_desc[_channel_type])
-    low_cutoff, high_cutoff = (raw.info["highpass"], raw.info["lowpass"])
     if raw._orig_units:
         units = [raw._orig_units.get(ch, "n/a") for ch in raw.ch_names]
     else:
@@ -168,21 +165,6 @@ def _channels_tsv(raw, fname, overwrite=False):
     # default to 'n/a' for status description
     # XXX: improve with API to modify the description
     status_description = ["n/a"] * len(status)
-
-    ch_data = OrderedDict(
-        [
-            ("name", raw.info["ch_names"]),
-            ("type", ch_type),
-            ("units", units),
-            ("low_cutoff", np.full((n_channels), low_cutoff)),
-            ("high_cutoff", np.full((n_channels), high_cutoff)),
-            ("description", description),
-            ("sampling_frequency", np.full((n_channels), sfreq)),
-            ("status", status),
-            ("status_description", status_description),
-        ]
-    )
-    ch_data = _drop(ch_data, ignored_channels, "name")
 
     if "fnirs_cw_amplitude" in raw:
         ch_data["wavelength_nominal"] = [
@@ -205,7 +187,6 @@ def _channels_tsv(raw, fname, overwrite=False):
             sources[ii] = "S" + str(ch1_name_info.groups()[0])
             detectors[ii] = "D" + str(ch1_name_info.groups()[1])
         ch_data["source"] = sources
-        ch_data["detector"] = detectors
         ch_data.move_to_end("wavelength_nominal", last=False)
         ch_data.move_to_end("detector", last=False)
         ch_data.move_to_end("source", last=False)
