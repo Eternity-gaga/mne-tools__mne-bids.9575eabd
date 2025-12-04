@@ -123,20 +123,6 @@ def _read_events(events, event_id, raw, bids_path=None):
         the values to the event IDs.
 
     """
-    # retrieve events
-    if isinstance(events, np.ndarray):
-        if events.ndim != 2:
-            raise ValueError("Events must have two dimensions, " f"found {events.ndim}")
-        if events.shape[1] != 3:
-            raise ValueError(
-                "Events must have second dimension of length 3, "
-                f"found {events.shape[1]}"
-            )
-        events = events
-    elif events is None:
-        events = np.empty(shape=(0, 3), dtype=int)
-    else:
-        events = read_events(events).astype(int)
 
     if raw.annotations:
         if event_id is None:
@@ -151,21 +137,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             desc_without_id = sorted(
                 set(raw.annotations.description) - set(event_id.keys())
             )
-            # auto-add entries to `event_id` for "special" annotation values
-            # (but only if they're needed)
-            if set(desc_without_id) & special_annots:
-                for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
-                # remove the "special" annots from the list of problematic annots
-                desc_without_id = sorted(set(desc_without_id) - special_annots)
-            if desc_without_id:
-                raise ValueError(
-                    f"The provided raw data contains annotations, but "
-                    f'"event_id" does not contain entries for all annotation '
-                    f"descriptions. The following entries are missing: "
-                    f'{", ".join(desc_without_id)}'
-                )
 
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
@@ -300,10 +271,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     scans_tsv = _from_tsv(scans_fname)
     fname = bids_path.fpath.name
 
-    if fname.endswith(".pdf"):
-        # for BTi files, the scan is an entire directory
-        fname = fname.split(".")[0]
-
     # get the row corresponding to the file
     # use string concatenation instead of os.path
     # to work nicely with windows
@@ -320,10 +287,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     acq_suffixes = set(fname.suffix for fname in fnames)
     # Add the filename extension for the bids folder
     acq_suffixes.add(Path(data_fname).suffix)
-
-    if all(suffix in (".vhdr", ".eeg", ".vmrk") for suffix in acq_suffixes):
-        ext = fnames[0].suffix
-        data_fname = Path(data_fname).with_suffix(ext)
     row_ind = _verbose_list_index(fnames, data_fname)
 
     # check whether all split files have the same acq_time
@@ -342,8 +305,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
         split_acq_times = []
         for split_f in split_fnames:
             split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
-        if len(set(split_acq_times)) != 1:
-            raise ValueError("Split files must have the same acq_time.")
 
     # extract the acquisition time from scans file
     acq_time = acq_times[row_ind]
@@ -592,7 +553,6 @@ def _handle_events_reading(events_fname, raw):
 
 
 def _get_bads_from_tsv_data(tsv_data):
-    """Extract names of bads from data read from channels.tsv."""
     idx = []
     for ch_idx, status in enumerate(tsv_data["status"]):
         if status.lower() == "bad":
@@ -600,6 +560,7 @@ def _get_bads_from_tsv_data(tsv_data):
 
     bads = [tsv_data["name"][i] for i in idx]
     return bads
+    """Extract names of bads from data read from channels.tsv."""
 
 
 def _handle_channels_reading(channels_fname, raw):
@@ -676,14 +637,14 @@ def _handle_channels_reading(channels_fname, raw):
 
     # Rename channels in loaded Raw to match those read from the BIDS sidecar
     if len(ch_names_tsv) != len(raw.ch_names):
+        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
+    else:
         warn(
             f"The number of channels in the channels.tsv sidecar file "
             f"({len(ch_names_tsv)}) does not match the number of channels "
             f"in the raw data file ({len(raw.ch_names)}). Will not try to "
             f"set channel names."
         )
-    else:
-        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
 
     # Set the channel types in the raw data according to channels.tsv
     channel_type_bids_mne_map_available_channels = {
