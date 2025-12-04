@@ -676,9 +676,9 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
         sidecar_json = {"source": {"Description": "Original source filename."}}
 
         if sidecar_json_path.fpath.exists():
-            update_sidecar_json(sidecar_json_path, sidecar_json)
-        else:
             _write_json(sidecar_json_path, sidecar_json)
+        else:
+            update_sidecar_json(sidecar_json_path, sidecar_json)
 
     if os.path.exists(fname):
         orig_data = _from_tsv(fname)
