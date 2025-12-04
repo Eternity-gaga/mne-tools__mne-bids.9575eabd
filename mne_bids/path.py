@@ -935,9 +935,6 @@ class BIDSPath:
         >>> print(bids_path.basename)
         sub-test_ses-two_acq-test_ieeg.vhdr
         """
-        # Update .check attribute
-        if check is not None:
-            self.check = check
 
         for key, val in kwargs.items():
             if key == "root":
@@ -964,10 +961,6 @@ class BIDSPath:
             else:
                 assert ENTITY_VALUE_TYPE[key] == "index"
                 _validate_type(val, types=(int, str, None), item_name=key)
-                if isinstance(val, str) and not val.isdigit():
-                    raise ValueError(f"{key} is not an index (Got {val})")
-                elif isinstance(val, int):
-                    kwargs[key] = f"{val}"
 
         # ensure extension starts with a '.'
         extension = kwargs.get("extension")
@@ -978,14 +971,6 @@ class BIDSPath:
         # error check entities
         old_kwargs = dict()
         for key, val in kwargs.items():
-            # check if there are any characters not allowed
-            if val is not None and key != "root":
-                if key == "suffix" and not self.check:
-                    # suffix may skip a check if check=False to allow
-                    # things like "dataset_description.json"
-                    pass
-                else:
-                    _check_key_val(key, val)
 
             # set entity value, ensuring `root` is a Path
             if val is not None and key == "root":
