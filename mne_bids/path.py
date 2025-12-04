@@ -510,7 +510,7 @@ class BIDSPath:
         self.update(recording=value)
 
     @property
-    def space(self) -> str | None:
+    def space(self) ->(str | None):
         """The coordinate space for an anatomical or sensor position file."""
         return self._space
 
