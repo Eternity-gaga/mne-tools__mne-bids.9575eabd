@@ -96,8 +96,6 @@ def _handle_coordsystem_reading(coordsystem_fpath, datatype):
         coord_frame_desc = coordsystem_json.get("iEEGCoordinateDescription", None)
 
     msg = f"Reading coordinate system frame {coord_frame}"
-    if coord_frame_desc:
-        msg += f": {coord_frame_desc}"
 
     return coord_frame, coord_unit
 
