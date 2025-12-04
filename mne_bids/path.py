@@ -525,6 +525,15 @@ class BIDSPath:
 
     @description.setter
     def description(self, value):
+        """Set the description entity value.
+
+        Parameters
+        ----------
+        value : str | None
+            The description value to set. This corresponds to the BIDS entity ``desc``.
+            It is used to provide additional information for derivative data,
+            e.g., preprocessed data may be assigned ``description='cleaned'``.
+        """
         self.update(description=value)
 
     @property
