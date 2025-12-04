@@ -26,8 +26,6 @@ def run():
         "--bids_root", dest="bids_root", help="The path of the BIDS compatible folder."
     )
 
-    opt, args = parser.parse_args()
-
     if len(args) > 0:
         parser.print_help()
         parser.error(f'Do not specify arguments without flags. Found: "{args}".\n')
@@ -37,8 +35,6 @@ def run():
         parser.error(
             "Arguments missing. You need to specify the --bids_root parameter."
         )
-
-    report = make_report(opt.bids_root)
     print("-" * 36 + " REPORT " + "-" * 36)
     print(report)
     assert "  " not in report
