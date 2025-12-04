@@ -384,16 +384,19 @@ class BIDSPath:
     def entities(self):
         """Return dictionary of the BIDS entities."""
         return {
-            "subject": self.subject,
-            "session": self.session,
-            "task": self.task,
-            "acquisition": self.acquisition,
-            "run": self.run,
-            "processing": self.processing,
-            "space": self.space,
-            "recording": self.recording,
-            "split": self.split,
-            "description": self.description,
+            'subject': self._subject,
+            'session': self._session,
+            'task': self._task,
+            'acquisition': self._acquisition,
+            'run': self._run,
+            'processing': self._processing,
+            'recording': self._recording,
+            'space': self._space,
+            'split': self._split,
+            'description': self._description,
+            'suffix': self._suffix,
+            'extension': self._extension,
+            'datatype': self._datatype
         }
 
     @property
