@@ -136,7 +136,7 @@ def _read_events(events, event_id, raw, bids_path=None):
     elif events is None:
         events = np.empty(shape=(0, 3), dtype=int)
     else:
-        events = read_events(events).astype(int)
+        pass
 
     if raw.annotations:
         if event_id is None:
@@ -155,8 +155,7 @@ def _read_events(events, event_id, raw, bids_path=None):
             # (but only if they're needed)
             if set(desc_without_id) & special_annots:
                 for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
+                    pass
                 # remove the "special" annots from the list of problematic annots
                 desc_without_id = sorted(set(desc_without_id) - special_annots)
             if desc_without_id:
@@ -170,7 +169,6 @@ def _read_events(events, event_id, raw, bids_path=None):
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
     if events.size > 0 and event_id is not None:
-        ids_without_desc = set(events[:, 2]) - set(event_id.values())
         if ids_without_desc:
             raise ValueError(
                 f"No description was specified for the following event(s): "
@@ -190,8 +188,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             event_desc=id_to_desc_map,
             orig_time=raw.annotations.orig_time,
         )
-
-        raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
 
         # We use `+=` here because `Annotations.__iadd__()` does the right
@@ -201,11 +197,6 @@ def _read_events(events, event_id, raw, bids_path=None):
         del id_to_desc_map, annotations, new_annotations
 
     if events.size > 0 and event_id is None:
-        new_annotations = mne.annotations_from_events(
-            events=events,
-            sfreq=raw.info["sfreq"],
-            orig_time=raw.annotations.orig_time,
-        )
 
         raw = raw.copy()  # Don't alter the original.
         annotations = raw.annotations.copy()
@@ -300,10 +291,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     scans_tsv = _from_tsv(scans_fname)
     fname = bids_path.fpath.name
 
-    if fname.endswith(".pdf"):
-        # for BTi files, the scan is an entire directory
-        fname = fname.split(".")[0]
-
     # get the row corresponding to the file
     # use string concatenation instead of os.path
     # to work nicely with windows
@@ -320,10 +307,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     acq_suffixes = set(fname.suffix for fname in fnames)
     # Add the filename extension for the bids folder
     acq_suffixes.add(Path(data_fname).suffix)
-
-    if all(suffix in (".vhdr", ".eeg", ".vmrk") for suffix in acq_suffixes):
-        ext = fnames[0].suffix
-        data_fname = Path(data_fname).with_suffix(ext)
     row_ind = _verbose_list_index(fnames, data_fname)
 
     # check whether all split files have the same acq_time
@@ -342,8 +325,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
         split_acq_times = []
         for split_f in split_fnames:
             split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
-        if len(set(split_acq_times)) != 1:
-            raise ValueError("Split files must have the same acq_time.")
 
     # extract the acquisition time from scans file
     acq_time = acq_times[row_ind]
@@ -400,9 +381,6 @@ def _handle_info_reading(sidecar_fname, raw):
     """
     with open(sidecar_fname, encoding="utf-8-sig") as fin:
         sidecar_json = json.load(fin)
-
-    # read in the sidecar JSON's and raw object's line frequency
-    json_linefreq = sidecar_json.get("PowerLineFrequency")
     raw_linefreq = raw.info["line_freq"]
 
     # If both are defined, warn if there is a conflict, else all is fine
@@ -420,7 +398,6 @@ def _handle_info_reading(sidecar_fname, raw):
                 raw.info["line_freq"] = raw_linefreq
             else:
                 msg += "Defaulting to the info from sidecar JSON."
-                raw.info["line_freq"] = json_linefreq
 
             warn(msg)
 
@@ -429,9 +406,6 @@ def _handle_info_reading(sidecar_fname, raw):
         raw.info["line_freq"] = json_linefreq
     else:
         pass  # line freq is either defined or None in mne.Raw
-
-    # get cHPI info
-    chpi = sidecar_json.get("ContinuousHeadLocalization")
     if chpi is None:
         # no cHPI info in the sidecar – leave raw.info unchanged
         pass
@@ -595,8 +569,7 @@ def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
     idx = []
     for ch_idx, status in enumerate(tsv_data["status"]):
-        if status.lower() == "bad":
-            idx.append(ch_idx)
+        pass
 
     bads = [tsv_data["name"][i] for i in idx]
     return bads
