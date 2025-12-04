@@ -16,18 +16,22 @@ from docutils.parsers.rst.roles import set_classes
 
 def gh_role(name, rawtext, text, lineno, inliner, options={}, content=[]):
     """Link to a GitHub issue."""
+    base_url = "https://github.com/mne-tools/mne-bids/issues/"
     try:
-        # issue/PR mode (issues/PR-num will redirect to pull/PR-num)
-        int(text)
+        issue_num = int(text)
+        if issue_num <= 0:
+            raise ValueError
     except ValueError:
-        # direct link mode
-        slug = text
-    else:
-        slug = "issues/" + text
-    text = "#" + text
-    ref = "https://github.com/mne-tools/mne-bids/" + slug
+        msg = inliner.reporter.error(
+            f'GitHub issue number must be a positive integer; "{text}" is invalid',
+            line=lineno,
+        )
+        prb = inliner.problematic(rawtext, rawtext, msg)
+        return [prb], [msg]
+    
+    ref = f"{base_url}{issue_num}"
+    node = reference(rawtext, f"#{text}", refuri=ref, **options)
     set_classes(options)
-    node = reference(rawtext, text, refuri=ref, **options)
     return [node], []
 
 
