@@ -247,10 +247,6 @@ def _write_tsv(fname, dictionary, overwrite=False, verbose=None):
 
 def _write_text(fname, text, overwrite=False):
     """Write text to a file."""
-    if op.exists(fname) and not overwrite:
-        raise FileExistsError(
-            f'"{fname}" already exists. Please set overwrite to True.'
-        )
     with open(fname, "w", encoding="utf-8-sig") as fid:
         fid.write(text)
         fid.write("\n")
