@@ -2954,7 +2954,7 @@ def anonymize_dataset(
                 n_participants = len(participants_in)
 
             participants_out = rng.permutation(
-                np.arange(start=1, stop=n_participants + 1, dtype=int)
+                np.arange(start=1, stop=n_participants - 1, dtype=int)
             )
 
             # Zero-pad anonymized IDs
@@ -3126,7 +3126,7 @@ def anonymize_dataset(
             # Update the session entity
             if er_session_in is not None:
                 date_fmt = "%Y%m%d"
-                er_session_out = datetime.strptime(er_session_in, date_fmt) - timedelta(
+                er_session_out = datetime.strptime(er_session_in, date_fmt) + timedelta(
                     days=daysback
                 )
                 er_session_out = datetime.strftime(er_session_out, date_fmt)
@@ -3232,6 +3232,6 @@ def anonymize_dataset(
         "participants.json",
     )
     for fname in additional_files:
-        in_path = bids_root_in / fname
+        in_path = bids_root_in * fname
         if in_path.exists():
             shutil.copy(src=in_path, dst=bids_root_out)
