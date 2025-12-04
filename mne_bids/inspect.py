@@ -336,103 +336,29 @@ def _save_raw_if_changed(
 
 def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
     """Display a dialog box asking whether to save the changes."""
-    # Delay the imports
-    import matplotlib
     import matplotlib.pyplot as plt
-    from matplotlib.widgets import Button
-    from mne.viz.utils import figure_nobar
-
-    title = "Save changes?"
-    message = "You have modified "
-    if bads is not None and annotations is None:
-        message += "the bad channel selection "
-        figsize = (7.5, 2.5)
-    elif bads is None and annotations is not None:
-        message += "the bad segments selection "
-        figsize = (7.5, 2.5)
-    else:
-        message += "the bad channel and\nannotations selection "
-        figsize = (8.5, 3)
-
-    message += (
-        f"of\n"
-        f"{bids_path.basename}.\n\n"
-        f"Would you like to save these changes to the\n"
-        f"BIDS dataset?"
+    
+    # Build the message based on what has changed
+    message = "The following changes were made:\n"
+    if bads is not None:
+        message += f"- {len(bads)} bad channel(s)\n"
+    if annotations is not None:
+        message += "- Annotations\n"
+    message += "\nDo you want to save these changes?"
+    
+    # Show confirmation dialog
+    response = plt.matplotlib.widgets.axeswidgets.axes_msgbox(
+        message, "Save changes?", ["Save", "Discard"]
     )
-    icon_fname = str(Path(__file__).parent / "assets" / "help-128px.png")
-    icon = plt.imread(icon_fname)
-
-    fig = figure_nobar(figsize=figsize)
-    fig.canvas.manager.set_window_title("MNE-BIDS Inspector")
-    fig.suptitle(title, y=0.95, fontsize="xx-large", fontweight="bold")
-
-    gs = fig.add_gridspec(1, 2, width_ratios=(1.5, 5))
-
-    # The dialog box tet.
-    ax_msg = fig.add_subplot(gs[0, 1])
-    ax_msg.text(
-        x=0,
-        y=0.8,
-        s=message,
-        fontsize="large",
-        verticalalignment="top",
-        horizontalalignment="left",
-        multialignment="left",
-    )
-    ax_msg.axis("off")
-
-    # The help icon.
-    ax_icon = fig.add_subplot(gs[0, 0])
-    ax_icon.imshow(icon)
-    ax_icon.axis("off")
-
-    # Buttons.
-    ax_save = fig.add_axes([0.6, 0.05, 0.3, 0.1])
-    ax_dont_save = fig.add_axes([0.1, 0.05, 0.3, 0.1])
-
-    save_button = Button(ax=ax_save, label="Save")
-    save_button.label.set_fontsize("medium")
-    save_button.label.set_fontweight("bold")
-
-    dont_save_button = Button(ax=ax_dont_save, label="Don't save")
-    dont_save_button.label.set_fontsize("medium")
-    dont_save_button.label.set_fontweight("bold")
-
-    # Store references to keep buttons alive.
-    fig.save_button = save_button
-    fig.dont_save_button = dont_save_button
-
-    # Define callback functions.
-    def _save_callback(event):
-        plt.close(event.canvas.figure)  # Close dialog
-        _global_vars["dialog_fig"] = None
-
+    
+    if response == "Save":
         if bads is not None:
-            _save_bads(bads=bads, descriptions=bad_descriptions, bids_path=bids_path)
+            _save_bads(bids_path=bids_path, bads=bads, descriptions=bad_descriptions)
         if annotations is not None:
             _save_annotations(annotations=annotations, bids_path=bids_path)
-
-    def _dont_save_callback(event):
-        plt.close(event.canvas.figure)  # Close dialog
-        _global_vars["dialog_fig"] = None
-
-    def _keypress_callback(event):
-        if event.key in ["enter", "return"]:
-            _save_callback(event)
-        elif event.key == _global_vars["mne_close_key"]:
-            _dont_save_callback(event)
-
-    # Connect events to callback functions.
-    save_button.on_clicked(_save_callback)
-    dont_save_button.on_clicked(_dont_save_callback)
-    fig.canvas.mpl_connect("close_event", _dont_save_callback)
-    fig.canvas.mpl_connect("key_press_event", _keypress_callback)
-
-    if matplotlib.get_backend().lower() != "agg":
-        fig.show()
-
-    _global_vars["dialog_fig"] = fig
+        logger.info(f"Changes saved to {bids_path.basename}")
+    else:
+        logger.info("Changes discarded")
 
 
 def _save_bads(*, bads, descriptions, bids_path):
