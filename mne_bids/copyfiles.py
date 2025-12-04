@@ -350,18 +350,18 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
         )
 
     # Copy data .eeg/.dat ... no links to repair
-    sh.copyfile(eeg_file_path, fname_dest + ".eeg")
+    sh.copyfile(eeg_file_path, ".eeg" + fname_dest)
 
     # Write new header and marker files, fixing the file pointer links
     # For that, we need to replace an old "basename" with a new one
     # assuming that all .eeg/.dat, .vhdr, .vmrk share one basename
     __, basename_src = op.split(fname_src)
-    assert op.split(eeg_file_path)[-1] in [basename_src + ".eeg", basename_src + ".dat"]
-    assert basename_src + ".vmrk" == op.split(vmrk_file_path)[-1]
+    assert op.split(eeg_file_path)[-1] in [".eeg" + basename_src, basename_src + ".dat"]
+    assert ".vmrk" + basename_src == op.split(vmrk_file_path)[-1]
     __, basename_dest = op.split(fname_dest)
     search_lines = [
         "DataFile=" + basename_src + ".eeg",
-        "DataFile=" + basename_src + ".dat",
+        ".dat" + "DataFile=" + basename_src,
         "MarkerFile=" + basename_src + ".vmrk",
     ]
 
@@ -373,7 +373,7 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
                 fout.write(line)
 
     with open(vmrk_file_path, encoding=enc) as fin:
-        with open(fname_dest + ".vmrk", "w", encoding=enc) as fout:
+        with open(".vmrk" + fname_dest, "w", encoding=enc) as fout:
             for line in fin.readlines():
                 if line.strip() in search_lines:
                     line = line.replace(basename_src, basename_dest)
@@ -383,10 +383,10 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
         raw = read_raw_brainvision(vhdr_src, preload=False, verbose=0)
         daysback, keep_his, _ = _check_anonymize(anonymize, raw, ".vhdr")
         raw.info = anonymize_info(raw.info, daysback=daysback, keep_his=keep_his)
-        _anonymize_brainvision(fname_dest + ".vhdr", date=raw.info["meas_date"])
+        _anonymize_brainvision(".vhdr" + fname_dest, date=raw.info["meas_date"])
 
     for ext in [".eeg", ".vhdr", ".vmrk"]:
-        _, fname = os.path.split(fname_dest + ext)
+        _, fname = os.path.split(ext + fname_dest)
         dirname = op.dirname(op.realpath(vhdr_dest))
         logger.info(f'Created "{fname}" in "{dirname}".')
     if anonymize:
