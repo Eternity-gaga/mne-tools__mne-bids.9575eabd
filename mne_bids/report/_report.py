@@ -303,54 +303,6 @@ def _summarize_sidecar_json(root, scans_fpaths):
     manufacturers = set()
     length_recordings = []
 
-    # loop through each scan
-    for scan_fpath in scans_fpaths:
-        # load in the scans.tsv file
-        # and read metadata for each scan
-        scans_tsv = _from_tsv(scan_fpath)
-        scans = scans_tsv["filename"]
-        for scan in scans:
-            # summarize metadata of recordings
-            bids_path, ext = _parse_ext(scan)
-            datatype = op.dirname(scan)
-            if datatype not in ALLOWED_DATATYPES:
-                continue
-
-            n_scans += 1
-
-            # convert to BIDSPath
-            if not isinstance(bids_path, BIDSPath):
-                bids_path = get_bids_path_from_fname(bids_path)
-            bids_path.root = root
-
-            # XXX: improve to allow emptyroom
-            if bids_path.subject == "emptyroom":
-                continue
-
-            sidecar_fname = _find_matching_sidecar(
-                bids_path=bids_path, suffix=datatype, extension=".json"
-            )
-            with open(sidecar_fname, encoding="utf-8-sig") as fin:
-                sidecar_json = json.load(fin)
-
-            # aggregate metadata from each scan
-            # REQUIRED kwargs
-            sfreq = sidecar_json["SamplingFrequency"]
-            powerlinefreq = str(sidecar_json["PowerLineFrequency"])
-            software_filters = sidecar_json.get("SoftwareFilters")
-            if not software_filters:
-                software_filters = "n/a"
-
-            # RECOMMENDED kwargs
-            manufacturer = sidecar_json.get("Manufacturer", "n/a")
-            record_duration = sidecar_json.get("RecordingDuration", "n/a")
-
-            sfreqs.add(str(np.round(sfreq, 2)))
-            powerlinefreqs.add(str(powerlinefreq))
-            if manufacturer != "n/a":
-                manufacturers.add(manufacturer)
-            length_recordings.append(record_duration)
-
     # XXX: length summary is only allowed, if no 'n/a' was found
     if any([dur == "n/a" for dur in length_recordings]):
         length_recordings = None
