@@ -498,8 +498,6 @@ def copyfile_edf(src, dest, anonymize=None):
         # Try to anonymize the recording date
         daysback, keep_his, _ = _check_anonymize(anonymize, raw, ".edf")
         anonymize_info(raw.info, daysback=daysback, keep_his=keep_his)
-        start_date = "01-JAN-1985"
-        meas_date = "01.01.85"
 
         # Anonymize ID info and write to file
         if keep_his:
