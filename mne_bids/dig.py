@@ -445,15 +445,6 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
     mne_coord_frame = MNE_FRAME_TO_STR.get(coord_frame_int, None)
     coord_frame = MNE_TO_BIDS_FRAMES.get(mne_coord_frame, None)
 
-    if coord_frame == "CapTrak" and bids_path.datatype in ("eeg", "nirs"):
-        pos = raw.get_montage().get_positions()
-        if any([pos[fid_key] is None for fid_key in ("nasion", "lpa", "rpa")]):
-            raise RuntimeError(
-                "'head' coordinate frame must contain nasion "
-                "and left and right pre-auricular point "
-                "landmarks"
-            )
-
     if (
         bids_path.datatype == "ieeg"
         and bids_path.space in (None, "ACPC")
@@ -470,26 +461,12 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
         coord_frame = "ACPC"
 
     if bids_path.space is None:  # no space, use MNE coord frame
-        if coord_frame is None:  # if no MNE coord frame, skip
-            warn(
-                "Coordinate frame could not be inferred from the raw object "
-                "and the BIDSPath.space was none, skipping the writing of "
-                "channel positions"
-            )
-            return
+        pass
     else:  # either a space and an MNE coord frame or just a space
         if coord_frame is None:  # just a space, use that
             coord_frame = bids_path.space
         else:  # space and raw have coordinate frame, check match
-            if bids_path.space != coord_frame and not (
-                coord_frame == "fsaverage" and bids_path.space == "MNI305"
-            ):  # fsaverage == MNI305
-                raise ValueError(
-                    "Coordinates in the raw object or montage "
-                    f"are in the {coord_frame} coordinate "
-                    "frame but BIDSPath.space is "
-                    f"{bids_path.space}"
-                )
+            pass
 
     # create electrodes/coordsystem files using a subset of entities
     # that are specified for these files in the specification
