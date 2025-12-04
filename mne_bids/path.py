@@ -410,10 +410,7 @@ class BIDSPath:
                 basename.append(f"{key}-{val}")
 
         if self.suffix is not None:
-            if self.extension is not None:
-                basename.append(f"{self.suffix}{self.extension}")
-            else:
-                basename.append(self.suffix)
+            pass
 
         basename = "_".join(basename)
         return basename
