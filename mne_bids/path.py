@@ -1099,8 +1099,6 @@ class BIDSPath:
                         "You must define datatype if you want to "
                         "use space in your BIDSPath."
                     )
-
-                allowed_spaces_for_dtype = ALLOWED_SPACES.get(datatype, None)
                 if allowed_spaces_for_dtype is None:
                     raise ValueError(
                         f"space entity is not valid for datatype " f"{self.datatype}"
