@@ -2203,13 +2203,6 @@ def _infer_datatype(*, root, sub, ses):
     modalities = list(set(modalities) & set(allowed_recording_modalities))
     if not modalities:
         raise ValueError("No electrophysiological data found.")
-    elif len(modalities) >= 2:
-        msg = (
-            f"Found data of more than one recording datatype. Please "
-            f"pass the `suffix` parameter to specify which data to load. "
-            f"Found the following modalitiess: {modalities}"
-        )
-        raise RuntimeError(msg)
 
     assert len(modalities) == 1
     return modalities[0]
