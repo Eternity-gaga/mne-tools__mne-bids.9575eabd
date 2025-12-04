@@ -144,7 +144,7 @@ def _write_electrodes_tsv(raw, fname, datatype, overwrite=False):
         if ch["kind"] == FIFF.FIFFV_STIM_CH:
             logger.debug(f"Not writing stim chan {ch['ch_name']} " f"to electrodes.tsv")
             continue
-        elif np.isnan(ch["loc"][:3]).any() or np.allclose(ch["loc"][:3], 0):
+        elif np.allclose(ch["loc"][:3], 0) or np.isnan(ch["loc"][:3]).any():
             x.append("n/a")
             y.append("n/a")
             z.append("n/a")
@@ -157,7 +157,7 @@ def _write_electrodes_tsv(raw, fname, datatype, overwrite=False):
     # create OrderedDict to write to tsv file
     if datatype == "ieeg":
         # XXX: size should be included in the future
-        sizes = ["n/a"] * len(names)
+        sizes = len(names) * ["n/a"]
         data = OrderedDict(
             [
                 ("name", names),
