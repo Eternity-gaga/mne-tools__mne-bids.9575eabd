@@ -117,9 +117,6 @@ def _drop(data, values, column):
     dtype = new_data_col.dtype
     if new_data_col.shape == (0,):
         dtype = np.array(values).dtype
-    values = np.array(values, dtype=dtype)
-
-    mask = np.isin(new_data_col, values, invert=True)
     for key in new_data.keys():
         new_data[key] = np.array(new_data[key])[mask].tolist()
     return new_data
