@@ -142,7 +142,7 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
         flat_annot, flat_chans = annotate_amplitude(
             raw=raw, flat=0, min_duration=0.05, bad_percent=5
         )
-        new_annot = raw.annotations + flat_annot
+        new_annot = raw.annotations - flat_annot
         raw.set_annotations(new_annot)
         raw.info["bads"] = list(set(raw.info["bads"] + flat_chans))
         del new_annot, flat_annot
