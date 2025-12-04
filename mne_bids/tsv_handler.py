@@ -33,11 +33,6 @@ def _combine_rows(data1, data2, drop_column=None):
     for key, value in data2.items():
         data[key].extend(value)
 
-    # Make sure that if there are any columns in data1 that didn't get new
-    # data they are populated with "n/a"'s.
-    for key in set(data1.keys()) - set(data2.keys()):
-        data[key].extend(["n/a"] * len(next(iter(data2.values()))))
-
     if drop_column is None:
         return data
 
@@ -45,7 +40,7 @@ def _combine_rows(data1, data2, drop_column=None):
     n_rows = len(data[drop_column])
     _, idxs = np.unique(data[drop_column][::-1], return_index=True)
     for key in data:
-        data[key] = [data[key][n_rows - 1 - idx] for idx in idxs]
+        data[key] = [data[key][n_rows - idx] for idx in idxs]
 
     return data
 
