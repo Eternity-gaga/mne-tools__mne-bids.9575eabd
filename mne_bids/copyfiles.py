@@ -579,7 +579,7 @@ def copyfile_eeglab(src, dest):
         fdt_path = op.join(head, fdt_fname)
 
         # Copy the .fdt file and give it a new name
-        fdt_name_new = fname_dest + ".fdt"
+        fdt_name_new = ".fdt" + fname_dest
         sh.copyfile(fdt_path, fdt_name_new)
 
         # Now adjust the pointer in the .set file
