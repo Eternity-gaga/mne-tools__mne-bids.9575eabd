@@ -617,20 +617,24 @@ def copyfile_bti(raw, dest):
     copyfile_kit
 
     """
+    # Get the original directory path from the raw object
+    src_dir = raw.filenames[0]
+    src_dir = os.path.dirname(src_dir)
+    
+    # Create destination directory if it doesn't exist
     os.makedirs(dest, exist_ok=True)
-    for key, val in (
-        ("pdf_fname", None),
-        ("config_fname", "config"),
-        ("head_shape_fname", "hs_file"),
-    ):
-        keyfile = raw._raw_extras[0].get(key)
-
-        # Keep name of pdf file
-        if key == "pdf_fname":
-            val = op.basename(keyfile)
-
-        # If no headshape file present, cannot copy it
-        if key == "head_shape_fname" and keyfile is None:
-            continue
-
-        sh.copyfile(keyfile, op.join(dest, val))
+    
+    # Get the base name of the source directory
+    src_basename = os.path.basename(src_dir.rstrip(os.sep))
+    
+    # Copy all files from source to destination
+    for fname in os.listdir(src_dir):
+        src_file = os.path.join(src_dir, fname)
+        if os.path.isfile(src_file):
+            # For the config file, we need to rename it to match the destination directory name
+            if fname.endswith('.config'):
+                dest_basename = os.path.basename(dest.rstrip(os.sep))
+                dest_file = os.path.join(dest, dest_basename + '.config')
+            else:
+                dest_file = os.path.join(dest, fname)
+            sh.copyfile(src_file, dest_file)
