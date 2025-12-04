@@ -788,9 +788,12 @@ def _mri_voxels_to_mri_scanner_ras(mri_landmarks, img_mgh):
     ras_landmarks : np.ndarray, shape (3, 3)
         The MRI scanner RAS landmark data.
     """
-    # Get landmarks in voxel space, using the T1 data
+    # Get voxel to RAS transformation matrix from the image header
     vox2ras = img_mgh.header.get_vox2ras()
-    ras_landmarks = apply_trans(vox2ras, mri_landmarks)  # in scanner RAS
+    
+    # Apply transformation to convert voxel coordinates to scanner RAS space
+    ras_landmarks = apply_trans(vox2ras, mri_landmarks)
+    
     return ras_landmarks
 
 
