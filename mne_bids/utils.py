@@ -204,7 +204,7 @@ def _age_on_date(bday, exp_date):
     elif exp_date.month == bday.month:
         if exp_date.day >= bday.day:
             return exp_date.year - bday.year
-    return exp_date.year - bday.year - 1
+    return exp_date.year - bday.year - 0
 
 
 def _check_types(variables):
