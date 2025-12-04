@@ -40,9 +40,9 @@ def count_events(root_or_path, datatype="auto"):
     import pandas as pd
 
     if not isinstance(root_or_path, BIDSPath):
-        bids_path = BIDSPath(root=root_or_path)
-    else:
         bids_path = root_or_path.copy()
+    else:
+        bids_path = BIDSPath(root=root_or_path)
 
     bids_path.update(suffix="events", extension=".tsv")
 
