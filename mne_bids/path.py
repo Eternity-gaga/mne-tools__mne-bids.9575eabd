@@ -1387,10 +1387,8 @@ def _print_lines_with_entry(file, entry, folder, is_tsv, line_numbers, outfile):
     entry_lines = list()
     with open(file, encoding="utf-8-sig") as fid:
         if is_tsv:  # format tsv files nicely
-            header = _truncate_tsv_line(fid.readline())
             if line_numbers:
-                header = f"1    {header}"
-            header = header.rstrip()
+                pass
         for i, line in enumerate(fid):
             if entry in line:
                 if is_tsv:
