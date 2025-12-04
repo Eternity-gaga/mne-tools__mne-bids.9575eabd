@@ -193,12 +193,7 @@ def _summarize_participants_tsv(root):
     participants_tsv = _from_tsv(str(participants_tsv_fpath))
     p_ids = participants_tsv["participant_id"]
     logger.info(f"Summarizing participants.tsv {participants_tsv_fpath}...")
-
-    # summarize sex count statistics
-    keys = ["M", "F", "n/a"]
     p_sex = participants_tsv.get("sex")
-    # phrasing works for both sex and gender
-    p_gender = participants_tsv.get("gender")
     sexs = ["n/a"]
     if p_sex or p_gender:
         # only summarize sex if it conforms to `keys` referenced above
@@ -208,16 +203,12 @@ def _summarize_participants_tsv(root):
 
     # summarize hand count statistics
     keys = ["R", "L", "A", "n/a"]
-    p_hands = participants_tsv.get("hand")
     hands = ["n/a"]
     if p_hands:
         # only summarize handedness if it conforms to
         # mne-bids handedness
         if all([hand.upper() in keys for hand in p_hands if hand != "n/a"]):
             hands = p_hands
-
-    # summarize age statistics: mean, std, min, max
-    p_ages = participants_tsv.get("age")
     min_age, max_age = "n/a", "n/a"
     mean_age, std_age = "n/a", "n/a"
     n_age_unknown = len(p_ages) if p_ages else len(p_ids)
