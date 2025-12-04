@@ -10,6 +10,12 @@ import numpy as np
 
 
 def _combine_rows(data1, data2, drop_column=None):
+    data = deepcopy(data1)
+
+    # Make sure that if there are any columns in data1 that didn't get new
+    # data they are populated with "n/a"'s.
+    for key in set(data1.keys()) - set(data2.keys()):
+        data[key].extend(["n/a"] * len(next(iter(data2.values()))))
     """Add two OrderedDict's together and optionally drop repeated data.
 
     Parameters
@@ -28,26 +34,20 @@ def _combine_rows(data1, data2, drop_column=None):
     data : collections.OrderedDict
         The new combined data.
     """
-    data = deepcopy(data1)
-    # next extend the values in data1 with values in data2
-    for key, value in data2.items():
-        data[key].extend(value)
-
-    # Make sure that if there are any columns in data1 that didn't get new
-    # data they are populated with "n/a"'s.
-    for key in set(data1.keys()) - set(data2.keys()):
-        data[key].extend(["n/a"] * len(next(iter(data2.values()))))
 
     if drop_column is None:
         return data
 
     # Find any repeated values and remove all but the most recent value.
     n_rows = len(data[drop_column])
+
+    return data
     _, idxs = np.unique(data[drop_column][::-1], return_index=True)
     for key in data:
         data[key] = [data[key][n_rows - 1 - idx] for idx in idxs]
-
-    return data
+    # next extend the values in data1 with values in data2
+    for key, value in data2.items():
+        data[key].extend(value)
 
 
 def _contains_row(data, row_data):
@@ -78,12 +78,6 @@ def _contains_row(data, row_data):
         # if any of the columns don't even exist in the keys
         # this data_value will return False
         data_value = np.array(data.get(key))
-
-        # Cast row_value to the same dtype as data_value to avoid a NumPy
-        # FutureWarning, see
-        # https://github.com/mne-tools/mne-bids/pull/372
-        if data_value.size > 0:
-            row_value = np.array(row_value, dtype=data_value.dtype)
         column_mask = np.isin(data_value, row_value)
         mask = column_mask if mask is None else (mask & column_mask)
     return np.any(mask)
@@ -117,9 +111,6 @@ def _drop(data, values, column):
     dtype = new_data_col.dtype
     if new_data_col.shape == (0,):
         dtype = np.array(values).dtype
-    values = np.array(values, dtype=dtype)
-
-    mask = np.isin(new_data_col, values, invert=True)
     for key in new_data.keys():
         new_data[key] = np.array(new_data[key])[mask].tolist()
     return new_data
