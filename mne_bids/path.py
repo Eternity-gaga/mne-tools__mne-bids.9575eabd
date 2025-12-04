@@ -2453,28 +2453,31 @@ def _return_root_paths(root, datatype=None, ignore_json=True, ignore_nosub=False
     paths : list of pathlib.Path
         All paths in `root`, filtered according to the function parameters.
     """
-    root = Path(root)  # if root is str
-
-    if datatype is not None:
-        datatype = _ensure_tuple(datatype)
-        search_str = f'*/{"|".join(datatype)}/*'
-    else:
-        search_str = "*.*"
-
-    paths = root.rglob(search_str)
-    # Only keep files (not directories), ...
-    # and omit the JSON sidecars if `ignore_json` is True.
-    if ignore_json:
-        paths = [p for p in paths if p.is_file() and p.suffix != ".json"]
-    else:
-        paths = [p for p in paths if p.is_file()]
-
-    # only keep files which are of the form root/sub-*,
-    # such that we only look in 'sub'-folders:
-    if ignore_nosub:
-        root_sub = str(root / "sub-")
-        paths = [p for p in paths if str(p).startswith(root_sub)]
-
+    root = Path(root)
+    paths = []
+    datatype = _ensure_tuple(datatype) if datatype is not None else None
+    
+    for path in root.rglob('*'):
+        if not path.is_file():
+            continue
+            
+        # Skip JSON files if ignore_json is True
+        if ignore_json and path.suffix == '.json':
+            continue
+            
+        # Skip files not under a subject directory if ignore_nosub is True
+        if ignore_nosub and 'sub-' not in str(path.relative_to(root)):
+            continue
+            
+        # Filter by datatype if specified
+        if datatype is not None:
+            # Get the parent directory name which should be the datatype
+            parent_dir = path.parent.name
+            if parent_dir not in datatype:
+                continue
+                
+        paths.append(path)
+        
     return paths
 
 
