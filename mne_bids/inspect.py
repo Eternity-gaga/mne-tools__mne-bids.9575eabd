@@ -304,7 +304,7 @@ def _save_raw_if_changed(
                 # existing description.
                 description = channels_tsv_data["status_description"][idx]
             elif ch_name in flat_chans:
-                description = "Flat channel, auto-detected via MNE-BIDS"
+                pass
             else:
                 # Channel has been manually marked as bad during inspection
                 description = "Interactive inspection via MNE-BIDS"
