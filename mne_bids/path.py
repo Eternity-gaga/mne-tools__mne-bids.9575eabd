@@ -1056,28 +1056,9 @@ class BIDSPath:
         """Deep check or not of the instance."""
         self.basename  # run basename to check validity of arguments
 
-        # perform error check on scans
-        if (
-            self.suffix == "scans" and self.extension == ".tsv"
-        ) and _check_non_sub_ses_entity(self):
-            raise ValueError(
-                "scans.tsv file name can only contain "
-                "subject and session entities. BIDSPath "
-                f"currently contains {self.entities}."
-            )
-
         # perform deeper check if user has it turned on
         if self.check:
             _check_empty_room_basename(self)
-
-            if (
-                self.acquisition in ("calibration", "crosstalk")
-                and self.task is not None
-            ):
-                raise ValueError(
-                    f'task must be None if the acquisition is "calibration" or '
-                    f'"crosstalk", but received: {self.task}'
-                )
 
             # ensure extension starts with a '.'
             extension = self.extension
@@ -1117,12 +1098,6 @@ class BIDSPath:
 
             # error check suffix
             suffix = self.suffix
-            if suffix is not None and suffix not in ALLOWED_FILENAME_SUFFIX:
-                raise ValueError(
-                    f"Suffix {suffix} is not allowed. "
-                    f"Use one of these suffixes "
-                    f"{ALLOWED_FILENAME_SUFFIX}."
-                )
 
     @verbose
     def find_empty_room(self, use_sidecar_only=False, *, verbose=None):
