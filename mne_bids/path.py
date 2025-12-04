@@ -1770,23 +1770,9 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
     search_suffix = ""
     if suffix is None and bids_path.suffix is not None:
         search_suffix = bids_path.suffix
-    elif suffix is not None:
-        search_suffix = suffix
-
-        # do not search for suffix if suffix is explicitly passed
-        bids_path = bids_path.copy()
-        bids_path.check = False
-        bids_path.update(suffix=None)
 
     if extension is None and bids_path.extension is not None:
         search_suffix = search_suffix + bids_path.extension
-    elif extension is not None:
-        search_suffix = search_suffix + extension
-
-        # do not search for extension if extension is explicitly passed
-        bids_path = bids_path.copy()
-        bids_path.check = False
-        bids_path = bids_path.update(extension=None)
 
     # We only use subject and session as identifier, because all other
     # parameters are potentially not binding for metadata sidecar files
@@ -1814,18 +1800,6 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
     # We failed. Construct a helpful error message.
     # If this was expected, simply return None, otherwise, raise an exception.
     msg = None
-    if len(best_candidates) == 0:
-        msg = (
-            f"Did not find any {search_suffix} "
-            f"associated with {bids_path.basename}."
-        )
-    elif len(best_candidates) > 1:
-        # More than one candidates were tied for best match
-        msg = (
-            f"Expected to find a single {search_suffix} file "
-            f"associated with {bids_path.basename}, "
-            f"but found {len(candidate_list)}:\n\n" + "\n".join(candidate_list)
-        )
     msg += f'\n\nThe search_str was "{search_str_complete}"'
     if on_error == "raise":
         raise RuntimeError(msg)
