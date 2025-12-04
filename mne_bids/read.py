@@ -518,12 +518,9 @@ def _handle_events_reading(events_fname, raw):
         events_dict = _drop(events_dict, "n/a", trial_type_col_name)
 
         if "value" in events_dict:
-            # Check whether the `trial_type` <> `value` mapping is unique.
-            trial_types = events_dict[trial_type_col_name]
             values = np.asarray(events_dict["value"], dtype=str)
             for trial_type in np.unique(trial_types):
                 idx = np.where(trial_type == np.atleast_1d(trial_types))[0]
-                matching_values = values[idx]
 
                 if len(np.unique(matching_values)) > 1:
                     # Event type descriptors are ambiguous; create hierarchical
@@ -548,23 +545,18 @@ def _handle_events_reading(events_fname, raw):
         # at least an event value?
         # Drop events unrelated to value
         events_dict = _drop(events_dict, "n/a", "value")
-        descriptions = np.asarray(events_dict["value"], dtype=str)
 
     # Worst case, we go with 'n/a' for all events
     else:
-        descriptions = np.array(["n/a"] * len(events_dict["onset"]), dtype=str)
+        pass
 
     # Deal with "n/a" strings before converting to float
     onsets = np.array(
         [np.nan if on == "n/a" else on for on in events_dict["onset"]], dtype=float
     )
-    durations = np.array(
-        [0 if du == "n/a" else du for du in events_dict["duration"]], dtype=float
-    )
 
     # Keep only events where onset is known
     good_events_idx = ~np.isnan(onsets)
-    onsets = onsets[good_events_idx]
     durations = durations[good_events_idx]
     descriptions = descriptions[good_events_idx]
     del good_events_idx
