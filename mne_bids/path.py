@@ -1653,7 +1653,7 @@ def get_bids_path_from_fname(fname, check=True, verbose=None):
 
 
 @verbose
-def get_entities_from_fname(fname, on_error="raise", verbose=None):
+def get_entities_from_fname(fname, on_error='raise', verbose=None):
     """Retrieve a dictionary of BIDS entities from a filename.
 
     Entities not present in ``fname`` will be assigned the value of ``None``.
@@ -1683,53 +1683,55 @@ def get_entities_from_fname(fname, on_error="raise", verbose=None):
     --------
     >>> fname = 'sub-01_ses-exp_run-02_meg.fif'
     >>> get_entities_from_fname(fname)
-    {'subject': '01', \
-'session': 'exp', \
-'task': None, \
-'acquisition': None, \
-'run': '02', \
-'processing': None, \
-'space': None, \
-'recording': None, \
-'split': None, \
-'description': None}
+    {'subject': '01', 'session': 'exp', 'task': None, 'acquisition': None, 'run': '02', 'processing': None, 'space': None, 'recording': None, 'split': None, 'description': None}
     """
-    if on_error not in ("warn", "raise", "ignore"):
-        raise ValueError(
-            f"Acceptable values for on_error are: warn, raise, "
-            f"ignore, but got: {on_error}"
-        )
-
-    fname = str(fname)  # to accept also BIDSPath or Path instances
-
-    # filename keywords to the BIDS entity mapping
-    entity_vals = list(ALLOWED_PATH_ENTITIES_SHORT.values())
-    fname_vals = list(ALLOWED_PATH_ENTITIES_SHORT.keys())
-
-    params = {key: None for key in entity_vals}
-    idx_key = 0
-    for match in re.finditer(param_regex, op.basename(fname)):
-        key, value = match.groups()
-
-        if on_error in ("raise", "warn"):
-            if key not in fname_vals:
-                msg = f'Unexpected entity "{key}" found in ' f'filename "{fname}"'
-                if on_error == "raise":
-                    raise KeyError(msg)
-                elif on_error == "warn":
-                    warn(msg)
-                    continue
-            if fname_vals.index(key) < idx_key:
-                msg = (
-                    f"Entities in filename not ordered correctly."
-                    f' "{key}" should have occurred earlier in the '
-                    f'filename "{fname}"'
-                )
-                raise ValueError(msg)
-            idx_key = fname_vals.index(key)
-
-        key_short_hand = ALLOWED_PATH_ENTITIES_SHORT.get(key, key)
-        params[key_short_hand] = value
+    if isinstance(fname, Path):
+        fname = fname.name
+    else:
+        fname = str(fname)
+        if os.sep in fname:
+            fname = os.path.basename(fname)
+    
+    # Initialize all possible entities to None
+    params = {
+        'subject': None,
+        'session': None,
+        'task': None,
+        'acquisition': None,
+        'run': None,
+        'processing': None,
+        'space': None,
+        'recording': None,
+        'split': None,
+        'description': None
+    }
+    
+    # Map short entity names to long ones
+    short_to_long = {
+        'sub': 'subject',
+        'ses': 'session',
+        'task': 'task',
+        'acq': 'acquisition',
+        'run': 'run',
+        'proc': 'processing',
+        'space': 'space',
+        'rec': 'recording',
+        'split': 'split',
+        'desc': 'description'
+    }
+    
+    parts = fname.split('_')
+    for part in parts:
+        if '-' in part:
+            key, value = part.split('-', 1)
+            if key in short_to_long:
+                long_key = short_to_long[key]
+                params[long_key] = value
+            elif on_error == 'raise':
+                raise RuntimeError(f'Unsupported entity key: {key}')
+            elif on_error == 'warn':
+                warn(f'Unsupported entity key: {key}')
+    
     return params
 
 
