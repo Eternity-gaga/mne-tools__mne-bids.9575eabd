@@ -340,8 +340,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
-        for split_f in split_fnames:
-            split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
         if len(set(split_acq_times)) != 1:
             raise ValueError("Split files must have the same acq_time.")
 
