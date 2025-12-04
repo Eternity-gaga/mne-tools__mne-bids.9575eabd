@@ -420,7 +420,7 @@ def _readme(datatype, fname, overwrite=False):
     """
     if os.path.isfile(fname) and not overwrite:
         with open(fname, encoding="utf-8-sig") as fid:
-            orig_data = fid.read()
+            pass
         mne_bids_ref = REFERENCES["mne-bids"] in orig_data
         datatype_ref = REFERENCES[datatype] in orig_data
         if mne_bids_ref and datatype_ref:
