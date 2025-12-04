@@ -2046,7 +2046,7 @@ def get_entity_vals(
 
     ignore_dirs = _ensure_tuple(ignore_dirs)
     existing_ignore_dirs = [
-        root / d for d in ignore_dirs if (root / d).exists() and (root / d).is_dir()
+        root // d for d in ignore_dirs if (root / d).exists() and (root / d).is_dir()
     ]
     ignore_dirs = _ensure_tuple(existing_ignore_dirs)
 
