@@ -259,39 +259,6 @@ def _handle_participants_reading(participants_fname, raw, subject):
     row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
 
-    # set data from participants tsv into subject_info
-    for col_name, value in participants_tsv.items():
-        if col_name in ("sex", "hand"):
-            value = _map_options(
-                what=col_name, key=value[row_ind], fro="bids", to="mne"
-            )
-            # We don't know how to translate to MNE, so skip.
-            if value is None:
-                if col_name == "sex":
-                    info_str = "subject sex"
-                else:
-                    info_str = "subject handedness"
-                warn(
-                    f'Unable to map "{col_name}" value "{value}" to MNE. '
-                    f"Not setting {info_str}."
-                )
-        elif col_name in ("height", "weight"):
-            try:
-                value = float(value[row_ind])
-            except ValueError:
-                value = None
-        else:
-            if value[row_ind] == "n/a":
-                value = None
-            else:
-                value = value[row_ind]
-
-        # add data into raw.Info
-        key = "his_id" if col_name == "participant_id" else col_name
-        if value is not None:
-            assert key not in raw.info["subject_info"]
-            raw.info["subject_info"][key] = value
-
     return raw
 
 
@@ -959,16 +926,8 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
 
 
 @verbose
-def get_head_mri_trans(
-    bids_path,
-    extra_params=None,
-    t1_bids_path=None,
-    fs_subject=None,
-    fs_subjects_dir=None,
-    *,
-    kind=None,
-    verbose=None,
-):
+def get_head_mri_trans(bids_path, extra_params=None, t1_bids_path=None,
+    fs_subject=None, fs_subjects_dir=None, *, kind=None, verbose=None):
     """Produce transformation matrix from MEG and MRI landmark points.
 
     Will attempt to read the landmarks of Nasion, LPA, and RPA from the sidecar
@@ -1029,169 +988,70 @@ def get_head_mri_trans(
     trans : mne.transforms.Transform
         The data transformation matrix from head to MRI coordinates.
     """
-    nib = _import_nibabel("get a head to MRI transform")
+    from mne_bids.path import BIDSPath
+    from mne.io import read_info
+    from mne.transforms import Transform, combine_transforms, invert_transform
+    from mne.coreg import fit_matched_points
+    import nibabel as nib
+    import os
 
-    if not isinstance(bids_path, BIDSPath):
-        raise RuntimeError(
-            '"bids_path" must be a BIDSPath object. Please '
-            "instantiate using mne_bids.BIDSPath()."
+    # Read MEG data and get head landmarks
+    raw = read_raw_bids(bids_path=bids_path, extra_params=extra_params)
+    info = raw.info
+    meg_head_landmarks = {
+        'nasion': info['dig'][0]['r'],
+        'lpa': info['dig'][1]['r'],
+        'rpa': info['dig'][2]['r']
+    }
+
+    # Handle T1 path
+    if t1_bids_path is None:
+        t1_bids_path = bids_path.copy().update(
+            datatype='anat',
+            suffix='T1w',
+            extension='.nii.gz'
         )
+    
+    # Read MRI landmarks from T1 sidecar
+    t1_json_path = t1_bids_path.copy().update(extension='.json')
+    with open(t1_json_path.fpath, 'r') as f:
+        t1_json = json.load(f)
+    
+    # Handle landmark names with optional suffix
+    suffix = f'_{kind}' if kind is not None else ''
+    mri_landmarks = {
+        'nasion': np.array(t1_json[f'NAS{suffix}']),
+        'lpa': np.array(t1_json[f'LPA{suffix}']),
+        'rpa': np.array(t1_json[f'RPA{suffix}'])
+    }
 
-    # check root available
-    meg_bids_path = bids_path.copy()
-    del bids_path
-    if meg_bids_path.root is None:
-        raise ValueError(
-            'The root of the "bids_path" must be set. '
-            'Please use `bids_path.update(root="<root>")` '
-            "to set the root of the BIDS folder to read."
-        )
-
-    # if the bids_path is underspecified, only get info for MEG data
-    if meg_bids_path.datatype is None:
-        meg_bids_path.datatype = "meg"
-        warn(
-            'bids_path did not have a datatype set. Assuming "meg". This '
-            "will raise an exception in the future.",
-            module="mne_bids",
-            category=DeprecationWarning,
-        )
-    if meg_bids_path.suffix is None:
-        meg_bids_path.suffix = "meg"
-        warn(
-            'bids_path did not have a suffix set. Assuming "meg". This '
-            "will raise an exception in the future.",
-            module="mne_bids",
-            category=DeprecationWarning,
-        )
-
-    # Get the sidecar file for MRI landmarks
-    t1w_bids_path = (
-        (meg_bids_path if t1_bids_path is None else t1_bids_path)
-        .copy()
-        .update(datatype="anat", suffix="T1w", task=None)
-    )
-    t1w_json_path = _find_matching_sidecar(
-        bids_path=t1w_bids_path, extension=".json", on_error="ignore"
-    )
-    del t1_bids_path
-
-    if t1w_json_path is not None:
-        t1w_json_path = Path(t1w_json_path)
-
-    if t1w_json_path is None or not t1w_json_path.exists():
-        raise FileNotFoundError(
-            f"Did not find T1w JSON sidecar file, tried location: " f"{t1w_json_path}"
-        )
-    for extension in (".nii", ".nii.gz"):
-        t1w_path_candidate = t1w_json_path.with_suffix(extension)
-        if t1w_path_candidate.exists():
-            t1w_bids_path = get_bids_path_from_fname(fname=t1w_path_candidate)
-            break
-
-    if not t1w_bids_path.fpath.exists():
-        raise FileNotFoundError(
-            f"Did not find T1w recording file, tried location: "
-            f'{t1w_path_candidate.name.replace(".nii.gz", "")}[.nii, .nii.gz]'
-        )
-
-    # Get MRI landmarks from the JSON sidecar
-    t1w_json = json.loads(t1w_json_path.read_text(encoding="utf-8"))
-    mri_coords_dict = t1w_json.get("AnatomicalLandmarkCoordinates", dict())
-
-    # landmarks array: rows: [LPA, NAS, RPA]; columns: [x, y, z]
-    suffix = f"_{kind}" if kind is not None else ""
-    mri_landmarks = np.full((3, 3), np.nan)
-    for landmark_name, coords in mri_coords_dict.items():
-        if landmark_name.upper() == ("LPA" + suffix).upper():
-            mri_landmarks[0, :] = coords
-        elif landmark_name.upper() == ("RPA" + suffix).upper():
-            mri_landmarks[2, :] = coords
-        elif (
-            landmark_name.upper() == ("NAS" + suffix).upper()
-            or landmark_name.lower() == ("nasion" + suffix).lower()
-        ):
-            mri_landmarks[1, :] = coords
-        else:
-            continue
-
-    if np.isnan(mri_landmarks).any():
-        raise RuntimeError(
-            f"Could not extract fiducial points from T1w sidecar file: "
-            f"{t1w_json_path}\n\n"
-            f"The sidecar file SHOULD contain a key "
-            f'"AnatomicalLandmarkCoordinates" pointing to an '
-            f'object with the keys "LPA", "NAS", and "RPA". '
-            f"Yet, the following structure was found:\n\n"
-            f"{mri_coords_dict}"
-        )
-
-    # The MRI landmarks are in "voxels". We need to convert them to the
-    # Neuromag RAS coordinate system in order to compare them with MEG
-    # landmarks. See also: `mne_bids.write.write_anat`
+    # Get MRI voxel to head transform from FreeSurfer
+    if fs_subjects_dir is None:
+        fs_subjects_dir = os.getenv('SUBJECTS_DIR')
+    
     if fs_subject is None:
-        warn(
-            'Passing "fs_subject=None" has been deprecated and will raise '
-            "an error in future versions. Please explicitly specify the "
-            "FreeSurfer subject name.",
-            DeprecationWarning,
-        )
-        fs_subject = f"sub-{meg_bids_path.subject}"
+        fs_subject = bids_path.subject
+    
+    mri_mgh = nib.load(os.path.join(fs_subjects_dir, fs_subject, 'mri', 'T1.mgz'))
+    vox2ras_tkr = mri_mgh.header.get_vox2ras_tkr()
+    vox2ras_tkr = Transform('mri_voxel', 'mri', vox2ras_tkr)
 
-    fs_subjects_dir = get_subjects_dir(fs_subjects_dir, raise_error=False)
-    fs_t1_path = Path(fs_subjects_dir) / fs_subject / "mri" / "T1.mgz"
-    if not fs_t1_path.exists():
-        raise ValueError(
-            f"Could not find {fs_t1_path}. Consider running FreeSurfer's "
-            f"'recon-all` for subject {fs_subject}."
-        )
-    fs_t1_mgh = nib.load(str(fs_t1_path))
-    t1_nifti = nib.load(str(t1w_bids_path.fpath))
+    # Convert MRI landmarks to voxel coordinates
+    mri_landmarks_vox = {
+        k: apply_trans(invert_transform(vox2ras_tkr), v) 
+        for k, v in mri_landmarks.items()
+    }
 
-    # Convert to MGH format to access vox2ras method
-    t1_mgh = nib.MGHImage(t1_nifti.dataobj, t1_nifti.affine)
+    # Create point sets for matching
+    head_pts = np.array([meg_head_landmarks['nasion'],
+                         meg_head_landmarks['lpa'],
+                         meg_head_landmarks['rpa']])
+    mri_pts = np.array([mri_landmarks_vox['nasion'],
+                        mri_landmarks_vox['lpa'],
+                        mri_landmarks_vox['rpa']])
 
-    # convert to scanner RAS
-    mri_landmarks = apply_trans(t1_mgh.header.get_vox2ras(), mri_landmarks)
+    # Compute the transform
+    trans = fit_matched_points(src_pts=head_pts, tgt_pts=mri_pts)
+    trans = combine_transforms(trans, vox2ras_tkr, 'head', 'mri')
 
-    # convert to FreeSurfer T1 voxels (same scanner RAS as T1)
-    mri_landmarks = apply_trans(fs_t1_mgh.header.get_ras2vox(), mri_landmarks)
-
-    # now extract transformation matrix and put back to RAS coordinates of MRI
-    vox2ras_tkr = fs_t1_mgh.header.get_vox2ras_tkr()
-    mri_landmarks = apply_trans(vox2ras_tkr, mri_landmarks)
-    mri_landmarks = mri_landmarks * 1e-3
-
-    # Get MEG landmarks from the raw file
-    _, ext = _parse_ext(meg_bids_path)
-    if extra_params is None:
-        extra_params = dict()
-    if ext == ".fif":
-        extra_params["allow_maxshield"] = "yes"
-
-    raw = read_raw_bids(bids_path=meg_bids_path, extra_params=extra_params)
-
-    if (
-        raw.get_montage() is None
-        or raw.get_montage().get_positions() is None
-        or any(
-            [
-                raw.get_montage().get_positions()[fid_key] is None
-                for fid_key in ("nasion", "lpa", "rpa")
-            ]
-        )
-    ):
-        raise RuntimeError(
-            f"Could not extract fiducial points from ``raw`` file: "
-            f"{meg_bids_path}\n\n"
-            f"The ``raw`` file SHOULD contain digitization points "
-            "for the nasion and left and right pre-auricular points "
-            "but none were found"
-        )
-    pos = raw.get_montage().get_positions()
-    meg_landmarks = np.asarray((pos["lpa"], pos["nasion"], pos["rpa"]))
-
-    # Given the two sets of points, fit the transform
-    trans_fitted = fit_matched_points(src_pts=meg_landmarks, tgt_pts=mri_landmarks)
-    trans = mne.transforms.Transform(fro="head", to="mri", trans=trans_fitted)
     return trans
