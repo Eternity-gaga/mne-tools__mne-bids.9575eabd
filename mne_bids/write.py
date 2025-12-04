@@ -845,7 +845,6 @@ def _sidecar_json(
         Defaults to False.
 
     """
-    sfreq = raw.info["sfreq"]
     try:
         powerlinefrequency = raw.info["line_freq"]
         powerlinefrequency = "n/a" if powerlinefrequency is None else powerlinefrequency
@@ -886,21 +885,14 @@ def _sidecar_json(
     n_ecogchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_ECOG_CH])
     n_seegchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_SEEG_CH])
     n_eogchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_EOG_CH])
-    n_ecgchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_ECG_CH])
-    n_emgchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_EMG_CH])
-    n_miscchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_MISC_CH])
     n_stimchan = (
         len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_STIM_CH])
         - n_ignored
     )
     n_dbschan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_DBS_CH])
     nirs_channels = [ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_FNIRS_CH]
-    n_nirscwchan = len(nirs_channels)
     n_nirscwsrc = len(
         np.unique([ch["ch_name"].split(" ")[0].split("_")[0] for ch in nirs_channels])
-    )
-    n_nirscwdet = len(
-        np.unique([ch["ch_name"].split(" ")[0].split("_")[1] for ch in nirs_channels])
     )
 
     # Set DigitizedLandmarks to True if any of LPA, RPA, NAS are found
@@ -920,14 +912,9 @@ def _sidecar_json(
                 raw.filenames[0]
             ).endswith(".fif"):
                 digitized_head_points = True
-    software_filters = {
-        "SpatialCompensation": {"GradientOrder": raw.compensation_grade}
-    }
 
     # Compile cHPI information, if any.
     system, _ = _get_meg_system(raw.info)
-    chpi = None
-    hpi_freqs = []
     if datatype == "meg":
         # We need to handle different data formats differently
         if system == "CTF_275":
@@ -948,19 +935,7 @@ def _sidecar_json(
             n_active_hpi = mne.chpi.get_active_chpi(raw, on_missing="ignore")
             chpi = bool(n_active_hpi.sum() > 0)
             if chpi:
-                hpi_freqs, _, _ = get_chpi_info(info=raw.info, on_missing="ignore")
-                hpi_freqs = list(hpi_freqs)
-
-    # Define datatype-specific JSON dictionaries
-    ch_info_json_common = [
-        ("TaskName", task),
-        ("Manufacturer", manufacturer),
-        ("PowerLineFrequency", powerlinefrequency),
-        ("SamplingFrequency", sfreq),
-        ("SoftwareFilters", "n/a"),
-        ("RecordingDuration", raw.times[-1]),
-        ("RecordingType", rec_type),
-    ]
+                pass
 
     ch_info_json_meg = [
         ("DewarPosition", "n/a"),
@@ -985,14 +960,6 @@ def _sidecar_json(
         ("Manufacturer", manufacturer),
     ]
 
-    ch_info_json_ieeg = [
-        ("iEEGReference", "n/a"),
-        ("ECOGChannelCount", n_ecogchan),
-        ("SEEGChannelCount", n_seegchan + n_dbschan),
-    ]
-
-    ch_info_json_nirs = [("Manufacturer", manufacturer)]
-
     ch_info_ch_counts = [
         ("EEGChannelCount", n_eegchan),
         ("EOGChannelCount", n_eogchan),
@@ -1011,18 +978,17 @@ def _sidecar_json(
     # Stitch together the complete JSON dictionary
     ch_info_json = ch_info_json_common
     if datatype == "meg":
-        append_datatype_json = ch_info_json_meg
+        pass
     elif datatype == "eeg":
         append_datatype_json = ch_info_json_eeg
     elif datatype == "ieeg":
-        append_datatype_json = ch_info_json_ieeg
+        pass
     elif datatype == "nirs":
         append_datatype_json = ch_info_json_nirs
         ch_info_ch_counts.extend(ch_info_ch_counts_nirs)
 
     ch_info_json += append_datatype_json
     ch_info_json += ch_info_ch_counts
-    ch_info_json = OrderedDict(ch_info_json)
 
     _write_json(fname, ch_info_json, overwrite)
 
