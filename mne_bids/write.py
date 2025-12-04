@@ -2792,9 +2792,8 @@ def write_meg_crosstalk(fname, bids_path, verbose=None):
     shutil.copyfile(src=fname, dst=str(out_path))
 
 
-def _get_daysback(
-    *, bids_paths: list[BIDSPath], rng: np.random.Generator, show_progress_thresh: int
-) -> int:
+def _get_daysback(*, bids_paths: list[BIDSPath], rng: np.random.Generator,
+    show_progress_thresh: int) ->int:
     """Try to find a suitable "daysback" for anonymization.
 
     Parameters
@@ -2808,56 +2807,44 @@ def _get_daysback(
         After narrowing down the files to query for their measurement date,
         show a progress bar if >= this number of files remain.
     """
-    bids_paths_for_daysback = dict()
-
-    # Only consider one run in each session to reduce the amount of files
-    # we need to access.
-    for bids_path in bids_paths:
-        subject = bids_path.subject
-        session = bids_path.session
-        datatype = bids_path.datatype
-
-        if subject not in bids_paths_for_daysback:
-            bids_paths_for_daysback[subject] = [bids_path]
+    # First filter down to one file per session to reduce processing time
+    unique_sessions = set()
+    filtered_paths = []
+    for bp in bids_paths:
+        session_key = (bp.subject, bp.session)
+        if session_key not in unique_sessions:
+            unique_sessions.add(session_key)
+            filtered_paths.append(bp)
+    
+    # Now get measurement dates from each file
+    dates = []
+    show_progress = len(filtered_paths) >= show_progress_thresh
+    for bp in ProgressBar(filtered_paths, mesg="Checking dates", show=show_progress):
+        try:
+            raw = read_raw_bids(bids_path=bp, verbose="error")
+            meas_date = raw.info.get("meas_date")
+            if isinstance(meas_date, (tuple, list, np.ndarray)):
+                meas_date = meas_date[0]
+            if meas_date is not None:
+                dates.append(meas_date)
+        except Exception:
             continue
-        elif session is None:
-            # Keep any one run for each data type
-            if datatype not in [p.datatype for p in bids_paths_for_daysback[subject]]:
-                bids_paths_for_daysback[subject].append(bids_path)
-        elif session is not None:
-            # Keep any one run for each data type and session
-            if all(
-                [
-                    session != p.session
-                    for p in bids_paths_for_daysback[subject]
-                    if datatype == p.datatype
-                ]
-            ):
-                bids_paths_for_daysback[subject].append(bids_path)
-
-    bids_paths_to_consider = []
-    for bids_path in bids_paths_for_daysback.values():
-        bids_paths_to_consider.extend(bids_path)
-
-    if len(bids_paths_to_consider) >= show_progress_thresh:
-        raws = []
-        logger.info("\n")
-        for bids_path in ProgressBar(
-            iterable=bids_paths_to_consider, mesg="Determining daysback"
-        ):
-            raw = read_raw_bids(bids_path=bids_path, verbose="error")
-            raws.append(raw)
-    else:
-        raws = [
-            read_raw_bids(bids_path=bp, verbose="error")
-            for bp in bids_paths_to_consider
-        ]
-
-    daysback_min, daysback_max = get_anonymization_daysback(raws=raws, verbose=False)
-
-    # Pick one randomly
-    daysback = rng.choice(np.arange(daysback_min, daysback_max + 1, dtype=int))
-    daysback = int(daysback)
+    
+    if not dates:
+        return 0
+    
+    # Calculate minimum daysback needed to shift dates before 1925
+    min_date = min(dates)
+    if isinstance(min_date, (int, float)):
+        min_date = datetime.fromtimestamp(min_date, tz=timezone.utc)
+    
+    target_date = datetime(1925, 1, 1, tzinfo=timezone.utc)
+    min_daysback = (min_date - target_date).days + 1
+    
+    # Add some randomness - pick between min_daysback and 2*min_daysback
+    max_daysback = 2 * min_daysback
+    daysback = rng.integers(low=min_daysback, high=max_daysback)
+    
     return daysback
 
 
