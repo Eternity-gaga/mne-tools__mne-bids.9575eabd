@@ -137,52 +137,33 @@ def _handle_datatype(raw, datatype):
     datatype : str
         One of either ``'meg'``, ``'eeg'``, or ``'ieeg'``.
     """
-    if datatype is not None:
-        _check_datatype(raw, datatype)
-        # MEG data is not supported by BrainVision or EDF files
-        if datatype in ["eeg", "ieeg"] and "meg" in raw:
-            logger.info(
-                f"{os.linesep}Both {datatype} and 'meg' data found. "
-                f"BrainVision and EDF do not support 'meg' data. "
-                f"The data will therefore be stored as 'meg' data. "
-                f"If you wish to store your {datatype} data in "
-                f"BrainVision or EDF, please remove the 'meg'"
-                f"channels from your recording.{os.linesep}"
-            )
-            datatype = "meg"
-    else:
-        datatypes = list()
-        ieeg_types = ["seeg", "ecog", "dbs"]
-        if any(ieeg_type in raw for ieeg_type in ieeg_types):
-            datatypes.append("ieeg")
-        if "meg" in raw:
-            datatypes.append("meg")
-        if "eeg" in raw:
-            datatypes.append("eeg")
-        if "fnirs_cw_amplitude" in raw:
-            datatypes.append("nirs")
-        if len(datatypes) == 0:
+    if datatype is None:
+        # Try to infer datatype
+        found_types = []
+        if 'meg' in raw:
+            found_types.append('meg')
+        if 'eeg' in raw:
+            found_types.append('eeg')
+        if any(ieeg_type in raw for ieeg_type in ('seeg', 'ecog', 'dbs')):
+            found_types.append('ieeg')
+        if 'fnirs_cw_amplitude' in raw:
+            found_types.append('nirs')
+            
+        if len(found_types) > 1:
             raise ValueError(
-                "No MEG, EEG or iEEG channels found in data. "
-                "Please use raw.set_channel_types to set the "
-                "channel types in the data."
+                f'Found multiple datatypes in raw object: {found_types}. '
+                'Please specify datatype explicitly.'
             )
-        elif len(datatypes) > 1:
-            if "meg" in datatypes and "ieeg" not in datatypes:
-                datatype = "meg"
-            elif "ieeg" in datatypes and "meg" not in datatypes:
-                datatype = "ieeg"
-            else:
-                raise ValueError(
-                    f"Multiple data types (``{datatypes}``) were "
-                    "found in the data. Please specify the "
-                    "datatype using "
-                    '`bids_path.update(datatype="<datatype>")` '
-                    "or use raw.set_channel_types to set the "
-                    "correct channel types in the raw object."
-                )
-        else:
-            datatype = datatypes[0]
+        elif not found_types:
+            raise ValueError(
+                'Could not infer datatype from raw object. Please specify '
+                'datatype explicitly.'
+            )
+        datatype = found_types[0]
+    else:
+        # Check if specified datatype exists in raw
+        _check_datatype(raw, datatype)
+    
     return datatype
 
 
