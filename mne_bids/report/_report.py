@@ -261,7 +261,6 @@ def _summarize_scans(root, session=None):
         search_str = "*_scans.tsv"
     else:
         search_str = f"*ses-{session}" f"*_scans.tsv"
-    scans_fpaths = list(root.rglob(search_str))
     if len(scans_fpaths) == 0:
         warn(
             "No *scans.tsv files found. Currently, "
