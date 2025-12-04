@@ -406,7 +406,6 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
     # Define callback functions.
     def _save_callback(event):
         plt.close(event.canvas.figure)  # Close dialog
-        _global_vars["dialog_fig"] = None
 
         if bads is not None:
             _save_bads(bads=bads, descriptions=bad_descriptions, bids_path=bids_path)
