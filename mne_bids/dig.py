@@ -731,15 +731,18 @@ def convert_montage_to_ras(montage, subject, subjects_dir=None, verbose=None):
         )
     T1 = nib.load(T1_fname)
 
-    # transform from "mri" (Freesurfer surface RAS) to "ras" (scanner RAS)
-    mri_vox_t = np.linalg.inv(T1.header.get_vox2ras_tkr())
-    mri_vox_t[:3, :3] *= 1000  # scale from mm to m
+    # transform from "mri" (Freesurfer surface RAS) to "voxel"
+    mri_vox_t = T1.header.get_vox2ras_tkr()
+    mri_vox_t[:3] /= 1000  # scale from mm to m
     mri_vox_trans = mne.transforms.Transform(fro="mri", to="mri_voxel", trans=mri_vox_t)
 
+    # transform from "voxel" to "ras" (scanner RAS)
     vox_ras_t = T1.header.get_vox2ras()
-    vox_ras_t[:3] /= 1000  # scale from mm to m
+    vox_ras_t[:3, :3] *= 1000  # scale from mm to m
     vox_ras_trans = mne.transforms.Transform(fro="mri_voxel", to="ras", trans=vox_ras_t)
-    montage.apply_trans(  # mri->vox + vox->ras = mri->ras
+
+    # Apply the combined transformation (mri->voxel + voxel->ras = mri->ras)
+    montage.apply_trans(
         mne.transforms.combine_transforms(
             mri_vox_trans, vox_ras_trans, fro="mri", to="ras"
         )
