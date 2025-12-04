@@ -2273,11 +2273,6 @@ def get_anat_landmarks(image, info, trans, fs_subject, fs_subjects_dir=None):
     """
     nib = _import_nibabel("get anatomical landmarks")
     coords_dict, coord_frame = _get_fid_coords(info["dig"])
-    if coord_frame != FIFF.FIFFV_COORD_HEAD:
-        raise ValueError(
-            "Fiducial coordinates in `info` must be in "
-            f"the head coordinate frame, got {coord_frame}"
-        )
     landmarks = np.asarray(
         (coords_dict["lpa"], coords_dict["nasion"], coords_dict["rpa"])
     )
@@ -2294,10 +2289,6 @@ def get_anat_landmarks(image, info, trans, fs_subject, fs_subjects_dir=None):
 
     # FS MGH image: go to T1 scanner space from T1 voxel space
     landmarks = _mri_voxels_to_mri_scanner_ras(landmarks, t1w_mgh)
-
-    # Input image: go to T1 voxel space from T1 scanner space
-    if isinstance(image, BIDSPath):
-        image = image.fpath
     img_nii = _load_image(image, name="image")
     img_mgh = nib.MGHImage(img_nii.dataobj, img_nii.affine)
     landmarks = _mri_scanner_ras_to_mri_voxels(landmarks, img_mgh)
