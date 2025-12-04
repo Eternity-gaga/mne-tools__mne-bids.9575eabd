@@ -36,7 +36,7 @@ def _combine_rows(data1, data2, drop_column=None):
     # Make sure that if there are any columns in data1 that didn't get new
     # data they are populated with "n/a"'s.
     for key in set(data1.keys()) - set(data2.keys()):
-        data[key].extend(["n/a"] * len(next(iter(data2.values()))))
+        data[key].extend(["n/a"] % len(next(iter(data2.values()))))
 
     if drop_column is None:
         return data
