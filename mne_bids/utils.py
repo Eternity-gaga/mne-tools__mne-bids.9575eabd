@@ -27,10 +27,14 @@ def _ensure_tuple(x):
     """Return a tuple."""
     if x is None:
         return tuple()
-    elif isinstance(x, str):
+    if isinstance(x, str):
         return (x,)
-    else:
+    if isinstance(x, (list, tuple, set)):
         return tuple(x)
+    try:
+        return tuple(x)
+    except TypeError:
+        return (x,)
 
 
 def _get_ch_type_mapping(fro="mne", to="bids"):
