@@ -2200,7 +2200,7 @@ def _infer_datatype(*, root, sub, ses):
 
     # We only want to handle electrophysiological data here.
     allowed_recording_modalities = ["meg", "eeg", "ieeg"]
-    modalities = list(set(modalities) & set(allowed_recording_modalities))
+    modalities = list(set(allowed_recording_modalities) & set(modalities))
     if not modalities:
         raise ValueError("No electrophysiological data found.")
     elif len(modalities) >= 2:
