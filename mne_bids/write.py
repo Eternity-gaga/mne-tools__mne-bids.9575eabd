@@ -580,35 +580,66 @@ def _participants_json(fname, overwrite=False):
         an error will be raised.
 
     """
-    new_data = {
-        "participant_id": {"Description": "Unique participant identifier"},
+    # Define the standard BIDS participant fields and their descriptions
+    standard_fields = {
         "age": {
             "Description": "Age of the participant at time of testing",
-            "Units": "years",
+            "Units": "years"
         },
         "sex": {
             "Description": "Biological sex of the participant",
-            "Levels": {"F": "female", "M": "male"},
+            "Levels": {
+                "M": "male",
+                "F": "female"
+            }
         },
         "hand": {
             "Description": "Handedness of the participant",
-            "Levels": {"R": "right", "L": "left", "A": "ambidextrous"},
+            "Levels": {
+                "R": "right",
+                "L": "left",
+                "A": "ambidextrous"
+            }
         },
-        "weight": {"Description": "Body weight of the participant", "Units": "kg"},
-        "height": {"Description": "Body height of the participant", "Units": "m"},
+        "weight": {
+            "Description": "Weight of the participant",
+            "Units": "kg"
+        },
+        "height": {
+            "Description": "Height of the participant",
+            "Units": "m"
+        }
     }
 
-    # make sure to append any JSON fields added by the user
-    # Note: mne-bids will overwrite age, sex and hand fields
-    # if `overwrite` is True
+    # Check if file exists and read existing data if it does
+    existing_data = {}
     fname = Path(fname)
     if fname.exists():
-        orig_data = json.loads(
-            fname.read_text(encoding="utf-8"), object_pairs_hook=OrderedDict
+        if not overwrite:
+            raise FileExistsError(
+                f'File {fname} already exists. Please set overwrite to True '
+                f'if you want to overwrite it.'
+            )
+        existing_data = json.loads(
+            fname.read_text(encoding='utf-8'),
+            object_pairs_hook=OrderedDict
         )
-        new_data = {**orig_data, **new_data}
 
-    _write_json(fname, new_data, overwrite)
+    # Merge existing data with standard fields, preserving any custom fields
+    # but updating standard fields if overwrite is True
+    merged_data = OrderedDict()
+    
+    # First add standard fields
+    for field in standard_fields:
+        merged_data[field] = standard_fields[field]
+    
+    # Then add any existing fields that aren't standard
+    for field in existing_data:
+        if field not in standard_fields:
+            merged_data[field] = existing_data[field]
+
+    # Write the JSON file
+    _write_json(fname, merged_data, overwrite)
 
 
 def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
