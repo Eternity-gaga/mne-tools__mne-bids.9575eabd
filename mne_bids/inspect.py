@@ -445,8 +445,18 @@ def _save_bads(*, bads, descriptions, bids_path):
     descriptions : list
         The values to be written to the `status_description` column.
     """
-    # We first make all channels not passed as bad here to be marked as good.
-    mark_channels(bids_path=bids_path, ch_names="all", status="good")
-    mark_channels(
-        bids_path=bids_path, ch_names=bads, status="bad", descriptions=descriptions
-    )
+    from mne_bids.write import _to_tsv
+    
+    # Get the channels.tsv file path
+    channels_tsv_fname = bids_path.copy().update(suffix="channels", extension=".tsv").fpath
+    channels_tsv_data = _from_tsv(channels_tsv_fname)
+    
+    # Update status and status_description for bad channels
+    for ch_name, description in zip(bads, descriptions):
+        if ch_name in channels_tsv_data['name']:
+            idx = channels_tsv_data['name'].index(ch_name)
+            channels_tsv_data['status'][idx] = 'bad'
+            channels_tsv_data['status_description'][idx] = description
+    
+    # Write the updated data back to the file
+    _to_tsv(channels_tsv_data, channels_tsv_fname)
