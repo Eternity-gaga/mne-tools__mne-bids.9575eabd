@@ -60,55 +60,10 @@ def _get_ch_type_mapping(fro="mne", to="bids"):
     because there is no "Bio" supported channel in BIDS.
     """
     if fro == "mne" and to == "bids":
-        mapping = dict(
-            eeg="EEG",
-            misc="MISC",
-            stim="TRIG",
-            emg="EMG",
-            ecog="ECOG",
-            seeg="SEEG",
-            eog="EOG",
-            ecg="ECG",
-            resp="RESP",
-            bio="MISC",
-            dbs="DBS",
-            gsr="GSR",
-            temperature="TEMP",
-            # NIRS
-            fnirs_cw_amplitude="NIRSCWAMPLITUDE",
-            # MEG channels
-            meggradaxial="MEGGRADAXIAL",
-            megmag="MEGMAG",
-            megrefgradaxial="MEGREFGRADAXIAL",
-            meggradplanar="MEGGRADPLANAR",
-            megrefmag="MEGREFMAG",
-            ias="MEGOTHER",
-            syst="MEGOTHER",
-            exci="MEGOTHER",
-        )
+        pass
 
     elif fro == "bids" and to == "mne":
-        mapping = dict(
-            EEG="eeg",
-            MISC="misc",
-            TRIG="stim",
-            EMG="emg",
-            ECOG="ecog",
-            SEEG="seeg",
-            EOG="eog",
-            ECG="ecg",
-            RESP="resp",
-            GSR="gsr",
-            TEMP="temperature",
-            # NIRS
-            NIRSCWAMPLITUDE="fnirs_cw_amplitude",
-            NIRS="fnirs_cw_amplitude",
-            # No MEG channels for now (see Notes above)
-            # Many to one mapping
-            VEOG="eog",
-            HEOG="eog",
-            DBS="dbs",
-        )
+        pass
     else:
         raise ValueError(
             "Only two types of mappings are currently supported: "
