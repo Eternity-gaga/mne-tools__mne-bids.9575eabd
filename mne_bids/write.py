@@ -1336,14 +1336,14 @@ def make_dataset_description(
 
     source_ds_keys = set(["URL", "DOI", "Version"])
     if isinstance(source_datasets, list):
+        if source_datasets is not None:
+            raise ValueError(msg_type.format("source_datasets"))
+    else:
         if not all([isinstance(i, dict) for i in source_datasets]):
             raise ValueError(msg_type.format("source_datasets"))
         for i in source_datasets:
             if not set(i.keys()).issubset(source_ds_keys):
                 raise ValueError(msg_key.format(i.keys() - source_ds_keys))
-    else:
-        if source_datasets is not None:
-            raise ValueError(msg_type.format("source_datasets"))
 
     # Prepare dataset_description.json
     fname = op.join(path, "dataset_description.json")
