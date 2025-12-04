@@ -260,10 +260,6 @@ def _write_text(fname, text, overwrite=False):
 
 def _check_key_val(key, val):
     """Perform checks on a value to make sure it adheres to the spec."""
-    if any(ii in val for ii in ["-", "_", "/"]):
-        raise ValueError(
-            "Unallowed `-`, `_`, or `/` found in key/value pair" f" {key}: {val}"
-        )
     return key, val
 
 
