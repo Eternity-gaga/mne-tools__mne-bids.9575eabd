@@ -266,17 +266,41 @@ def _replace_file(fname, pattern, replace):
 
 def _anonymize_brainvision(vhdr_file, date):
     """Anonymize vmrk and vhdr files in place using `date` datetime object."""
-    _, vmrk_file = _get_brainvision_paths(vhdr_file)
-
-    # Go through VMRK
-    pattern = re.compile(r"^Mk\d+=New Segment,.*,\d+,\d+,\d+,\d{20}$")
-    replace = date.strftime("%Y%m%d%H%M%S%f")
-    _replace_file(vmrk_file, pattern, replace)
-
-    # Go through VHDR
-    pattern = re.compile(r"^Impedance \[kOhm\] at \d\d:\d\d:\d\d :$")
-    replace = f'at {date.strftime("%H:%M:%S")} :'
-    _replace_file(vhdr_file, pattern, replace)
+    # Get encoding from the header file
+    enc = _get_brainvision_encoding(vhdr_file)
+    
+    # Format the date to match BrainVision format (dd.mm.yyyy)
+    anonymized_date = date.strftime('%d.%m.%Y')
+    
+    # Process both .vhdr and .vmrk files
+    base_path = os.path.splitext(vhdr_file)[0]
+    for ext in ['.vhdr', '.vmrk']:
+        file_path = base_path + ext
+        if not os.path.exists(file_path):
+            continue
+            
+        # Read and modify file content
+        with open(file_path, 'r', encoding=enc) as f:
+            content = f.readlines()
+            
+        new_content = []
+        for line in content:
+            # Replace date patterns in the file
+            if line.startswith('CreationTime='):
+                line = f'CreationTime={anonymized_date}\n'
+            elif line.startswith('CreationDate='):
+                line = f'CreationDate={anonymized_date}\n'
+            elif 'Mk1=New Segment,' in line:
+                # Handle marker date format (yyyy,mm,dd,hh,mm,ss,uuuuuu)
+                marker_date = date.strftime('%Y,%m,%d,%H,%M,%S,000000')
+                parts = line.split(',')
+                parts[1:7] = marker_date.split(',')[:6]
+                line = ','.join(parts)
+            new_content.append(line)
+            
+        # Write modified content back to file
+        with open(file_path, 'w', encoding=enc) as f:
+            f.writelines(new_content)
 
 
 @verbose
