@@ -1083,11 +1083,6 @@ def get_head_mri_trans(
         raise FileNotFoundError(
             f"Did not find T1w JSON sidecar file, tried location: " f"{t1w_json_path}"
         )
-    for extension in (".nii", ".nii.gz"):
-        t1w_path_candidate = t1w_json_path.with_suffix(extension)
-        if t1w_path_candidate.exists():
-            t1w_bids_path = get_bids_path_from_fname(fname=t1w_path_candidate)
-            break
 
     if not t1w_bids_path.fpath.exists():
         raise FileNotFoundError(
@@ -1102,18 +1097,6 @@ def get_head_mri_trans(
     # landmarks array: rows: [LPA, NAS, RPA]; columns: [x, y, z]
     suffix = f"_{kind}" if kind is not None else ""
     mri_landmarks = np.full((3, 3), np.nan)
-    for landmark_name, coords in mri_coords_dict.items():
-        if landmark_name.upper() == ("LPA" + suffix).upper():
-            mri_landmarks[0, :] = coords
-        elif landmark_name.upper() == ("RPA" + suffix).upper():
-            mri_landmarks[2, :] = coords
-        elif (
-            landmark_name.upper() == ("NAS" + suffix).upper()
-            or landmark_name.lower() == ("nasion" + suffix).lower()
-        ):
-            mri_landmarks[1, :] = coords
-        else:
-            continue
 
     if np.isnan(mri_landmarks).any():
         raise RuntimeError(
