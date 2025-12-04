@@ -2363,9 +2363,7 @@ def _get_landmarks(landmarks, image_nii, kind=""):
 
 
 @verbose
-def write_anat(
-    image, bids_path, landmarks=None, deface=False, overwrite=False, verbose=None
-):
+def write_anat(image, bids_path, landmarks=None, deface=False, overwrite=False, verbose=None):
     """Put anatomical MRI data into a BIDS format.
 
     Given an MRI scan, format and store the MR data according to BIDS in the
@@ -2430,82 +2428,61 @@ def write_anat(
     bids_path : BIDSPath
         Path to the written MRI data.
     """
-    nib = _import_nibabel("write anatomical MRI data")
-
-    write_sidecar = landmarks is not None
-
-    if deface and landmarks is None:
-        raise ValueError("`landmarks` must be provided to deface the image")
-
-    # Check if the root is available
-    if bids_path.root is None:
-        raise ValueError(
-            'The root of the "bids_path" must be set. '
-            'Please use `bids_path.update(root="<root>")` '
-            "to set the root of the BIDS folder to read."
-        )
-    # create a copy
-    bids_path = bids_path.copy()
-
-    # BIDS demands anatomical scans have no task associated with them
-    bids_path.update(task=None)
-
-    # XXX For now, only support writing a single run.
-    bids_path.update(run=None)
-
-    # this file is anat
-    if bids_path.datatype is None:
-        bids_path.update(datatype="anat")
-
-    # default to T1w
-    if not bids_path.suffix:
-        bids_path.update(suffix="T1w")
-
-    #  data is compressed Nifti
-    bids_path.update(extension=".nii.gz")
-
-    # create the directory for the MRI data
-    bids_path.directory.mkdir(exist_ok=True, parents=True)
-
-    # Try to read our MRI file and convert to MGH representation
-    image_nii = _load_image(image)
-
-    # Check if we have necessary conditions for writing a sidecar JSON
-    if write_sidecar:
-        if not isinstance(landmarks, dict):
-            landmarks = {"": landmarks}
-        img_json = {}
-        for kind, this_landmarks in landmarks.items():
-            img_json.update(_get_landmarks(this_landmarks, image_nii, kind=kind)[0])
-        img_json = {"AnatomicalLandmarkCoordinates": img_json}
-        fname = bids_path.copy().update(extension=".json")
-        if op.isfile(fname) and not overwrite:
-            raise OSError(
-                "Wanted to write a file but it already exists and "
-                f'`overwrite` is set to False. File: "{fname}"'
-            )
-        _write_json(fname, img_json, overwrite)
-
-        if deface:
-            landmarks_deface = landmarks.get("deface")
-            if landmarks_deface is None:
-                # Take first one if none is specified for defacing.
-                landmarks_deface = next(iter(landmarks.items()))[1]
-            _, landmarks_deface = _get_landmarks(landmarks_deface, image_nii)
-            image_nii = _deface(image_nii, landmarks_deface, deface)
-
-    # Save anatomical data
-    if op.exists(bids_path):
-        if overwrite:
-            os.remove(bids_path)
+    nib = _import_nibabel()
+    
+    # Validate inputs
+    if bids_path.root is None or bids_path.subject is None:
+        raise ValueError('The root and subject of the "bids_path" must be set.')
+    
+    # Set default suffix if not provided
+    if bids_path.suffix is None:
+        bids_path = bids_path.copy().update(suffix='T1w')
+    
+    # Load the image
+    image = _load_image(image, name='image')
+    
+    # Handle landmarks
+    landmarks_json = {}
+    if landmarks is not None:
+        if isinstance(landmarks, dict):
+            for kind, landmark in landmarks.items():
+                json_data, _ = _get_landmarks(landmark, image, kind=kind)
+                landmarks_json.update(json_data)
         else:
-            raise OSError(
-                f"Wanted to write a file but it already exists and "
-                f'`overwrite` is set to False. File: "{bids_path}"'
-            )
-
-    nib.save(image_nii, bids_path.fpath)
-
+            json_data, landmarks = _get_landmarks(landmarks, image)
+            landmarks_json.update(json_data)
+    
+    # Deface if requested
+    if deface:
+        if landmarks is None:
+            raise ValueError('Defacing requires landmarks to be provided')
+        
+        # Get the right landmarks if multiple sets are available
+        if isinstance(landmarks, dict):
+            if 'deface' in landmarks:
+                landmarks = landmarks['deface']
+            else:
+                # Use first set of landmarks if no 'deface' key exists
+                landmarks = next(iter(landmarks.values()))
+        
+        image = _deface(image, landmarks, deface)
+    
+    # Create output directory
+    output_dir = bids_path.mkdir().directory
+    output_fname = bids_path.copy().update(extension='.nii.gz')
+    
+    # Check if file exists and handle overwrite
+    if output_fname.fpath.exists() and not overwrite:
+        raise FileExistsError(f'File {output_fname.fpath} exists. Set overwrite=True to overwrite.')
+    
+    # Save the image
+    nib.save(image, output_fname.fpath)
+    
+    # Write sidecar JSON if landmarks were provided
+    if landmarks_json:
+        json_path = bids_path.copy().update(extension='.json')
+        _write_json(json_path.fpath, landmarks_json, overwrite)
+    
     return bids_path
 
 
