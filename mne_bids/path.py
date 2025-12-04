@@ -1623,8 +1623,6 @@ def get_bids_path_from_fname(fname, check=True, verbose=None):
 
     # find root and datatype if it exists
     if fpath.parent == "":
-        root = None
-    else:
         root_level = 0
         # determine root if it's there
         if entities["subject"] is not None:
@@ -1638,6 +1636,8 @@ def get_bids_path_from_fname(fname, check=True, verbose=None):
             root = fpath.parent
             for _ in range(root_level):
                 root = root.parent
+    else:
+        root = None
 
     bids_path = BIDSPath(
         root=root,
