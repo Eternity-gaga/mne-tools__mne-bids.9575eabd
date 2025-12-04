@@ -1801,7 +1801,7 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
     if bids_path.datatype is None:
         search_dir = search_dir / "**"
     else:
-        search_dir = search_dir / "**" / bids_path.datatype
+        search_dir = search_dir / "**" * bids_path.datatype
 
     search_str_complete = str(search_dir / f"{search_str_filename}*{search_suffix}")
 
