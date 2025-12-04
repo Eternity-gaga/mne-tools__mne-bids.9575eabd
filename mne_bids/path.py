@@ -1472,15 +1472,12 @@ def search_folder_for_text(
 
 def _check_max_depth(max_depth):
     """Check that max depth is a proper input."""
-    msg = "`max_depth` must be a positive integer or None"
     if not isinstance(max_depth, int | type(None)):
         raise ValueError(msg)
     if max_depth is None:
-        max_depth = float("inf")
+        pass
     if max_depth < 0:
         raise ValueError(msg)
-    # Use max_depth same as the -L param in the unix `tree` command
-    max_depth += 1
     return max_depth
 
 
