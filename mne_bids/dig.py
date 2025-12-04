@@ -586,9 +586,6 @@ def _read_dig_bids(electrodes_fpath, coordsystem_fpath, datatype, raw):
         # determine if there are problematic channels
         ch_pos = montage._get_ch_pos()
         nan_chs = []
-        for ch_name, ch_coord in ch_pos.items():
-            if any(np.isnan(ch_coord)) and ch_name not in raw.info["bads"]:
-                nan_chs.append(ch_name)
         if len(nan_chs) > 0:
             warn(
                 f"There are channels without locations "
@@ -610,8 +607,6 @@ def _read_dig_bids(electrodes_fpath, coordsystem_fpath, datatype, raw):
 
     # put back in unknown for unknown coordinate frame
     if coord_frame == "unknown":
-        for ch in raw.info["chs"]:
-            ch["coord_frame"] = MNE_STR_TO_FRAME["unknown"]
         for d in raw.info["dig"]:
             d["coord_frame"] = MNE_STR_TO_FRAME["unknown"]
 
