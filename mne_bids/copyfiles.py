@@ -143,33 +143,10 @@ def copyfile_ctf(src, dest):
     copyfile_kit
 
     """
+    # Create parent directories if needed
+    _mkdir_p(op.dirname(dest))
+    # Copy the entire directory tree
     _copytree(src, dest)
-    # list of file types to rename
-    file_types = (
-        ".acq",
-        ".eeg",
-        ".dat",
-        ".hc",
-        ".hist",
-        ".infods",
-        ".bak",
-        ".meg4",
-        ".newds",
-        ".res4",
-    )
-
-    # Consider CTF files that are split having consecutively numbered extensions
-    extra_ctf_file_types = tuple(
-        f".{i}_meg4" for i in range(1, 21)
-    )  # cap at 20 is arbitrary
-    file_types += extra_ctf_file_types
-
-    # Rename files in dest with the name of the dest directory
-    fnames = [f for f in os.listdir(dest) if f.endswith(file_types)]
-    bids_folder_name = op.splitext(op.split(dest)[-1])[0]
-    for fname in fnames:
-        ext = op.splitext(fname)[-1]
-        os.replace(op.join(dest, fname), op.join(dest, bids_folder_name + ext))
 
 
 def copyfile_kit(src, dest, subject_id, session_id, task, run, _init_kwargs):
