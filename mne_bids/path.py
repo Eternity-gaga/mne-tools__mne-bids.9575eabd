@@ -324,45 +324,65 @@ class BIDSPath:
     functional MRI paths.
     """
 
-    def __init__(
-        self,
-        subject=None,
-        session=None,
-        task=None,
-        acquisition=None,
-        run=None,
-        processing=None,
-        recording=None,
-        space=None,
-        split=None,
-        description=None,
-        root=None,
-        suffix=None,
-        extension=None,
-        datatype=None,
-        check=True,
-    ):
-        if all(
-            ii is None
-            for ii in [
-                subject,
-                session,
-                task,
-                acquisition,
-                run,
-                processing,
-                recording,
-                space,
-                description,
-                root,
-                suffix,
-                extension,
-            ]
-        ):
-            raise ValueError("At least one parameter must be given.")
+    def __init__(self, subject=None, session=None, task=None, acquisition=None,
+        run=None, processing=None, recording=None, space=None, split=None,
+        description=None, root=None, suffix=None, extension=None, datatype=None,
+        check=True):
+        """Initialize a new BIDS path object.
 
+        Parameters
+        ----------
+        subject : str | None
+            The subject ID. Corresponds to "sub".
+        session : str | None
+            The acquisition session. Corresponds to "ses".
+        task : str | None
+            The experimental task. Corresponds to "task".
+        acquisition: str | None
+            The acquisition parameters. Corresponds to "acq".
+        run : int | None
+            The run number. Corresponds to "run".
+        processing : str | None
+            The processing label. Corresponds to "proc".
+        recording : str | None
+            The recording name. Corresponds to "rec".
+        space : str | None
+            The coordinate space for anatomical and sensor location files.
+            Corresponds to "space".
+        split : int | None
+            The split of the continuous recording file for ``.fif`` data.
+            Corresponds to "split".
+        description : str | None
+            Additional description for derivative data. Corresponds to "desc".
+        root : path-like | None
+            The root directory of the BIDS dataset.
+        suffix : str | None
+            The filename suffix (e.g. 'meg', 'eeg', 'ieeg').
+        extension : str | None
+            The filename extension (e.g. '.fif', '.vhdr').
+        datatype : str | None
+            The BIDS data type (e.g. 'anat', 'func', 'eeg', 'meg', 'ieeg').
+        check : bool
+            If True, enforces BIDS conformity. Defaults to True.
+        """
+        # Initialize all attributes to None first
+        self._subject = None
+        self._session = None
+        self._task = None
+        self._acquisition = None
+        self._run = None
+        self._processing = None
+        self._recording = None
+        self._space = None
+        self._split = None
+        self._description = None
+        self._root = None
+        self._suffix = None
+        self._extension = None
+        self._datatype = None
         self.check = check
 
+        # Use update() to set values and perform validation
         self.update(
             subject=subject,
             session=session,
@@ -375,9 +395,10 @@ class BIDSPath:
             split=split,
             description=description,
             root=root,
-            datatype=datatype,
             suffix=suffix,
             extension=extension,
+            datatype=datatype,
+            check=check
         )
 
     @property
