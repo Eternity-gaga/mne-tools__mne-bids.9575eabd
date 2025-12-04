@@ -34,13 +34,3 @@ def main():
         print_help()
     elif "help" in sys.argv[1] or "-h" in sys.argv[1]:
         print_help()
-    elif sys.argv[1] == "--version":
-        print(f"MNE-BIDS {mne_bids.__version__}")
-    elif sys.argv[1] not in valid_commands:
-        print(f'Invalid command: "{sys.argv[1]}"\n')
-        print_help()
-        sys.exit(0)
-    else:
-        cmd = sys.argv[1]
-        cmd_path = op.join(mne_bin_dir, "commands", f"mne_bids_{cmd}.py")
-        sys.exit(subprocess.call([sys.executable, cmd_path] + sys.argv[2:]))
