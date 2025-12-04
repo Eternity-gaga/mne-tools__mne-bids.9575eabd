@@ -1051,9 +1051,6 @@ def _deface(image, landmarks, deface):
     if not 0 <= theta < 90:
         raise ValueError("theta should be between 0 and 90 degrees. Got {theta}")
 
-    # get image data, make a copy
-    image_data = image.get_fdata().copy()
-
     # make indices to move around so that the image doesn't have to
     idxs = np.meshgrid(
         np.arange(image_data.shape[0]),
@@ -1065,9 +1062,6 @@ def _deface(image, landmarks, deface):
     idxs = np.transpose(idxs, [1, 2, 3, 0])  # (*image_data.shape, 3)
     idxs = idxs.reshape(-1, 3)  # (n_voxels, 3)
 
-    # convert to RAS by applying affine
-    idxs = nib.affines.apply_affine(image.affine, idxs)
-
     # now comes the actual defacing
     # 1. move center of voxels to (nasion - inset)
     # 2. rotate the head by theta from vertical
@@ -1076,12 +1070,6 @@ def _deface(image, landmarks, deface):
     idxs = apply_trans(rotation(x=-np.pi / 2 + np.deg2rad(theta)), idxs)
     idxs = idxs.reshape(image_data.shape + (3,))
     mask = idxs[..., 2] < 0  # z < middle
-    image_data[mask] = 0.0
-
-    # smooth decided against for potential lack of anonymizaton
-    # https://gist.github.com/alexrockhill/15043928b716a432db3a84a050b241ae
-
-    image = nib.Nifti1Image(image_data, image.affine, image.header)
     return image
 
 
