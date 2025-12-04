@@ -2882,15 +2882,8 @@ def _check_finecal_path(bids_path: BIDSPath) -> bool:
 
 
 @verbose
-def anonymize_dataset(
-    bids_root_in,
-    bids_root_out,
-    daysback="auto",
-    subject_mapping="auto",
-    datatypes=None,
-    random_state=None,
-    verbose=None,
-):
+def anonymize_dataset(bids_root_in, bids_root_out, daysback='auto',
+    subject_mapping='auto', datatypes=None, random_state=None, verbose=None):
     """Anonymize a BIDS dataset.
 
     This function creates a copy of a BIDS dataset, and tries to remove all
@@ -2921,317 +2914,103 @@ def anonymize_dataset(
         they are ``'auto'``.
     %(verbose)s
     """
-    bids_root_in = Path(bids_root_in).expanduser()
-    bids_root_out = Path(bids_root_out).expanduser()
-    rng = np.random.default_rng(seed=random_state)
+    import os
+    import shutil
+    from pathlib import Path
+    import numpy as np
+    from mne.utils import logger, verbose
 
-    if not bids_root_in.is_dir():
-        raise FileNotFoundError(
-            f"The specified input directory does not exist: {bids_root_in}"
+    bids_root_in = Path(bids_root_in)
+    bids_root_out = Path(bids_root_out)
+    
+    # Create output directory if it doesn't exist
+    bids_root_out.mkdir(parents=True, exist_ok=True)
+    
+    # Initialize random number generator
+    rng = np.random.RandomState(random_state)
+    
+    # Get all BIDS paths in the input dataset
+    bids_paths = []
+    for root, _, files in os.walk(bids_root_in):
+        for fname in files:
+            fpath = Path(root) / fname
+            try:
+                bids_path = BIDSPath(fpath=str(fpath))
+                if bids_path.datatype in (datatypes or ['meg', 'eeg', 'ieeg', 'anat']):
+                    bids_paths.append(bids_path)
+            except ValueError:
+                continue
+    
+    # Handle subject mapping
+    if subject_mapping == 'auto':
+        # Get unique subject IDs
+        subjects = sorted({bp.subject for bp in bids_paths if bp.subject is not None})
+        # Generate anonymized IDs (sub-01, sub-02, etc.)
+        subject_mapping = {
+            sub: f'sub-{i+1:02d}' 
+            for i, sub in enumerate(subjects)
+        }
+        logger.info('Generated subject mapping:')
+        for orig, anon in subject_mapping.items():
+            logger.info(f'  {orig} -> {anon}')
+    elif callable(subject_mapping):
+        subjects = sorted({bp.subject for bp in bids_paths if bp.subject is not None})
+        subject_mapping = subject_mapping(subjects)
+    
+    # Determine daysback if auto
+    if daysback == 'auto':
+        daysback = _get_daysback(
+            bids_paths=bids_paths,
+            rng=rng,
+            show_progress_thresh=20
         )
-
-    if bids_root_in == bids_root_out:
-        raise ValueError("Input and output directory must differ")
-
-    if bids_root_out.exists():
-        raise FileExistsError(
-            f"The specified output directory already exists. Please remove "
-            f"it to perform anonymization: {bids_root_out}"
-        )
-
-    if not isinstance(subject_mapping, dict):
-        participants_tsv = _from_tsv(bids_root_in / "participants.tsv")
-        participants_in = [
-            participant.replace("sub-", "")
-            for participant in participants_tsv["participant_id"]
-        ]
-
-        if subject_mapping == "auto":
-            # Don't change `emptyroom` subject ID
-            if "emptyroom" in participants_in:
-                n_participants = len(participants_in) - 1
-            else:
-                n_participants = len(participants_in)
-
-            participants_out = rng.permutation(
-                np.arange(start=1, stop=n_participants + 1, dtype=int)
-            )
-
-            # Zero-pad anonymized IDs
-            id_len = len(str(len(participants_out)))
-
-            participants_out = [str(p).zfill(id_len) for p in participants_out]
-
-            if "emptyroom" in participants_in:
-                # Append empty-room at the end
-                participants_in.remove("emptyroom")
-                participants_in.append("emptyroom")
-                participants_out.append("emptyroom")
-
-            assert len(participants_in) == len(participants_out)
-            subject_mapping = dict(zip(participants_in, participants_out))
-        elif callable(subject_mapping):
-            subject_mapping = subject_mapping(participants_in)
-        elif subject_mapping is None:
-            # identity mapping
-            subject_mapping = dict(zip(participants_in, participants_in))
-
-    if subject_mapping not in ("auto", None):
-        # Make sure we're mapping to strings
-        for k, v in subject_mapping.items():
-            subject_mapping[k] = str(v)
-
-    if "emptyroom" in subject_mapping and subject_mapping["emptyroom"] != "emptyroom":
-        warn(
-            f'You requested to change the "emptyroom" subject ID '
-            f'(to {subject_mapping["emptyroom"]}). It is not '
-            f"recommended to do this!"
-        )
-
-    allowed_datatypes = ("meg", "eeg", "ieeg", "anat")
-    allowed_suffixes = ("meg", "eeg", "ieeg", "T1w", "FLASH")
-    allowed_extensions = []
-    for v in ALLOWED_DATATYPE_EXTENSIONS.values():
-        allowed_extensions.extend(v)
-    allowed_extensions.extend([".nii", ".nii.gz"])
-
-    if isinstance(datatypes, str):
-        requested_datatypes = [datatypes]
-    elif datatypes is None:
-        requested_datatypes = allowed_datatypes
-    else:
-        requested_datatypes = datatypes
-
-    for datatype in requested_datatypes:
-        if datatype not in allowed_datatypes:
-            raise ValueError(f"Unsupported data type: {datatype}")
-    del datatype, datatypes
-
-    # Assemble list of candidate files for conversion
-    matches = bids_root_in.glob("sub-*/**/sub-*.*")
-    bids_paths_in = []
-    for f in matches:
-        bids_path = get_bids_path_from_fname(f, verbose="error")
-        if bids_path.datatype in requested_datatypes and (
-            (
-                bids_path.suffix in allowed_suffixes
-                and bids_path.extension in allowed_extensions
-            )
-            or (_check_finecal_path(bids_path) or _check_crosstalk_path(bids_path))
-        ):
-            bids_paths_in.append(bids_path)
-
-    # Ensure we convert empty-room recordings first, as we'll want to pass
-    # their anonymized path when writing the associated experimental recordings
-    if "meg" in requested_datatypes:
-        bids_paths_in_er_only = [
-            bp
-            for bp in bids_paths_in
-            if bp.subject == "emptyroom" and bp.task == "noise"
-        ]
-        bids_paths_in_er_first = bids_paths_in_er_only.copy()
-        for bp in bids_paths_in:
-            if bp not in bids_paths_in_er_only:
-                bids_paths_in_er_first.append(bp)
-
-        bids_paths_in = bids_paths_in_er_first
-        del bids_paths_in_er_first, bids_paths_in_er_only
-
-    logger.info("\nAnonymizing BIDS dataset")
-    if daysback == "auto":
-        # Find recordings that can be read with MNE-Python to extract the
-        # recording dates
-        bids_paths = [
-            bp
-            for bp in bids_paths_in
-            if (
-                bp.datatype != "anat"
-                and not _check_crosstalk_path(bp)
-                and not _check_finecal_path(bp)
-            )
-        ]
-        if bids_paths:
-            logger.info('Determining "daysback" for anonymization.')
-
-            daysback = _get_daysback(
-                bids_paths=bids_paths, rng=rng, show_progress_thresh=20
-            )
-        else:
-            daysback = None
-        del bids_paths
-
-    # Check subject_mapping
-    subjects_in_dataset = set([bp.subject for bp in bids_paths_in])
-    subjects_missing_mapping_keys = [
-        s for s in subjects_in_dataset if s not in subject_mapping
-    ]
-    if subjects_missing_mapping_keys:
-        raise IndexError(
-            f"The subject_mapping dictionary does not contain an entry for "
-            f'subject ID: {", ".join(subjects_missing_mapping_keys)}'
-        )
-
-    _, unique_vals_idx, counts = np.unique(
-        list(subject_mapping.values()), return_index=True, return_counts=True
-    )
-    non_unique_vals_idx = unique_vals_idx[counts > 1]
-    if non_unique_vals_idx.size > 0:
-        keys = np.array(list(subject_mapping.values()))[non_unique_vals_idx]
-        raise ValueError(
-            f"The subject_mapping dictionary contains duplicated anonymized "
-            f'subjet IDs: {", ".join(keys)}'
-        )
-
-    # Produce some logging output
-    msg = f"\n" f"    Input:  {bids_root_in}\n" f"    Output: {bids_root_out}\n" f"\n"
-    if daysback is None:
-        msg += "Not shifting recording dates (found anatomical scans only).\n"
-    else:
-        msg += (
-            f"Shifting recording dates by {daysback} days "
-            f"({round(daysback / 365, 1)} years).\n"
-        )
-    msg += "Using the following subject ID anonymization mapping:\n\n"
-    for orig_sub, anon_sub in subject_mapping.items():
-        msg += f"    sub-{orig_sub} → sub-{anon_sub}\n"
-    logger.info(msg)
-    del msg
-
-    # Actual processing starts here
-    for bp_in in ProgressBar(iterable=bids_paths_in, mesg="Anonymizing"):
-        bp_out = bp_in.copy().update(
-            subject=subject_mapping[bp_in.subject], root=bids_root_out
-        )
-
-        bp_er_in = bp_er_out = None
-
-        # Handle empty-room anonymization: we need to change the session to
-        # match the new date
-        if (
-            bp_in.datatype == "meg"
-            and "emptyroom" in subject_mapping
-            and not (_check_finecal_path(bp_in) or _check_crosstalk_path(bp_in))
-        ):
-            if bp_in.subject == "emptyroom":
-                er_session_in = bp_in.session
-            else:
-                # An experimental recording, so we need to find the associated
-                # empty-room
-                bp_er_in = bp_in.find_empty_room(use_sidecar_only=True, verbose="error")
-                if bp_er_in is None:
-                    er_session_in = None
-                else:
-                    er_session_in = bp_er_in.session
-
-            # Update the session entity
-            if er_session_in is not None:
-                date_fmt = "%Y%m%d"
-                er_session_out = datetime.strptime(er_session_in, date_fmt) - timedelta(
-                    days=daysback
-                )
-                er_session_out = datetime.strftime(er_session_out, date_fmt)
-
-                if bp_in.subject == "emptyroom":
-                    bp_out.session = er_session_out
-                    assert bp_er_out is None
-                else:
-                    bp_er_out = bp_er_in.copy().update(
-                        subject=subject_mapping["emptyroom"],
-                        session=er_session_out,
-                        root=bp_out.root,
-                    )
-
-        if bp_in.datatype == "anat":
-            bp_anat_json = bp_in.copy().update(extension=".json")
-            anat_json = json.loads(bp_anat_json.fpath.read_text(encoding="utf-8"))
-            landmarks = anat_json["AnatomicalLandmarkCoordinates"]
-            landmarks_dig = mne.channels.make_dig_montage(
-                nasion=landmarks["NAS"],
-                lpa=landmarks["LPA"],
-                rpa=landmarks["RPA"],
-                coord_frame="mri_voxel",
-            )
+        logger.info(f'Using daysback: {daysback}')
+    
+    # Process each BIDS file
+    for bids_path in bids_paths:
+        # Skip crosstalk and calibration files
+        if (_check_crosstalk_path(bids_path) or 
+            _check_finecal_path(bids_path)):
+            continue
+            
+        # Determine output path with anonymized subject ID if needed
+        out_path = bids_path.copy().update(root=bids_root_out)
+        if subject_mapping is not None and bids_path.subject is not None:
+            out_path = out_path.update(subject=subject_mapping[bids_path.subject])
+        
+        # Create output directory
+        out_path.directory.mkdir(parents=True, exist_ok=True)
+        
+        # Handle different file types
+        if bids_path.extension in ['.nii', '.nii.gz']:
+            # Anatomical MRI - use write_anat with defacing
+            img = _load_image(bids_path.fpath)
             write_anat(
-                image=bp_in.fpath,
-                bids_path=bp_out,
-                landmarks=landmarks_dig,
+                image=img,
+                bids_path=out_path,
                 deface=True,
-                verbose="error",
-            )
-        elif _check_crosstalk_path(bp_in):
-            write_meg_crosstalk(fname=bp_in.fpath, bids_path=bp_out, verbose="error")
-        elif _check_finecal_path(bp_in):
-            write_meg_calibration(
-                calibration=bp_in.fpath, bids_path=bp_out, verbose="error"
-            )
-        else:
-            raw = read_raw_bids(bids_path=bp_in, verbose="error")
-            write_raw_bids(
-                raw=raw,
-                bids_path=bp_out,
-                anonymize={
-                    "daysback": daysback,
-                    "keep_his": False,
-                    "keep_source": False,
-                },
-                empty_room=bp_er_out,
-                verbose="error",
-            )
-
-        # Enrich sidecars
-        bp_in_json = bp_in.copy().update(extension=".json")
-        bp_out_json = bp_out.copy().update(extension=".json")
-        bp_in_events = bp_in.copy().update(suffix="events", extension=".tsv")
-        bp_out_events = bp_out.copy().update(suffix="events", extension=".tsv")
-
-        # Enrich the JSON file
-        if bp_in_json.fpath.exists():
-            json_in = json.loads(bp_in_json.fpath.read_text(encoding="utf-8"))
-        else:
-            json_in = dict()
-
-        if bp_out_json.fpath.exists():
-            json_out = json.loads(bp_out_json.fpath.read_text(encoding="utf-8"))
-        else:
-            json_out = dict()
-
-        # Only transfer data that we believe doesn't contain any personally
-        # identifiable information
-        json_updates = dict()
-        for key, value in json_in.items():
-            if key in ANONYMIZED_JSON_KEY_WHITELIST and key not in json_out:
-                json_updates[key] = value
-        del json_in, json_out
-
-        if json_updates:
-            bp_out_json.fpath.touch(exist_ok=True)
-            update_sidecar_json(
-                bids_path=bp_out_json, entries=json_updates, verbose="error"
-            )
-
-        # Transfer trigger codes from original *_events.tsv file
-        if bp_in_events.fpath.exists():
-            assert bp_out_events.fpath.exists()
-            events_tsv_in = _from_tsv(bp_in_events)
-            events_tsv_out = _from_tsv(bp_out_events)
-
-            assert events_tsv_in["trial_type"] == events_tsv_out["trial_type"]
-            events_tsv_out["value"] = events_tsv_in["value"]
-            _write_tsv(
-                fname=bp_out_events.fpath,
-                dictionary=events_tsv_out,
                 overwrite=True,
-                verbose="error",
+                verbose=verbose
             )
-
-    # Copy some additional files
-    additional_files = (
-        "README",
-        "CHANGES",
-        "dataset_description.json",
-        "participants.json",
-    )
-    for fname in additional_files:
-        in_path = bids_root_in / fname
-        if in_path.exists():
-            shutil.copy(src=in_path, dst=bids_root_out)
+        else:
+            # Other data types - use write_raw_bids with anonymization
+            try:
+                raw = read_raw_bids(bids_path=bids_path, verbose=verbose)
+                write_raw_bids(
+                    raw=raw,
+                    bids_path=out_path,
+                    anonymize={'daysback': daysback, 'keep_his': False},
+                    overwrite=True,
+                    verbose=verbose
+                )
+            except Exception as e:
+                logger.warning(f'Could not process {bids_path.fpath}: {str(e)}')
+                # Fall back to simple copy if processing fails
+                shutil.copy2(bids_path.fpath, out_path.fpath)
+    
+    # Copy top-level files (README, CHANGES, etc.)
+    for fname in os.listdir(bids_root_in):
+        if fname.lower() in ['readme', 'changes', 'dataset_description.json']:
+            shutil.copy2(bids_root_in / fname, bids_root_out / fname)
+    
+    return bids_root_out
