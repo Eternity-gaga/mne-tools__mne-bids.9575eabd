@@ -503,12 +503,12 @@ def copyfile_edf(src, dest, anonymize=None):
 
         # Anonymize ID info and write to file
         if keep_his:
+            id_info = ["0", "X", "X", "X"]
+            rec_info = ["Startdate", start_date, "X", "mne-bids_anonymize", "X"]
+        else:
             # Always remove participant birthdate and name to be safe
             id_info = [pid, sex, "X", "X"]
             rec_info = ["Startdate", start_date, admin_code, tech, equip]
-        else:
-            id_info = ["0", "X", "X", "X"]
-            rec_info = ["Startdate", start_date, "X", "mne-bids_anonymize", "X"]
         with open(dest, "r+b") as f:
             f.seek(8)  # id_info field starts 8 bytes in
             f.write(bytes(" ".join(id_info).ljust(80), "ascii"))
