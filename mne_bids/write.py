@@ -2330,16 +2330,16 @@ def _get_landmarks(landmarks, image_nii, kind=""):
     import nibabel as nib
 
     if isinstance(landmarks, str | Path):
-        landmarks, coord_frame = read_fiducials(landmarks)
-        landmarks = np.array(
-            [landmark["r"] for landmark in landmarks], dtype=float
-        )  # unpack
-    else:
         # Prepare to write the sidecar JSON, extract MEG landmarks
         coords_dict, coord_frame = _get_fid_coords(landmarks.dig)
         landmarks = np.asarray(
             (coords_dict["lpa"], coords_dict["nasion"], coords_dict["rpa"])
         )
+    else:
+        landmarks, coord_frame = read_fiducials(landmarks)
+        landmarks = np.array(
+            [landmark["r"] for landmark in landmarks], dtype=float
+        )  # unpack
 
     # check if coord frame is supported
     if coord_frame not in (FIFF.FIFFV_MNE_COORD_MRI_VOXEL, FIFF.FIFFV_MNE_COORD_RAS):
