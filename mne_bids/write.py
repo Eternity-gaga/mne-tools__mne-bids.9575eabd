@@ -331,7 +331,8 @@ def _events_tsv(
     _write_tsv(fname, data, overwrite)
 
 
-def _events_json(fname, extra_columns=None, has_trial_type=True, overwrite=False):
+def _events_json(fname, extra_columns=None, has_trial_type=True, overwrite=
+    False):
     """Create participants.json for non-default columns in accompanying TSV.
 
     Parameters
@@ -345,57 +346,40 @@ def _events_json(fname, extra_columns=None, has_trial_type=True, overwrite=False
     overwrite : bool
         Whether to overwrite the output file if it exists.
     """
-    if extra_columns is None:
-        extra_columns = dict()
+    # Create the base structure with required BIDS event fields
+    data = OrderedDict([
+        ('onset', {
+            'Description': 'Onset (in seconds) of the event',
+            'Units': 'second'
+        }),
+        ('duration', {
+            'Description': 'Duration of the event (measured from onset)',
+            'Units': 'second'
+        }),
+        ('value', {
+            'Description': 'Marker value associated with the event',
+        }),
+        ('sample', {
+            'Description': 'Onset of the event according to the sampling scheme',
+            'Units': 'sample'
+        })
+    ])
 
-    new_data = {
-        "onset": {
-            "Description": (
-                "Onset (in seconds) of the event from the beginning of the first data"
-                "point. Negative onsets account for events before the first stored "
-                "data point."
-            ),
-            "Units": "s",
-        },
-        "duration": {
-            "Description": (
-                "Duration of the event in seconds from onset. "
-                "Must be zero, positive, or 'n/a' if unavailable. "
-                "A zero value indicates an impulse event. "
-            ),
-            "Units": "s",
-        },
-        "sample": {
-            "Description": (
-                "The event onset time in number of sampling points."
-                "First sample is 0."
-            ),
-        },
-        "value": {
-            "Description": (
-                "The event code (also known as trigger code or event ID) "
-                "associated with the event."
-            )
-        },
-    }
-
+    # Add trial_type if needed
     if has_trial_type:
-        new_data["trial_type"] = {
-            "Description": "The type, category, or name of the event."
+        data['trial_type'] = {
+            'Description': 'Type of event (subcategory of value)'
         }
 
-    for key, value in extra_columns.items():
-        new_data[key] = {"Description": value}
+    # Add any extra columns and their descriptions
+    if extra_columns is not None:
+        for column_name, description in extra_columns.items():
+            data[column_name] = {
+                'Description': description
+            }
 
-    # make sure to append any JSON fields added by the user
-    fname = Path(fname)
-    if fname.exists():
-        orig_data = json.loads(
-            fname.read_text(encoding="utf-8"), object_pairs_hook=OrderedDict
-        )
-        new_data = {**orig_data, **new_data}
-
-    _write_json(fname, new_data, overwrite)
+    # Write the JSON file
+    _write_json(fname, data, overwrite)
 
 
 def _readme(datatype, fname, overwrite=False):
