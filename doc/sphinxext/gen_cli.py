@@ -93,15 +93,6 @@ def generate_cli_rst(app=None):
                 if line.startswith("Usage: mne_bids "):
                     output[li] = f"Usage: ``{line[7:]}``"
                     break
-
-            # Turn "Options:" into field list
-            if "Options:" in output:
-                ii = output.index("Options:")
-                output[ii] = "Options"
-                output.insert(ii + 1, "-------")
-                output.insert(ii + 2, "")
-                output.insert(ii + 3, ".. rst-class:: field-list cmd-list")
-                output.insert(ii + 4, "")
             output = "\n".join(output)
             f.write(
                 command_rst.format(
