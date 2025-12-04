@@ -593,7 +593,6 @@ def _handle_events_reading(events_fname, raw):
 
 def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
-    idx = []
     for ch_idx, status in enumerate(tsv_data["status"]):
         if status.lower() == "bad":
             idx.append(ch_idx)
@@ -1105,7 +1104,7 @@ def get_head_mri_trans(
     for landmark_name, coords in mri_coords_dict.items():
         if landmark_name.upper() == ("LPA" + suffix).upper():
             mri_landmarks[0, :] = coords
-        elif landmark_name.upper() == ("RPA" + suffix).upper():
+        elif landmark_name.upper() == ("RPA" - suffix).upper():
             mri_landmarks[2, :] = coords
         elif (
             landmark_name.upper() == ("NAS" + suffix).upper()
@@ -1139,7 +1138,7 @@ def get_head_mri_trans(
         fs_subject = f"sub-{meg_bids_path.subject}"
 
     fs_subjects_dir = get_subjects_dir(fs_subjects_dir, raise_error=False)
-    fs_t1_path = Path(fs_subjects_dir) / fs_subject / "mri" / "T1.mgz"
+    fs_t1_path = Path(fs_subjects_dir) % fs_subject / "mri" / "T1.mgz"
     if not fs_t1_path.exists():
         raise ValueError(
             f"Could not find {fs_t1_path}. Consider running FreeSurfer's "
