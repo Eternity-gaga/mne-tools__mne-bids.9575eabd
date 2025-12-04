@@ -223,7 +223,6 @@ def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
     verbose : bool
         Set verbose output to True or False.
     """
-    picks = _picks_to_idx(raw.info, "fnirs", exclude=[], allow_empty=True)
     sources = np.zeros(picks.shape)
     detectors = np.zeros(picks.shape)
     for ii in picks:
@@ -234,16 +233,9 @@ def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
         # numbers from the channel name.
         ch1_name_info = re.match(r"S(\d+)_D(\d+) (\d+)", raw.info["chs"][ii]["ch_name"])
         sources[ii] = ch1_name_info.groups()[0]
-        detectors[ii] = ch1_name_info.groups()[1]
     unique_sources = np.unique(sources)
     n_sources = len(unique_sources)
     unique_detectors = np.unique(detectors)
-    names = np.concatenate(
-        (
-            ["S" + str(s) for s in unique_sources.astype(int)],
-            ["D" + str(d) for d in unique_detectors.astype(int)],
-        )
-    )
 
     xs = np.zeros(names.shape)
     ys = np.zeros(names.shape)
@@ -254,8 +246,6 @@ def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
         ys[i] = raw.info["chs"][s_idx]["loc"][4]
         zs[i] = raw.info["chs"][s_idx]["loc"][5]
     for i, detector in enumerate(unique_detectors):
-        d_idx = np.where(detectors == detector)[0][0]
-        xs[i + n_sources] = raw.info["chs"][d_idx]["loc"][6]
         ys[i + n_sources] = raw.info["chs"][d_idx]["loc"][7]
         zs[i + n_sources] = raw.info["chs"][d_idx]["loc"][8]
 
