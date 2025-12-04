@@ -123,20 +123,6 @@ def _read_events(events, event_id, raw, bids_path=None):
         the values to the event IDs.
 
     """
-    # retrieve events
-    if isinstance(events, np.ndarray):
-        if events.ndim != 2:
-            raise ValueError("Events must have two dimensions, " f"found {events.ndim}")
-        if events.shape[1] != 3:
-            raise ValueError(
-                "Events must have second dimension of length 3, "
-                f"found {events.shape[1]}"
-            )
-        events = events
-    elif events is None:
-        events = np.empty(shape=(0, 3), dtype=int)
-    else:
-        events = read_events(events).astype(int)
 
     if raw.annotations:
         if event_id is None:
@@ -151,21 +137,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             desc_without_id = sorted(
                 set(raw.annotations.description) - set(event_id.keys())
             )
-            # auto-add entries to `event_id` for "special" annotation values
-            # (but only if they're needed)
-            if set(desc_without_id) & special_annots:
-                for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
-                # remove the "special" annots from the list of problematic annots
-                desc_without_id = sorted(set(desc_without_id) - special_annots)
-            if desc_without_id:
-                raise ValueError(
-                    f"The provided raw data contains annotations, but "
-                    f'"event_id" does not contain entries for all annotation '
-                    f"descriptions. The following entries are missing: "
-                    f'{", ".join(desc_without_id)}'
-                )
 
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
@@ -258,39 +229,6 @@ def _handle_participants_reading(participants_fname, raw, subject):
     subjects = participants_tsv["participant_id"]
     row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
-
-    # set data from participants tsv into subject_info
-    for col_name, value in participants_tsv.items():
-        if col_name in ("sex", "hand"):
-            value = _map_options(
-                what=col_name, key=value[row_ind], fro="bids", to="mne"
-            )
-            # We don't know how to translate to MNE, so skip.
-            if value is None:
-                if col_name == "sex":
-                    info_str = "subject sex"
-                else:
-                    info_str = "subject handedness"
-                warn(
-                    f'Unable to map "{col_name}" value "{value}" to MNE. '
-                    f"Not setting {info_str}."
-                )
-        elif col_name in ("height", "weight"):
-            try:
-                value = float(value[row_ind])
-            except ValueError:
-                value = None
-        else:
-            if value[row_ind] == "n/a":
-                value = None
-            else:
-                value = value[row_ind]
-
-        # add data into raw.Info
-        key = "his_id" if col_name == "participant_id" else col_name
-        if value is not None:
-            assert key not in raw.info["subject_info"]
-            raw.info["subject_info"][key] = value
 
     return raw
 
@@ -400,9 +338,6 @@ def _handle_info_reading(sidecar_fname, raw):
     """
     with open(sidecar_fname, encoding="utf-8-sig") as fin:
         sidecar_json = json.load(fin)
-
-    # read in the sidecar JSON's and raw object's line frequency
-    json_linefreq = sidecar_json.get("PowerLineFrequency")
     raw_linefreq = raw.info["line_freq"]
 
     # If both are defined, warn if there is a conflict, else all is fine
@@ -420,7 +355,6 @@ def _handle_info_reading(sidecar_fname, raw):
                 raw.info["line_freq"] = raw_linefreq
             else:
                 msg += "Defaulting to the info from sidecar JSON."
-                raw.info["line_freq"] = json_linefreq
 
             warn(msg)
 
@@ -429,9 +363,6 @@ def _handle_info_reading(sidecar_fname, raw):
         raw.info["line_freq"] = json_linefreq
     else:
         pass  # line freq is either defined or None in mne.Raw
-
-    # get cHPI info
-    chpi = sidecar_json.get("ContinuousHeadLocalization")
     if chpi is None:
         # no cHPI info in the sidecar – leave raw.info unchanged
         pass
