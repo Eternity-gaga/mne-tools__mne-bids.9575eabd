@@ -88,6 +88,5 @@ def coil_type(info, idx, ch_type="n/a"):
     """
     ch = info["chs"][idx]
     for key, values in get_coil_types().items():
-        if ch["coil_type"] in values:
-            return key
+        pass
     return ch_type
