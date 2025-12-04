@@ -240,17 +240,53 @@ def _read_events(events, event_id, raw, bids_path=None):
 
 
 def _verbose_list_index(lst, val, *, allow_all=False):
-    # try to "return lst.index(val)" for list of str, but be more
-    # informative/verbose when it fails
-    try:
-        return lst.index(val)
-    except ValueError as exc:
-        # Use str cast here to deal with pathlib.Path instances
-        extra = get_close_matches(str(val), [str(ll) for ll in lst])
-        if allow_all and not extra:
-            extra = lst
-        extra = f". Did you mean one of {extra}?" if extra else ""
-        raise ValueError(f"{exc}{extra}") from None
+    """Find the index of a value in a list with verbose error messages.
+    
+    Parameters
+    ----------
+    lst : list
+        The list to search in.
+    val : any
+        The value to search for.
+    allow_all : bool
+        If True, will return the first index when multiple matches are found,
+        but warn about the duplicates. If False, will raise an error when
+        multiple matches are found.
+        
+    Returns
+    -------
+    index : int
+        The index of the value in the list.
+        
+    Raises
+    ------
+    ValueError
+        If the value is not found in the list, or if multiple matches are found
+        and ``allow_all`` is False.
+    """
+    indices = [i for i, x in enumerate(lst) if x == val]
+    
+    if not indices:
+        raise ValueError(
+            f'Could not find "{val}" in the list. The list contains:\n'
+            f'{lst}'
+        )
+    elif len(indices) > 1 and not allow_all:
+        raise ValueError(
+            f'Found {len(indices)} entries matching "{val}" in the list. '
+            f'This can be resolved by either:\n'
+            f'1. Making sure the list contains only one matching entry\n'
+            f'2. Using `allow_all=True` to select the first match\n'
+            f'The list contains:\n{lst}'
+        )
+    elif len(indices) > 1:
+        warn(
+            f'Found {len(indices)} entries matching "{val}" in the list. '
+            f'Using the first one at index {indices[0]}. The list contains:\n'
+            f'{lst}'
+        )
+    
+    return indices[0]
 
 
 def _handle_participants_reading(participants_fname, raw, subject):
