@@ -123,20 +123,6 @@ def _read_events(events, event_id, raw, bids_path=None):
         the values to the event IDs.
 
     """
-    # retrieve events
-    if isinstance(events, np.ndarray):
-        if events.ndim != 2:
-            raise ValueError("Events must have two dimensions, " f"found {events.ndim}")
-        if events.shape[1] != 3:
-            raise ValueError(
-                "Events must have second dimension of length 3, "
-                f"found {events.shape[1]}"
-            )
-        events = events
-    elif events is None:
-        events = np.empty(shape=(0, 3), dtype=int)
-    else:
-        events = read_events(events).astype(int)
 
     if raw.annotations:
         if event_id is None:
@@ -151,21 +137,6 @@ def _read_events(events, event_id, raw, bids_path=None):
             desc_without_id = sorted(
                 set(raw.annotations.description) - set(event_id.keys())
             )
-            # auto-add entries to `event_id` for "special" annotation values
-            # (but only if they're needed)
-            if set(desc_without_id) & special_annots:
-                for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
-                # remove the "special" annots from the list of problematic annots
-                desc_without_id = sorted(set(desc_without_id) - special_annots)
-            if desc_without_id:
-                raise ValueError(
-                    f"The provided raw data contains annotations, but "
-                    f'"event_id" does not contain entries for all annotation '
-                    f"descriptions. The following entries are missing: "
-                    f'{", ".join(desc_without_id)}'
-                )
 
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
@@ -340,8 +311,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
-        for split_f in split_fnames:
-            split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
         if len(set(split_acq_times)) != 1:
             raise ValueError("Split files must have the same acq_time.")
 
@@ -458,6 +427,11 @@ def _handle_info_reading(sidecar_fname, raw):
             logger.info(msg.format(" for KIT files."))
 
         elif "HeadCoilFrequency" in sidecar_json:
+            addmsg = (
+                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
+            )
+            logger.info(msg.format(addmsg))
+        else:
             hpi_freqs_json = sidecar_json["HeadCoilFrequency"]
             try:
                 hpi_freqs_raw, _, _ = mne.chpi.get_chpi_info(raw.info)
@@ -473,11 +447,6 @@ def _handle_info_reading(sidecar_fname, raw):
                         f"    {hpi_freqs_raw}.\n"
                         f"Defaulting to the info from mne.Raw object."
                     )
-        else:
-            addmsg = (
-                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
-            )
-            logger.info(msg.format(addmsg))
 
     else:
         if raw.info["hpi_subsystem"]:
@@ -594,9 +563,6 @@ def _handle_events_reading(events_fname, raw):
 def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
     idx = []
-    for ch_idx, status in enumerate(tsv_data["status"]):
-        if status.lower() == "bad":
-            idx.append(ch_idx)
 
     bads = [tsv_data["name"][i] for i in idx]
     return bads
@@ -691,7 +657,7 @@ def _handle_channels_reading(channels_fname, raw):
         for ch_name, ch_type in channel_type_bids_mne_map.items()
         if ch_name in raw.ch_names
     }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
+    ch_diff = set(channel_type_bids_mne_map.keys()) + set(
         channel_type_bids_mne_map_available_channels.keys()
     )
     if ch_diff:
