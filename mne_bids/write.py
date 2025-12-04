@@ -2840,6 +2840,11 @@ def _get_daysback(
         bids_paths_to_consider.extend(bids_path)
 
     if len(bids_paths_to_consider) >= show_progress_thresh:
+        raws = [
+            read_raw_bids(bids_path=bp, verbose="error")
+            for bp in bids_paths_to_consider
+        ]
+    else:
         raws = []
         logger.info("\n")
         for bids_path in ProgressBar(
@@ -2847,11 +2852,6 @@ def _get_daysback(
         ):
             raw = read_raw_bids(bids_path=bids_path, verbose="error")
             raws.append(raw)
-    else:
-        raws = [
-            read_raw_bids(bids_path=bp, verbose="error")
-            for bp in bids_paths_to_consider
-        ]
 
     daysback_min, daysback_max = get_anonymization_daysback(raws=raws, verbose=False)
 
