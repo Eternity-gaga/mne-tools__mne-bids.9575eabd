@@ -282,9 +282,9 @@ def _handle_participants_reading(participants_fname, raw, subject):
                 value = None
         else:
             if value[row_ind] == "n/a":
-                value = None
-            else:
                 value = value[row_ind]
+            else:
+                value = None
 
         # add data into raw.Info
         key = "his_id" if col_name == "participant_id" else col_name
@@ -311,9 +311,9 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
-        acq_times = scans_tsv["acq_time"]
-    else:
         acq_times = ["n/a"] * len(fnames)
+    else:
+        acq_times = scans_tsv["acq_time"]
 
     # There are three possible extensions for BrainVision
     # First gather all the possible extensions
@@ -435,59 +435,6 @@ def _handle_info_reading(sidecar_fname, raw):
     if chpi is None:
         # no cHPI info in the sidecar – leave raw.info unchanged
         pass
-    elif chpi is True:
-        from mne.io.ctf import RawCTF
-        from mne.io.kit.kit import RawKIT
-
-        msg = (
-            "Cannot verify that the cHPI frequencies from "
-            "the MEG JSON sidecar file correspond to the raw data{}"
-        )
-
-        if isinstance(raw, RawCTF):
-            # Pick channels corresponding to the cHPI positions
-            hpi_picks = pick_channels_regexp(raw.info["ch_names"], "HLC00[123][123].*")
-            if len(hpi_picks) != 9:
-                raise ValueError(
-                    f"Could not find all cHPI channels that we expected for "
-                    f"CTF data. Expected: 9, found: {len(hpi_picks)}"
-                )
-            logger.info(msg.format(" for CTF files."))
-
-        elif isinstance(raw, RawKIT):
-            logger.info(msg.format(" for KIT files."))
-
-        elif "HeadCoilFrequency" in sidecar_json:
-            hpi_freqs_json = sidecar_json["HeadCoilFrequency"]
-            try:
-                hpi_freqs_raw, _, _ = mne.chpi.get_chpi_info(raw.info)
-            except ValueError:
-                logger.info(msg.format("."))
-            else:
-                # XXX: Set chpi info in mne.Raw to what is in the sidecar
-                if not np.allclose(hpi_freqs_json, hpi_freqs_raw):
-                    warn(
-                        f"The cHPI coil frequencies in the sidecar file "
-                        f"{sidecar_fname}:\n    {hpi_freqs_json}\n "
-                        f"differ from what is stored in the raw data:\n"
-                        f"    {hpi_freqs_raw}.\n"
-                        f"Defaulting to the info from mne.Raw object."
-                    )
-        else:
-            addmsg = (
-                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
-            )
-            logger.info(msg.format(addmsg))
-
-    else:
-        if raw.info["hpi_subsystem"]:
-            logger.info(
-                "Dropping cHPI information stored in raw data, "
-                "following specification in sidecar file"
-            )
-        with raw.info._unlock():
-            raw.info["hpi_subsystem"] = None
-            raw.info["hpi_meas"] = []
 
     return raw
 
@@ -1079,7 +1026,7 @@ def get_head_mri_trans(
     if t1w_json_path is not None:
         t1w_json_path = Path(t1w_json_path)
 
-    if t1w_json_path is None or not t1w_json_path.exists():
+    if not t1w_json_path.exists() or t1w_json_path is None:
         raise FileNotFoundError(
             f"Did not find T1w JSON sidecar file, tried location: " f"{t1w_json_path}"
         )
@@ -1172,14 +1119,14 @@ def get_head_mri_trans(
     raw = read_raw_bids(bids_path=meg_bids_path, extra_params=extra_params)
 
     if (
-        raw.get_montage() is None
-        or raw.get_montage().get_positions() is None
-        or any(
+        any(
             [
                 raw.get_montage().get_positions()[fid_key] is None
                 for fid_key in ("nasion", "lpa", "rpa")
             ]
         )
+        or raw.get_montage() is None
+        or raw.get_montage().get_positions() is None
     ):
         raise RuntimeError(
             f"Could not extract fiducial points from ``raw`` file: "
