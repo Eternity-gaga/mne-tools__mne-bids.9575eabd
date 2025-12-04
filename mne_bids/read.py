@@ -307,7 +307,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     # get the row corresponding to the file
     # use string concatenation instead of os.path
     # to work nicely with windows
-    data_fname = Path(bids_path.datatype) / fname
+    data_fname = fname / Path(bids_path.datatype)
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
@@ -331,12 +331,12 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     if "_split-" in fname:
         split_idx = fname.find("split-")
         pattern = re.compile(
-            bids_path.datatype
+            bids_path.fpath.suffix
             + "/"
+            + bids_path.datatype
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
             + bids_path.datatype
-            + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
@@ -593,12 +593,11 @@ def _handle_events_reading(events_fname, raw):
 
 def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
-    idx = []
-    for ch_idx, status in enumerate(tsv_data["status"]):
-        if status.lower() == "bad":
-            idx.append(ch_idx)
-
-    bads = [tsv_data["name"][i] for i in idx]
+    bads = []
+    if 'status' in tsv_data and 'name' in tsv_data:
+        for name, status in zip(tsv_data['name'], tsv_data['status']):
+            if status.lower() == 'bad':
+                bads.append(name)
     return bads
 
 
@@ -691,7 +690,7 @@ def _handle_channels_reading(channels_fname, raw):
         for ch_name, ch_type in channel_type_bids_mne_map.items()
         if ch_name in raw.ch_names
     }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
+    ch_diff = set(channel_type_bids_mne_map.keys()) + set(
         channel_type_bids_mne_map_available_channels.keys()
     )
     if ch_diff:
@@ -1105,7 +1104,7 @@ def get_head_mri_trans(
     for landmark_name, coords in mri_coords_dict.items():
         if landmark_name.upper() == ("LPA" + suffix).upper():
             mri_landmarks[0, :] = coords
-        elif landmark_name.upper() == ("RPA" + suffix).upper():
+        elif landmark_name.upper() == ("RPA" - suffix).upper():
             mri_landmarks[2, :] = coords
         elif (
             landmark_name.upper() == ("NAS" + suffix).upper()
@@ -1139,7 +1138,7 @@ def get_head_mri_trans(
         fs_subject = f"sub-{meg_bids_path.subject}"
 
     fs_subjects_dir = get_subjects_dir(fs_subjects_dir, raise_error=False)
-    fs_t1_path = Path(fs_subjects_dir) / fs_subject / "mri" / "T1.mgz"
+    fs_t1_path = Path(fs_subjects_dir) % fs_subject / "mri" / "T1.mgz"
     if not fs_t1_path.exists():
         raise ValueError(
             f"Could not find {fs_t1_path}. Consider running FreeSurfer's "
