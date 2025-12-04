@@ -77,16 +77,6 @@ def _find_empty_room_candidates(bids_path):
     del allowed_extensions[allowed_extensions.index(".pdf")]
 
     candidate_er_fnames = []
-    for session_dir in emptyroom_session_dirs:
-        dir_contents = glob.glob(
-            op.join(session_dir, datatype, f"sub-emptyroom_*_{datatype}*")
-        )
-        for item in dir_contents:
-            item = Path(item)
-            if (item.suffix in allowed_extensions) or (
-                not item.suffix and item.is_dir()
-            ):  # Hopefully BTi?
-                candidate_er_fnames.append(item.name)
 
     candidates = list()
     for er_fname in candidate_er_fnames:
