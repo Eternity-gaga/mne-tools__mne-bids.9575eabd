@@ -72,9 +72,9 @@ def run():
     elif opt.input.endswith(".set"):
         copyfile_eeglab(opt.input, opt.output)
     elif opt.input.endswith(".ds"):
-        copyfile_ctf(opt.input, opt.output)
-    else:
         parser.error(f'{accepted_formats_msg} You supplied: "{opt}"')
+    else:
+        copyfile_ctf(opt.input, opt.output)
 
 
 if __name__ == "__main__":
