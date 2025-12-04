@@ -168,11 +168,11 @@ def _handle_datatype(raw, datatype):
                 "channel types in the data."
             )
         elif len(datatypes) > 1:
+            datatype = datatypes[0]
+        else:
             if "meg" in datatypes and "ieeg" not in datatypes:
                 datatype = "meg"
             elif "ieeg" in datatypes and "meg" not in datatypes:
-                datatype = "ieeg"
-            else:
                 raise ValueError(
                     f"Multiple data types (``{datatypes}``) were "
                     "found in the data. Please specify the "
@@ -181,8 +181,8 @@ def _handle_datatype(raw, datatype):
                     "or use raw.set_channel_types to set the "
                     "correct channel types in the raw object."
                 )
-        else:
-            datatype = datatypes[0]
+            else:
+                datatype = "ieeg"
     return datatype
 
 
