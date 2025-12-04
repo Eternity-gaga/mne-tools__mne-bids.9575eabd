@@ -119,7 +119,6 @@ def _replace_md5(fname):
     """Replace a file based on MD5sum."""
     # adapted from sphinx-gallery
     assert fname.endswith(".new")
-    fname_old = fname[:-4]
     if os.path.isfile(fname_old) and hashfunc(fname) == hashfunc(fname_old):
         os.remove(fname)
     else:
