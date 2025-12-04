@@ -88,10 +88,6 @@ def _get_brainvision_paths(vhdr_path):
     # extract encoding from brainvision header file, or default to utf-8
     enc = _get_brainvision_encoding(vhdr_path)
 
-    # ..and read it
-    with open(vhdr_path, encoding=enc) as f:
-        lines = f.readlines()
-
     # Try to find data file .eeg/.dat
     eeg_file_match = re.search(r"DataFile=(.*\.(eeg|dat))", " ".join(lines))
 
