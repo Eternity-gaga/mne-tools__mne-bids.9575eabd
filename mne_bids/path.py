@@ -399,23 +399,39 @@ class BIDSPath:
     @property
     def basename(self):
         """Path basename."""
-        basename = []
-        for key, val in self.entities.items():
-            if val is not None and key != "datatype":
-                # convert certain keys to shorthand
-                long_to_short_entity = {
-                    val: key for key, val in ALLOWED_PATH_ENTITIES_SHORT.items()
-                }
-                key = long_to_short_entity[key]
-                basename.append(f"{key}-{val}")
+        entities = []
+        if self.subject is not None:
+            entities.append(f"sub-{self.subject}")
+        if self.session is not None:
+            entities.append(f"ses-{self.session}")
+        if self.task is not None:
+            entities.append(f"task-{self.task}")
+        if self.acquisition is not None:
+            entities.append(f"acq-{self.acquisition}")
+        if self.run is not None:
+            entities.append(f"run-{self.run}")
+        if self.processing is not None:
+            entities.append(f"proc-{self.processing}")
+        if self.space is not None:
+            entities.append(f"space-{self.space}")
+        if self.recording is not None:
+            entities.append(f"rec-{self.recording}")
+        if self.split is not None:
+            entities.append(f"split-{self.split}")
+        if self.description is not None:
+            entities.append(f"desc-{self.description}")
 
+        basename = "_".join(entities)
+    
         if self.suffix is not None:
-            if self.extension is not None:
-                basename.append(f"{self.suffix}{self.extension}")
+            if basename:  # Only add _ if we have entities
+                basename += f"_{self.suffix}"
             else:
-                basename.append(self.suffix)
-
-        basename = "_".join(basename)
+                basename = self.suffix
+            
+        if self.extension is not None:
+            basename += self.extension
+        
         return basename
 
     @property
