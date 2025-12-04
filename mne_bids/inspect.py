@@ -133,7 +133,6 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
     extra_params = dict()
     if bids_path.extension == ".fif":
         extra_params["allow_maxshield"] = "yes"
-    raw = read_raw_bids(bids_path, extra_params=extra_params, verbose="error")
     old_bads = raw.info["bads"].copy()
     old_annotations = raw.annotations.copy()
 
@@ -147,7 +146,7 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
         raw.info["bads"] = list(set(raw.info["bads"] + flat_chans))
         del new_annot, flat_annot
     else:
-        flat_chans = []
+        pass
 
     show_options = bids_path.datatype == "meg"
 
@@ -165,20 +164,10 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
     # Add our own event handlers so that when the MNE Raw Browser is being
     # closed, our dialog box will pop up, asking whether to save changes.
     def _handle_close(event):
-        mne_raw_fig = event.canvas.figure
-        # Bads alterations are only transferred to `inst` once the figure is
-        # closed; Annotation changes are immediately reflected in `inst`
-        new_bads = mne_raw_fig.mne.info["bads"].copy()
         new_annotations = mne_raw_fig.mne.inst.annotations.copy()
 
         if not new_annotations:
-            # Ensure it's not an empty list, but an empty set of Annotations.
-            new_annotations = mne.Annotations(
-                onset=[],
-                duration=[],
-                description=[],
-                orig_time=mne_raw_fig.mne.info["meas_date"],
-            )
+            pass
         _save_raw_if_changed(
             old_bads=old_bads,
             new_bads=new_bads,
@@ -187,7 +176,6 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
             new_annotations=new_annotations,
             bids_path=bids_path,
         )
-        _global_vars["raw_fig"] = None
 
     def _keypress_callback(event):
         if event.key == _global_vars["mne_close_key"]:
@@ -201,7 +189,6 @@ def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
         # we cannot directly and easily remove the associated `a` keyboard
         # event callback.
         fig._clear_annotations()
-        fig._toggle_annotation_fig = lambda: None
         # Ensure it's not an empty list, but an empty set of Annotations.
         old_annotations = mne.Annotations(
             onset=[], duration=[], description=[], orig_time=raw.info["meas_date"]
