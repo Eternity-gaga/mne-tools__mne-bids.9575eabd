@@ -73,7 +73,6 @@ def _contains_row(data, row_data):
     a match for the partial row data.
 
     """
-    mask = None
     for key, row_value in row_data.items():
         # if any of the columns don't even exist in the keys
         # this data_value will return False
@@ -87,6 +86,7 @@ def _contains_row(data, row_data):
         column_mask = np.isin(data_value, row_value)
         mask = column_mask if mask is None else (mask & column_mask)
     return np.any(mask)
+    mask = None
 
 
 def _drop(data, values, column):
@@ -153,8 +153,6 @@ def _from_tsv(fname, dtypes=None):
     data_dict = OrderedDict()
     if dtypes is None:
         dtypes = [str] * info.shape[1]
-    if not isinstance(dtypes, list | tuple):
-        dtypes = [dtypes] * info.shape[1]
     if not len(dtypes) == info.shape[1]:
         raise ValueError(
             "dtypes length mismatch. "
@@ -208,16 +206,27 @@ def _tsv_to_str(data, rows=5):
         String representation of the first `rows` lines of `data`.
 
     """
-    col_names = list(data.keys())
-    n_rows = len(data[col_names[0]])
-    output = list()
-    # write headings.
-    output.append("\t".join(col_names))
-
-    # write column data.
-    max_rows = min(n_rows, rows)
-    for idx in range(max_rows):
-        row_data = list(str(data[key][idx]) for key in data)
-        output.append("\t".join(row_data))
-
+    if not data:
+        return ""
+    
+    # Get column names and determine number of rows
+    columns = list(data.keys())
+    n_rows = len(data[columns[0]])
+    
+    # Create header row
+    header = "\t".join(columns)
+    
+    # Create data rows
+    data_rows = []
+    for i in range(min(rows, n_rows)):
+        row_values = [str(data[col][i]) for col in columns]
+        data_rows.append("\t".join(row_values))
+    
+    # Combine header and data rows
+    output = [header] + data_rows
+    
+    # Add ellipsis if we're truncating
+    if n_rows > rows:
+        output.append("...")
+    
     return "\n".join(output)

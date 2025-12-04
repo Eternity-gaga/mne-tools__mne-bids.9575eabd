@@ -123,119 +123,34 @@ def _read_events(events, event_id, raw, bids_path=None):
         the values to the event IDs.
 
     """
-    # retrieve events
-    if isinstance(events, np.ndarray):
-        if events.ndim != 2:
-            raise ValueError("Events must have two dimensions, " f"found {events.ndim}")
-        if events.shape[1] != 3:
-            raise ValueError(
-                "Events must have second dimension of length 3, "
-                f"found {events.shape[1]}"
-            )
-        events = events
+    if isinstance(events, (str, Path)):
+        all_events = read_events(events)
+        all_dur = np.zeros(len(all_events))
+        all_desc = dict()
+    elif isinstance(events, np.ndarray):
+        all_events = events
+        all_dur = np.zeros(len(all_events))
+        all_desc = dict()
     elif events is None:
-        events = np.empty(shape=(0, 3), dtype=int)
+        if not raw.annotations:
+            if bids_path is not None and (bids_path.subject == 'emptyroom' or 
+                                        bids_path.task == 'rest'):
+                # No warning for empty-room or resting-state
+                pass
+            else:
+                warn('The input raw file has no annotations; cannot '
+                     'create an events.tsv file.')
+            return None, None, None
+        
+        all_events, all_desc = events_from_annotations(raw, event_id=event_id)
+        if len(all_events) == 0:
+            return None, None, None
+            
+        # Convert annotation onsets to durations
+        all_dur = np.array([ann['duration'] for ann in raw.annotations])
     else:
-        events = read_events(events).astype(int)
-
-    if raw.annotations:
-        if event_id is None:
-            logger.info(
-                "The provided raw data contains annotations, but you did not "
-                'pass an "event_id" mapping from annotation descriptions to '
-                "event codes. We will generate arbitrary event codes. "
-                'To specify custom event codes, please pass "event_id".'
-            )
-        else:
-            special_annots = {"BAD_ACQ_SKIP"}
-            desc_without_id = sorted(
-                set(raw.annotations.description) - set(event_id.keys())
-            )
-            # auto-add entries to `event_id` for "special" annotation values
-            # (but only if they're needed)
-            if set(desc_without_id) & special_annots:
-                for annot in special_annots:
-                    # use a value guaranteed to not be in use
-                    event_id = {annot: max(event_id.values()) + 90000} | event_id
-                # remove the "special" annots from the list of problematic annots
-                desc_without_id = sorted(set(desc_without_id) - special_annots)
-            if desc_without_id:
-                raise ValueError(
-                    f"The provided raw data contains annotations, but "
-                    f'"event_id" does not contain entries for all annotation '
-                    f"descriptions. The following entries are missing: "
-                    f'{", ".join(desc_without_id)}'
-                )
-
-    # If we have events, convert them to Annotations so they can be easily
-    # merged with existing Annotations.
-    if events.size > 0 and event_id is not None:
-        ids_without_desc = set(events[:, 2]) - set(event_id.values())
-        if ids_without_desc:
-            raise ValueError(
-                f"No description was specified for the following event(s): "
-                f'{", ".join([str(x) for x in sorted(ids_without_desc)])}. '
-                f"Please add them to the event_id dictionary, or drop them "
-                f"from the events array."
-            )
-
-        # Append events to raw.annotations. All event onsets are relative to
-        # measurement beginning.
-        id_to_desc_map = dict(zip(event_id.values(), event_id.keys()))
-        # We don't pass `first_samp`, as set_annotations() below will take
-        # care of this shift automatically.
-        new_annotations = mne.annotations_from_events(
-            events=events,
-            sfreq=raw.info["sfreq"],
-            event_desc=id_to_desc_map,
-            orig_time=raw.annotations.orig_time,
-        )
-
-        raw = raw.copy()  # Don't alter the original.
-        annotations = raw.annotations.copy()
-
-        # We use `+=` here because `Annotations.__iadd__()` does the right
-        # thing and also performs a sanity check on `Annotations.orig_time`.
-        annotations += new_annotations
-        raw.set_annotations(annotations)
-        del id_to_desc_map, annotations, new_annotations
-
-    if events.size > 0 and event_id is None:
-        new_annotations = mne.annotations_from_events(
-            events=events,
-            sfreq=raw.info["sfreq"],
-            orig_time=raw.annotations.orig_time,
-        )
-
-        raw = raw.copy()  # Don't alter the original.
-        annotations = raw.annotations.copy()
-
-        # We use `+=` here because `Annotations.__iadd__()` does the right
-        # thing and also performs a sanity check on `Annotations.orig_time`.
-        annotations += new_annotations
-        raw.set_annotations(annotations)
-        del annotations, new_annotations
-
-    # Now convert the Annotations to events.
-    all_events, all_desc = events_from_annotations(
-        raw,
-        event_id=event_id,
-        regexp=None,  # Include `BAD_` and `EDGE_` Annotations, too.
-    )
-    all_dur = raw.annotations.duration
-
-    # Warn about missing events if not rest or empty-room data
-    if (all_events.size == 0 and bids_path.task is not None) and (
-        not bids_path.task.startswith("rest")
-        or not (bids_path.subject == "emptyroom" and bids_path.task == "noise")
-    ):
-        warn(
-            "No events found or provided. Please add annotations to the raw "
-            "data, or provide the events and event_id parameters. For "
-            "resting state data, BIDS recommends naming the task using "
-            'labels beginning with "rest".'
-        )
-
+        raise ValueError('events must be a path-like, numpy array, or None')
+    
     return all_events, all_dur, all_desc
 
 
@@ -298,98 +213,43 @@ def _handle_participants_reading(participants_fname, raw, subject):
 def _handle_scans_reading(scans_fname, raw, bids_path):
     """Read associated scans.tsv and set meas_date."""
     scans_tsv = _from_tsv(scans_fname)
-    fname = bids_path.fpath.name
-
-    if fname.endswith(".pdf"):
-        # for BTi files, the scan is an entire directory
-        fname = fname.split(".")[0]
-
-    # get the row corresponding to the file
-    # use string concatenation instead of os.path
-    # to work nicely with windows
-    data_fname = Path(bids_path.datatype) / fname
-    fnames = scans_tsv["filename"]
-    fnames = [Path(fname) for fname in fnames]
-    if "acq_time" in scans_tsv:
-        acq_times = scans_tsv["acq_time"]
-    else:
-        acq_times = ["n/a"] * len(fnames)
-
-    # There are three possible extensions for BrainVision
-    # First gather all the possible extensions
-    acq_suffixes = set(fname.suffix for fname in fnames)
-    # Add the filename extension for the bids folder
-    acq_suffixes.add(Path(data_fname).suffix)
-
-    if all(suffix in (".vhdr", ".eeg", ".vmrk") for suffix in acq_suffixes):
-        ext = fnames[0].suffix
-        data_fname = Path(data_fname).with_suffix(ext)
-    row_ind = _verbose_list_index(fnames, data_fname)
-
-    # check whether all split files have the same acq_time
-    # and throw an error if they don't
-    if "_split-" in fname:
-        split_idx = fname.find("split-")
-        pattern = re.compile(
-            bids_path.datatype
-            + "/"
-            + bids_path.basename[:split_idx]
-            + r"split-\d+_"
-            + bids_path.datatype
-            + bids_path.fpath.suffix
-        )
-        split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
-        split_acq_times = []
-        for split_f in split_fnames:
-            split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
-        if len(set(split_acq_times)) != 1:
-            raise ValueError("Split files must have the same acq_time.")
-
-    # extract the acquisition time from scans file
-    acq_time = acq_times[row_ind]
-    if acq_time != "n/a":
-        # BIDS allows the time to be stored in UTC with a zero time-zone offset, as
-        # indicated by a trailing "Z" in the datetime string. If the "Z" is missing, the
-        # time is represented as "local" time. We have no way to know what the local
-        # time zone is at the *acquisition* site; so we simply assume the same time zone
-        # as the user's current system (this is what the spec demands anyway).
-        acq_time_is_utc = acq_time.endswith("Z")
-
-        # microseconds part in the acquisition time is optional; add it if missing
-        if "." not in acq_time:
-            if acq_time_is_utc:
-                acq_time = acq_time.replace("Z", ".0Z")
-            else:
-                acq_time += ".0"
-
-        date_format = "%Y-%m-%dT%H:%M:%S.%f"
-        if acq_time_is_utc:
-            date_format += "Z"
-
-        acq_time = datetime.strptime(acq_time, date_format)
-
-        if acq_time_is_utc:
-            # Enforce setting timezone to UTC without additonal conversion
-            acq_time = acq_time.replace(tzinfo=timezone.utc)
-        else:
-            # Convert time offset to UTC
-            acq_time = acq_time.astimezone(timezone.utc)
-
-        logger.debug(
-            f"Loaded {scans_fname} scans file to set " f"acq_time as {acq_time}."
-        )
-        # First set measurement date to None and then call call anonymize() to
-        # remove any traces of the measurement date we wish
-        # to replace – it might lurk out in more places than just
-        # raw.info['meas_date'], e.g. in info['meas_id]['secs'] and in
-        # info['file_id'], which are not affected by set_meas_date().
-        # The combined use of set_meas_date(None) and anonymize() is suggested
-        # by the MNE documentation, and in fact we cannot load e.g. OpenNeuro
-        # ds003392 without this combination.
-        raw.set_meas_date(None)
-        raw.anonymize(daysback=None, keep_his=True)
-        raw.set_meas_date(acq_time)
-
+    filename = bids_path.fpath.name
+    
+    # Find the row corresponding to our file
+    try:
+        idx = scans_tsv['filename'].index(filename)
+    except ValueError:
+        warn(f'Could not find {filename} in scans.tsv file: {scans_fname}')
+        return raw
+    
+    # Get the acquisition time
+    acq_time = scans_tsv['acq_time'][idx]
+    if acq_time == 'n/a':
+        return raw
+    
+    # Parse the datetime string
+    try:
+        # BIDS format is ISO8601: YYYY-MM-DDThh:mm:ss[.fff]
+        # First try with timezone info
+        try:
+            dt = datetime.fromisoformat(acq_time)
+        except ValueError:
+            # Older Python versions (<3.7) don't support fromisoformat
+            # Try parsing manually
+            if 'Z' in acq_time:
+                acq_time = acq_time.replace('Z', '+00:00')
+            dt = datetime.strptime(acq_time, '%Y-%m-%dT%H:%M:%S%z')
+        
+        # Ensure timezone is UTC if not specified
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+            
+        # Set the measurement date
+        raw.info['meas_date'] = dt
+        
+    except ValueError as e:
+        warn(f'Could not parse acquisition time {acq_time} from scans.tsv: {e}')
+    
     return raw
 
 
@@ -458,6 +318,11 @@ def _handle_info_reading(sidecar_fname, raw):
             logger.info(msg.format(" for KIT files."))
 
         elif "HeadCoilFrequency" in sidecar_json:
+            addmsg = (
+                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
+            )
+            logger.info(msg.format(addmsg))
+        else:
             hpi_freqs_json = sidecar_json["HeadCoilFrequency"]
             try:
                 hpi_freqs_raw, _, _ = mne.chpi.get_chpi_info(raw.info)
@@ -473,11 +338,6 @@ def _handle_info_reading(sidecar_fname, raw):
                         f"    {hpi_freqs_raw}.\n"
                         f"Defaulting to the info from mne.Raw object."
                     )
-        else:
-            addmsg = (
-                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
-            )
-            logger.info(msg.format(addmsg))
 
     else:
         if raw.info["hpi_subsystem"]:
