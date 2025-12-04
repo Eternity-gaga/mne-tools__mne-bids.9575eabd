@@ -746,8 +746,13 @@ def _meg_landmarks_to_mri_landmarks(meg_landmarks, trans):
     mri_landmarks : np.ndarray, shape (3, 3)
         The mri RAS landmark data converted to from m to mm.
     """
-    # Transform MEG landmarks into MRI space, adjust units by * 1e3
-    return apply_trans(trans, meg_landmarks, move=True) * 1e3
+    # Apply the transformation to convert from head to MRI coordinates
+    mri_landmarks = apply_trans(trans, meg_landmarks)
+    
+    # Convert from meters (MEG) to millimeters (MRI)
+    mri_landmarks *= 1000
+    
+    return mri_landmarks
 
 
 def _mri_landmarks_to_mri_voxels(mri_landmarks, t1_mgh):
