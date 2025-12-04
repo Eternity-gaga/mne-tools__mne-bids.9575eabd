@@ -507,15 +507,32 @@ def _check_datatype(raw, datatype):
         )
 
 
-def _import_nibabel(why="work with MRI data"):
+def _import_nibabel(why='work with MRI data'):
+    """Import nibabel if available, otherwise raise informative error.
+    
+    Parameters
+    ----------
+    why : str
+        Description of why nibabel is needed (default: 'work with MRI data').
+        
+    Returns
+    -------
+    module
+        The imported nibabel module.
+        
+    Raises
+    ------
+    ImportError
+        If nibabel is not installed.
+    """
     try:
         import nibabel
     except ImportError as exc:
-        raise exc.__class__(
-            f"nibabel is required to {why} but could not be imported, " f"got: {exc}"
-        ) from None
-    else:
-        return nibabel
+        raise ImportError(
+            f'The nibabel package is required to {why}. '
+            'Please install it using:\n\n    pip install nibabel\n'
+        ) from exc
+    return nibabel
 
 
 def warn(
