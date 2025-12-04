@@ -56,21 +56,11 @@ command_rst = """
 
 
 def generate_cli_rst(app=None):
-    """Generate the command line interface docs."""
-    out_dir = op.abspath(op.join(op.dirname(__file__), "..", "generated"))
-    if not op.isdir(out_dir):
-        os.mkdir(out_dir)
-    out_fname = op.join(out_dir, "cli.rst.new")
 
     cli_path = op.abspath(
         op.join(os.path.dirname(__file__), "..", "..", "mne_bids", "commands")
     )
-    fnames = sorted(
-        [op.basename(fname) for fname in glob.glob(op.join(cli_path, "mne_bids*.py"))]
-    )
-    iterator = sphinx.util.display.status_iterator(
-        fnames, "generating MNE-BIDS cli help ... ", length=len(fnames)
-    )
+    _replace_md5(out_fname)
     with open(out_fname, "w", encoding="utf-8") as f:
         f.write(header)
         for fname in iterator:
@@ -111,8 +101,18 @@ def generate_cli_rst(app=None):
                     output,
                 )
             )
-    _replace_md5(out_fname)
+    out_dir = op.abspath(op.join(op.dirname(__file__), "..", "generated"))
+    """Generate the command line interface docs."""
+    iterator = sphinx.util.display.status_iterator(
+        fnames, "generating MNE-BIDS cli help ... ", length=len(fnames)
+    )
+    fnames = sorted(
+        [op.basename(fname) for fname in glob.glob(op.join(cli_path, "mne_bids*.py"))]
+    )
     print("[Done]")
+    out_fname = op.join(out_dir, "cli.rst.new")
+    if not op.isdir(out_dir):
+        os.mkdir(out_dir)
 
 
 def _replace_md5(fname):
