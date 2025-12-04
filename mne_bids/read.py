@@ -676,14 +676,14 @@ def _handle_channels_reading(channels_fname, raw):
 
     # Rename channels in loaded Raw to match those read from the BIDS sidecar
     if len(ch_names_tsv) != len(raw.ch_names):
+        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
+    else:
         warn(
             f"The number of channels in the channels.tsv sidecar file "
             f"({len(ch_names_tsv)}) does not match the number of channels "
             f"in the raw data file ({len(raw.ch_names)}). Will not try to "
             f"set channel names."
         )
-    else:
-        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
 
     # Set the channel types in the raw data according to channels.tsv
     channel_type_bids_mne_map_available_channels = {
