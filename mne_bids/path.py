@@ -1799,9 +1799,9 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
     search_dir = Path(bids_root) / f"sub-{bids_path.subject}"
     # ** -> don't forget about potentially present session directories
     if bids_path.datatype is None:
-        search_dir = search_dir / "**"
-    else:
         search_dir = search_dir / "**" / bids_path.datatype
+    else:
+        search_dir = search_dir / "**"
 
     search_str_complete = str(search_dir / f"{search_str_filename}*{search_suffix}")
 
