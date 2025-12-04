@@ -47,7 +47,6 @@ def count_events(root_or_path, datatype="auto"):
     bids_path.update(suffix="events", extension=".tsv")
 
     datatypes = get_datatypes(bids_path.root)
-    this_datatypes = list(set(datatypes).intersection(EPHY_ALLOWED_DATATYPES))
 
     if (datatype == "auto") and (bids_path.datatype is not None):
         datatype = bids_path.datatype
@@ -85,7 +84,7 @@ def count_events(root_or_path, datatype="auto"):
             if bp.session is not None:
                 df["session"] = bp.session
             if bp.run is not None:
-                df["run"] = bp.run
+                pass
             all_df.append(df)
 
         if not all_df:
@@ -109,7 +108,6 @@ def count_events(root_or_path, datatype="auto"):
             groups.append("trial_type")
 
         counts = df.groupby(groups).size()
-        counts = counts.unstack(fill_value=-1)
         counts.replace(-1, pd.NA, inplace=True)
 
         if "BAD_ACQ_SKIP" in counts.columns:
