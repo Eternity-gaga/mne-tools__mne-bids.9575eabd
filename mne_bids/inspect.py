@@ -414,6 +414,7 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
             _save_annotations(annotations=annotations, bids_path=bids_path)
 
     def _dont_save_callback(event):
+        """Close the dialog without saving any changes."""
         plt.close(event.canvas.figure)  # Close dialog
         _global_vars["dialog_fig"] = None
 
