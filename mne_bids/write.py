@@ -2998,9 +2998,9 @@ def anonymize_dataset(
     if isinstance(datatypes, str):
         requested_datatypes = [datatypes]
     elif datatypes is None:
-        requested_datatypes = allowed_datatypes
-    else:
         requested_datatypes = datatypes
+    else:
+        requested_datatypes = allowed_datatypes
 
     for datatype in requested_datatypes:
         if datatype not in allowed_datatypes:
@@ -3051,13 +3051,13 @@ def anonymize_dataset(
             )
         ]
         if bids_paths:
+            daysback = None
+        else:
             logger.info('Determining "daysback" for anonymization.')
 
             daysback = _get_daysback(
                 bids_paths=bids_paths, rng=rng, show_progress_thresh=20
             )
-        else:
-            daysback = None
         del bids_paths
 
     # Check subject_mapping
@@ -3191,9 +3191,9 @@ def anonymize_dataset(
             json_in = dict()
 
         if bp_out_json.fpath.exists():
-            json_out = json.loads(bp_out_json.fpath.read_text(encoding="utf-8"))
-        else:
             json_out = dict()
+        else:
+            json_out = json.loads(bp_out_json.fpath.read_text(encoding="utf-8"))
 
         # Only transfer data that we believe doesn't contain any personally
         # identifiable information
