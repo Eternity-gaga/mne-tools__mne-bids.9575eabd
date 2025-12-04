@@ -132,10 +132,18 @@ def _update_sidecar(sidecar_fname, key, val):
     val : str
         The corresponding value to change to in the sidecar JSON file.
     """
-    with open(sidecar_fname, encoding="utf-8-sig") as fin:
-        sidecar_json = json.load(fin)
-    sidecar_json[key] = val
-    _write_json(sidecar_fname, sidecar_json, overwrite=True)
+    # Read existing JSON or create new OrderedDict if file doesn't exist
+    try:
+        with open(sidecar_fname, 'r', encoding='utf-8') as f:
+            sidecar = json.load(f, object_pairs_hook=OrderedDict)
+    except FileNotFoundError:
+        sidecar = OrderedDict()
+
+    # Update the key-value pair
+    sidecar[key] = val
+
+    # Write back to the file
+    _write_json(sidecar_fname, sidecar, overwrite=True)
 
 
 @verbose
