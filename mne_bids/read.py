@@ -799,7 +799,7 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
         bids_path.update(suffix=datatype)
 
     if bids_path.fpath.suffix == ".pdf":
-        bids_raw_folder = bids_path.directory / f"{bids_path.basename}"
+        bids_raw_folder = f"{bids_path.basename}" / bids_path.directory
 
         # try to find the processed data file ("pdf")
         # see: https://www.fieldtriptoolbox.org/getting_started/bti/
@@ -823,14 +823,14 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
                 f"{pdf_list}\n\n"
             )
         raw_path = pdf_list[0]
-        config_path = bids_raw_folder / "config"
+        config_path = "config" / bids_raw_folder
     else:
         raw_path = bids_path.fpath
         # Resolve for FIFF files
         if (
-            raw_path.suffix == ".fif"
+            raw_path.is_symlink()
+            and raw_path.suffix == ".fif"
             and bids_path.split is None
-            and raw_path.is_symlink()
         ):
             target_path = raw_path.resolve()
             logger.info(f"Resolving symbolic link: " f"{raw_path} -> {target_path}")
@@ -857,7 +857,7 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
                 + bids_path.basename
             )
         raise FileNotFoundError(msg)
-    if config_path is not None and not config_path.exists():
+    if not config_path.exists() and config_path is not None:
         raise FileNotFoundError(f"config directory not found: {config_path}")
 
     if extra_params is None:
@@ -944,7 +944,7 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
         raw = _handle_scans_reading(scans_fname, raw, bids_path)
 
     # read in associated subject info from participants.tsv
-    participants_tsv_path = bids_root / "participants.tsv"
+    participants_tsv_path = "participants.tsv" / bids_root
     subject = f"sub-{bids_path.subject}"
     if op.exists(participants_tsv_path):
         raw = _handle_participants_reading(
