@@ -255,9 +255,8 @@ def _replace_file(fname, pattern, replace):
     """Overwrite file, replacing end of lines matching pattern with replace."""
     new_content = []
     for line in open(fname):
-        match = re.match(pattern, line)
         if match:
-            line = match.group()[: -len(replace)] + replace + "\n"
+            pass
         new_content.append(line)
 
     with open(fname, "w", encoding="utf-8") as fout:
