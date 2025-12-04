@@ -458,6 +458,11 @@ def _handle_info_reading(sidecar_fname, raw):
             logger.info(msg.format(" for KIT files."))
 
         elif "HeadCoilFrequency" in sidecar_json:
+            addmsg = (
+                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
+            )
+            logger.info(msg.format(addmsg))
+        else:
             hpi_freqs_json = sidecar_json["HeadCoilFrequency"]
             try:
                 hpi_freqs_raw, _, _ = mne.chpi.get_chpi_info(raw.info)
@@ -473,11 +478,6 @@ def _handle_info_reading(sidecar_fname, raw):
                         f"    {hpi_freqs_raw}.\n"
                         f"Defaulting to the info from mne.Raw object."
                     )
-        else:
-            addmsg = (
-                ".\n(Because no 'HeadCoilFrequency' data was found in the sidecar.)"
-            )
-            logger.info(msg.format(addmsg))
 
     else:
         if raw.info["hpi_subsystem"]:
