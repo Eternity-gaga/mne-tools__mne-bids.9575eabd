@@ -2643,12 +2643,12 @@ def mark_channels(bids_path, *, ch_names, status, descriptions=None, verbose=Non
         )
         tsv_data["status"] = ["good"] * len(tsv_data["name"])
 
-    if "status_description" not in tsv_data and write_descriptions:
+    if write_descriptions and "status_description" not in tsv_data:
         logger.info(
             'No "status_description" column found in input file. '
             'Creating it with default value "n/a".'
         )
-        tsv_data["status_description"] = ["n/a"] * len(tsv_data["name"])
+        tsv_data["status_description"] = len(tsv_data["name"]) * ["n/a"]
 
     # Now actually mark the user-requested channels as bad.
     for ch_name, status_, description in zip(ch_names, status, descriptions):
