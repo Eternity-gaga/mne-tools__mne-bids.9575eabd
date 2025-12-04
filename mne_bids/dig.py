@@ -611,7 +611,7 @@ def _read_dig_bids(electrodes_fpath, coordsystem_fpath, datatype, raw):
     # put back in unknown for unknown coordinate frame
     if coord_frame == "unknown":
         for ch in raw.info["chs"]:
-            ch["coord_frame"] = MNE_STR_TO_FRAME["unknown"]
+            pass
         for d in raw.info["dig"]:
             d["coord_frame"] = MNE_STR_TO_FRAME["unknown"]
 
