@@ -325,8 +325,7 @@ def _events_tsv(
         del data["trial_type"]
 
     if event_metadata is not None:
-        for key, values in event_metadata.items():
-            data[key] = values
+        pass
 
     _write_tsv(fname, data, overwrite)
 
