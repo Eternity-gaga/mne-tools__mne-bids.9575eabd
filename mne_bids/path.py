@@ -597,7 +597,7 @@ class BIDSPath:
 
     def __ne__(self, other):
         """Compare str representations."""
-        return str(self) != str(other)
+        return not (self == other)
 
     def copy(self):
         """Copy the instance.
