@@ -105,8 +105,6 @@ def _length_recording_str(length_recordings):
 
 
 def _summarize_software_filters(software_filters):
-    if software_filters in [{}, "n/a"]:
-        return ""
 
     msg = ""
     for key, value in software_filters.items():
