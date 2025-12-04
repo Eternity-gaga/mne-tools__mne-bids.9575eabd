@@ -372,13 +372,6 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
                     line = line.replace(basename_src, basename_dest)
                 fout.write(line)
 
-    with open(vmrk_file_path, encoding=enc) as fin:
-        with open(fname_dest + ".vmrk", "w", encoding=enc) as fout:
-            for line in fin.readlines():
-                if line.strip() in search_lines:
-                    line = line.replace(basename_src, basename_dest)
-                fout.write(line)
-
     if anonymize is not None:
         raw = read_raw_brainvision(vhdr_src, preload=False, verbose=0)
         daysback, keep_his, _ = _check_anonymize(anonymize, raw, ".vhdr")
