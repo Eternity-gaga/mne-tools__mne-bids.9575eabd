@@ -2315,26 +2315,10 @@ def _filter_fnames(
     return fnames_filtered
 
 
-def find_matching_paths(
-    root,
-    subjects=None,
-    sessions=None,
-    tasks=None,
-    acquisitions=None,
-    runs=None,
-    processings=None,
-    recordings=None,
-    spaces=None,
-    splits=None,
-    descriptions=None,
-    suffixes=None,
-    extensions=None,
-    datatypes=None,
-    check=False,
-    *,
-    ignore_json=False,
-    ignore_nosub=False,
-):
+def find_matching_paths(root, subjects=None, sessions=None, tasks=None,
+    acquisitions=None, runs=None, processings=None, recordings=None, spaces
+    =None, splits=None, descriptions=None, suffixes=None, extensions=None,
+    datatypes=None, check=False, *, ignore_json=False, ignore_nosub=False):
     """Get list of all matching paths for all matching entity values.
 
     Input can be str or list of str. None matches all found values.
@@ -2405,12 +2389,17 @@ def find_matching_paths(
         The matching paths.
 
     """
-    fpaths = _return_root_paths(
-        root, datatype=datatypes, ignore_json=ignore_json, ignore_nosub=ignore_nosub
+    # Get all paths in root directory, filtered by datatype if specified
+    paths = _return_root_paths(
+        root=root,
+        datatype=datatypes,
+        ignore_json=ignore_json,
+        ignore_nosub=ignore_nosub
     )
 
-    fpaths_filtered = _filter_fnames(
-        fpaths,
+    # Filter paths based on entity values
+    filtered_paths = _filter_fnames(
+        paths,
         subject=subjects,
         session=sessions,
         task=tasks,
@@ -2422,10 +2411,16 @@ def find_matching_paths(
         split=splits,
         description=descriptions,
         suffix=suffixes,
-        extension=extensions,
+        extension=extensions
     )
 
-    bids_paths = _fnames_to_bidspaths(fpaths_filtered, root, check=check)
+    # Convert to BIDSPath objects
+    bids_paths = _fnames_to_bidspaths(
+        fnames=filtered_paths,
+        root=root,
+        check=check
+    )
+
     return bids_paths
 
 
