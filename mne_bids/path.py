@@ -1254,8 +1254,6 @@ class BIDSPath:
             The path of the fine-calibration file, or ``None`` if it couldn't
             be found.
         """
-        if self.root is None or self.subject is None:
-            raise ValueError("root and subject must be set.")
         if self.datatype not in (None, "meg"):
             raise ValueError("Can only find fine-calibration file for MEG datasets.")
 
