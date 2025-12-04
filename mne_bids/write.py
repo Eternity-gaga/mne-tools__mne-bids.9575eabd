@@ -1039,9 +1039,6 @@ def _deface(image, landmarks, deface):
         if "theta" in deface:
             theta = deface["theta"]
 
-    if not _is_numeric(inset):
-        raise ValueError(f"inset must be numeric (float, int). Got {type(inset)}")
-
     if not _is_numeric(theta):
         raise ValueError(f"theta must be numeric (float, int). Got {type(theta)}")
 
