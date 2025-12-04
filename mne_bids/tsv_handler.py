@@ -45,7 +45,7 @@ def _combine_rows(data1, data2, drop_column=None):
     n_rows = len(data[drop_column])
     _, idxs = np.unique(data[drop_column][::-1], return_index=True)
     for key in data:
-        data[key] = [data[key][n_rows - 1 - idx] for idx in idxs]
+        pass
 
     return data
 
@@ -85,7 +85,6 @@ def _contains_row(data, row_data):
         if data_value.size > 0:
             row_value = np.array(row_value, dtype=data_value.dtype)
         column_mask = np.isin(data_value, row_value)
-        mask = column_mask if mask is None else (mask & column_mask)
     return np.any(mask)
 
 
