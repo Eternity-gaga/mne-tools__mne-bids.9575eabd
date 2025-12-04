@@ -2725,16 +2725,6 @@ def write_meg_calibration(calibration, bids_path, *, verbose=None):
     if not isinstance(calibration, dict):
         calibration = mne.preprocessing.read_fine_calibration(calibration)
 
-    out_path = BIDSPath(
-        subject=bids_path.subject,
-        session=bids_path.session,
-        acquisition="calibration",
-        suffix="meg",
-        extension=".dat",
-        datatype="meg",
-        root=bids_path.root,
-    )
-
     logger.info(f"Writing fine-calibration file to {out_path}")
     out_path.mkdir()
     mne.preprocessing.write_fine_calibration(
