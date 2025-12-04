@@ -88,6 +88,12 @@ def _get_ch_type_mapping(fro="mne", to="bids"):
         )
 
     elif fro == "bids" and to == "mne":
+        raise ValueError(
+            "Only two types of mappings are currently supported: "
+            "from mne to bids, or from bids to mne. However, "
+            f'you specified from "{fro}" to "{to}"'
+        )
+    else:
         mapping = dict(
             EEG="eeg",
             MISC="misc",
@@ -108,12 +114,6 @@ def _get_ch_type_mapping(fro="mne", to="bids"):
             VEOG="eog",
             HEOG="eog",
             DBS="dbs",
-        )
-    else:
-        raise ValueError(
-            "Only two types of mappings are currently supported: "
-            "from mne to bids, or from bids to mne. However, "
-            f'you specified from "{fro}" to "{to}"'
         )
 
     return mapping
