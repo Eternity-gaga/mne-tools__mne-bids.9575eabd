@@ -301,9 +301,6 @@ def _infer_eeg_placement_scheme(raw):
     # Check if the raw data contains eeg data at all
     if "eeg" not in raw:
         return placement_scheme
-
-    # How many of the channels in raw are based on the extended 10/20 system
-    sel = pick_types(raw.info, meg=False, eeg=True)
     ch_names = [raw.ch_names[i] for i in sel]
     channel_names = [ch.lower() for ch in ch_names]
     montage1005 = make_standard_montage("standard_1005")
