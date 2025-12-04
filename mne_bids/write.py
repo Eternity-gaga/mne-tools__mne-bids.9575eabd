@@ -2510,7 +2510,8 @@ def write_anat(
 
 
 @verbose
-def mark_channels(bids_path, *, ch_names, status, descriptions=None, verbose=None):
+def mark_channels(bids_path, *, ch_names, status, descriptions=None,
+    verbose=None):
     """Update status and description of channels in an existing BIDS dataset.
 
     Parameters
@@ -2571,103 +2572,60 @@ def mark_channels(bids_path, *, ch_names, status, descriptions=None, verbose=Non
     ...               descriptions=descriptions, status='good',
     ...               verbose=False)
     """
-    if not isinstance(bids_path, BIDSPath):
-        raise RuntimeError(
-            '"bids_path" must be a BIDSPath object. Please '
-            "instantiate using mne_bids.BIDSPath()."
-        )
-
     if bids_path.root is None:
-        raise ValueError(
-            'The root of the "bids_path" must be set. '
-            'Please use `bids_path.update(root="<root>")` '
-            "to set the root of the BIDS folder to read."
-        )
+        raise ValueError('The root of the "bids_path" must be set. '
+                        'Please use `bids_path.update(root="<root>")` '
+                        'to set the root of the BIDS folder.')
 
-    # Read sidecar file
-    channels_fname = _find_matching_sidecar(
-        bids_path, suffix="channels", extension=".tsv"
-    )
-    tsv_data = _from_tsv(channels_fname)
-
-    # if an empty list is passed in, then these are the entire list
-    # of channels
-    if list(ch_names) == []:  # casting to list avoids error if ch_names is np.ndarray
-        warn(
-            "In version 0.17, the behavior of `mark_channels(..., ch_names=[])` will "
-            "change, from marking *all* channels to marking *no* channels. Pass "
-            "ch_names='all' instead of ch_names=[] to keep the old behavior and "
-            "avoid this warning.",
-            FutureWarning,
-        )
-        ch_names = "all"
-    # TODO ↑↑↑ remove prior conditional block after 0.16 release ↑↑↑
     if isinstance(ch_names, str):
-        if ch_names == "all":
-            ch_names = tsv_data["name"]
+        if ch_names.lower() == 'all':
+            # Read the raw file to get all channel names
+            raw = read_raw_bids(bids_path=bids_path, verbose=verbose)
+            ch_names = raw.ch_names
         else:
             ch_names = [ch_names]
+    elif not isinstance(ch_names, list):
+        raise ValueError('ch_names must be a string, list of strings, or "all"')
 
-    # set descriptions based on how it's passed in
-    if isinstance(descriptions, str):
-        descriptions = [descriptions] * len(ch_names)
-        write_descriptions = True
-    elif not descriptions:
-        write_descriptions = False
-        descriptions = [None] * len(ch_names)
+    # Handle empty list case (no-op in version 0.17+)
+    if not ch_names:
+        return
 
-    # make sure statuses is a list of strings
     if isinstance(status, str):
         status = [status] * len(ch_names)
+    elif isinstance(status, list) and len(status) != len(ch_names):
+        raise ValueError('If status is a list, it must have the same length as ch_names')
 
-    if len(ch_names) != len(descriptions):
-        raise ValueError("Number of channels and descriptions must match.")
+    if descriptions is not None:
+        if isinstance(descriptions, str):
+            descriptions = [descriptions] * len(ch_names)
+        elif isinstance(descriptions, list) and len(descriptions) != len(ch_names):
+            raise ValueError('If descriptions is a list, it must have the same length as ch_names')
 
-    if len(status) != len(ch_names):
-        raise ValueError(
-            f"If status is a list of {len(status)} statuses, "
-            f"then it must have the same length as ch_names "
-            f"({len(ch_names)})."
-        )
+    # Get the channels.tsv file path
+    channels_path = bids_path.copy().update(suffix='channels', extension='.tsv')
+    if not channels_path.fpath.exists():
+        raise FileNotFoundError(f'Could not find channels file: {channels_path.fpath}')
 
-    if not set(status).issubset({"good", "bad"}):
-        raise ValueError(
-            'Setting the status of a channel must only be "good", or "bad".'
-        )
+    # Read existing channels data
+    channels_data = _from_tsv(channels_path.fpath)
 
-    # Read sidecar and create required columns if they do not exist.
-    if "status" not in tsv_data:
-        logger.info(
-            'No "status" column found in channels file.'
-            'Creating it with default value "good".'
-        )
-        tsv_data["status"] = ["good"] * len(tsv_data["name"])
+    # Ensure status and status_description columns exist
+    if 'status' not in channels_data:
+        channels_data['status'] = ['good'] * len(channels_data['name'])
+    if 'status_description' not in channels_data:
+        channels_data['status_description'] = ['n/a'] * len(channels_data['name'])
 
-    if "status_description" not in tsv_data and write_descriptions:
-        logger.info(
-            'No "status_description" column found in input file. '
-            'Creating it with default value "n/a".'
-        )
-        tsv_data["status_description"] = ["n/a"] * len(tsv_data["name"])
+    # Update channel status and descriptions
+    for i, name in enumerate(channels_data['name']):
+        if name in ch_names:
+            idx = ch_names.index(name)
+            channels_data['status'][i] = status[idx]
+            if descriptions is not None:
+                channels_data['status_description'][i] = descriptions[idx]
 
-    # Now actually mark the user-requested channels as bad.
-    for ch_name, status_, description in zip(ch_names, status, descriptions):
-        if ch_name not in tsv_data["name"]:
-            raise ValueError(f"Channel {ch_name} not found in dataset!")
-
-        idx = tsv_data["name"].index(ch_name)
-        logger.info(
-            f"Processing channel {ch_name}:\n"
-            f"    status: {status_}\n"
-            f"    description: {description}"
-        )
-        tsv_data["status"][idx] = status_
-
-        # only write if the description was passed in
-        if description:
-            tsv_data["status_description"][idx] = description
-
-    _write_tsv(channels_fname, tsv_data, overwrite=True)
+    # Write the updated data back to the file
+    _write_tsv(channels_path.fpath, channels_data, overwrite=True)
 
 
 @verbose
