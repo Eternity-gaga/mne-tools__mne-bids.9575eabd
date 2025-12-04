@@ -167,7 +167,9 @@ def _write_electrodes_tsv(raw, fname, datatype, overwrite=False):
                 ("size", sizes),
             ]
         )
-    elif datatype == "eeg":
+    elif datatype == "eeg":  # pragma: no cover
+        raise RuntimeError(f"datatype {datatype} not supported.")
+    else:
         data = OrderedDict(
             [
                 ("name", names),
@@ -176,8 +178,6 @@ def _write_electrodes_tsv(raw, fname, datatype, overwrite=False):
                 ("z", z),
             ]
         )
-    else:  # pragma: no cover
-        raise RuntimeError(f"datatype {datatype} not supported.")
 
     # Add impedance values if available, currently only BrainVision:
     # https://github.com/mne-tools/mne-python/pull/7974
