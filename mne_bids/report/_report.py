@@ -257,27 +257,26 @@ def _summarize_scans(root, session=None):
 
     """
     root = Path(root)
+    scans_fpaths = []
+    
+    # Find all scans.tsv files in the root directory
     if session is None:
-        search_str = "*_scans.tsv"
+        pattern = "**/*_scans.tsv"
     else:
-        search_str = f"*ses-{session}" f"*_scans.tsv"
-    scans_fpaths = list(root.rglob(search_str))
-    if len(scans_fpaths) == 0:
-        warn(
-            "No *scans.tsv files found. Currently, "
-            "we do not generate a report without the scans.tsv files."
-        )
+        pattern = f"**/ses-{session}/*_scans.tsv"
+    
+    scans_fpaths = list(root.glob(pattern))
+    
+    if not scans_fpaths:
         return dict()
-
-    logger.info(f"Summarizing scans.tsv files {scans_fpaths}...")
-
-    # summarize sidecar.json, channels.tsv template
-    sidecar_dict = _summarize_sidecar_json(root, scans_fpaths)
-    channels_dict = _summarize_channels_tsv(root, scans_fpaths)
-    template_dict = dict()
-    template_dict.update(**sidecar_dict)
-    template_dict.update(**channels_dict)
-
+    
+    # Get summary from sidecar JSON files
+    template_dict = _summarize_sidecar_json(root, scans_fpaths)
+    
+    # Get summary from channels.tsv files if available
+    channels_summary = _summarize_channels_tsv(root, scans_fpaths)
+    template_dict.update(channels_summary)
+    
     return template_dict
 
 
