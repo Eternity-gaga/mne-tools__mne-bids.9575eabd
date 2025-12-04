@@ -434,17 +434,23 @@ class BIDSPath:
         data_path : pathlib.Path
             The path of the BIDS directory.
         """
-        # Create the data path based on the available entities:
-        # root, subject, session, and datatype
-        data_path = "" if self.root is None else self.root
+        parts = []
+        if self.root is not None:
+            parts.append(self.root)
+    
         if self.subject is not None:
-            data_path = op.join(data_path, f"sub-{self.subject}")
+            parts.append(f'sub-{self.subject}')
+        
         if self.session is not None:
-            data_path = op.join(data_path, f"ses-{self.session}")
-        # datatype will allow 'meg', 'eeg', 'ieeg', 'anat'
+            parts.append(f'ses-{self.session}')
+        
         if self.datatype is not None:
-            data_path = op.join(data_path, self.datatype)
-        return Path(data_path)
+            parts.append(self.datatype)
+        
+        if not parts:  # No entities set
+            return Path('.')
+        
+        return Path(*parts)
 
     @property
     def subject(self) -> str | None:
