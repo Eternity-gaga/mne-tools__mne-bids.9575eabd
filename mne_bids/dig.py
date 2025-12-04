@@ -223,55 +223,63 @@ def _write_optodes_tsv(raw, fname, overwrite=False, verbose=True):
     verbose : bool
         Set verbose output to True or False.
     """
-    picks = _picks_to_idx(raw.info, "fnirs", exclude=[], allow_empty=True)
-    sources = np.zeros(picks.shape)
-    detectors = np.zeros(picks.shape)
-    for ii in picks:
-        # NIRS channel names take a specific form in MNE-Python.
-        # The channel names always reflect the source and detector
-        # pair, followed by the wavelength frequency.
-        # The following code extracts the source and detector
-        # numbers from the channel name.
-        ch1_name_info = re.match(r"S(\d+)_D(\d+) (\d+)", raw.info["chs"][ii]["ch_name"])
-        sources[ii] = ch1_name_info.groups()[0]
-        detectors[ii] = ch1_name_info.groups()[1]
-    unique_sources = np.unique(sources)
-    n_sources = len(unique_sources)
-    unique_detectors = np.unique(detectors)
-    names = np.concatenate(
-        (
-            ["S" + str(s) for s in unique_sources.astype(int)],
-            ["D" + str(d) for d in unique_detectors.astype(int)],
-        )
-    )
+    # Get all NIRS channels
+    picks = _picks_to_idx(raw.info, 'fnirs', exclude=[], allow_empty=True)
+    if len(picks) == 0:
+        raise RuntimeError('No NIRS channels found in raw object')
 
-    xs = np.zeros(names.shape)
-    ys = np.zeros(names.shape)
-    zs = np.zeros(names.shape)
-    for i, source in enumerate(unique_sources):
-        s_idx = np.where(sources == source)[0][0]
-        xs[i] = raw.info["chs"][s_idx]["loc"][3]
-        ys[i] = raw.info["chs"][s_idx]["loc"][4]
-        zs[i] = raw.info["chs"][s_idx]["loc"][5]
-    for i, detector in enumerate(unique_detectors):
-        d_idx = np.where(detectors == detector)[0][0]
-        xs[i + n_sources] = raw.info["chs"][d_idx]["loc"][6]
-        ys[i + n_sources] = raw.info["chs"][d_idx]["loc"][7]
-        zs[i + n_sources] = raw.info["chs"][d_idx]["loc"][8]
+    # Extract source and detector positions
+    sources = set()
+    detectors = set()
+    for ch in picks:
+        ch_name = raw.info['chs'][ch]['ch_name']
+        # NIRS channel names typically follow pattern like 'S1_D1 760'
+        match = re.match(r'^S(\d+)_D(\d+)', ch_name)
+        if match:
+            sources.add(f'S{match.group(1)}')
+            detectors.add(f'D{match.group(2)}')
 
-    ch_data = {
-        "name": names,
-        "type": np.concatenate(
-            (
-                np.full(len(unique_sources), "source"),
-                np.full(len(unique_detectors), "detector"),
+    # Create lists for each column
+    names = sorted(sources) + sorted(detectors)
+    types = (['source'] * len(sources)) + (['detector'] * len(detectors))
+    
+    # Initialize position data with n/a
+    x = ['n/a'] * len(names)
+    y = ['n/a'] * len(names)
+    z = ['n/a'] * len(names)
+    
+    # Try to get positions from raw object
+    for idx, name in enumerate(names):
+        # Look for digitization points matching the optode name
+        for d in raw.info['dig']:
+            if d['kind'] == FIFF.FIFFV_POINT_EEG and d['ident'] == idx + 1:
+                x[idx] = d['r'][0]
+                y[idx] = d['r'][1]
+                z[idx] = d['r'][2]
+                break
+
+    # Create OrderedDict to write to tsv file
+    data = OrderedDict([
+        ('name', names),
+        ('type', types),
+        ('x', x),
+        ('y', y),
+        ('z', z),
+    ])
+
+    # Check if file exists and handle overwrite
+    if Path(fname).exists() and not overwrite:
+        existing_data = _from_tsv(fname)
+        if any([list(map(str, vals1)) != list(vals2)
+                for vals1, vals2 in zip(data.values(), existing_data.values())]):
+            raise RuntimeError(
+                f"Trying to write optodes.tsv, but it already exists at {fname} "
+                f"and the contents do not match. You must differentiate this "
+                f'optodes.tsv file from the existing one, or set "overwrite" '
+                f'to True.'
             )
-        ),
-        "x": xs,
-        "y": ys,
-        "z": zs,
-    }
-    _write_tsv(fname, ch_data, overwrite, verbose)
+
+    _write_tsv(fname, data, overwrite=True)
 
 
 def _write_coordsystem_json(
