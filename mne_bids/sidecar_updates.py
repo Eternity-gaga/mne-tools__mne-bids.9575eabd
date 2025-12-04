@@ -232,8 +232,6 @@ def update_anat_landmarks(
             f'Can only operate on "T1w" and "FLASH" images, but the bids_path '
             f"suffix indicates: {bids_path_mri.suffix}"
         )
-
-    valid_extensions = (".nii", ".nii.gz")
     tried_paths = []
     file_exists = False
     if bids_path_mri.extension is None:
@@ -272,19 +270,11 @@ def update_anat_landmarks(
         )
 
     positions = landmarks.get_positions()
-    coord_frame = positions["coord_frame"]
     if coord_frame != "mri_voxel":
         raise ValueError(
             f"The landmarks must be specified in MRI voxel coordinates, but "
             f'provided DigMontage is in "{coord_frame}"'
         )
-
-    # Extract the cardinal points
-    name_to_coords_map = {
-        "LPA": positions["lpa"],
-        "NAS": positions["nasion"],
-        "RPA": positions["rpa"],
-    }
 
     # Check if coordinates for any cardinal point are missing, and convert to
     # a list so we can easily store the data in JSON format
@@ -305,8 +295,6 @@ def update_anat_landmarks(
             f"following points are missing: "
             f'{", ".join(missing_points)}'
         )
-
-    bids_path_json = bids_path.copy().update(extension=".json")
     if not bids_path_json.fpath.exists():  # Must exist before we can update it
         _write_json(bids_path_json.fpath, dict())
 
@@ -318,7 +306,6 @@ def update_anat_landmarks(
             f"{bids_path_json.fpath.name}",
             error_klass=KeyError,
         )
-        mri_json["AnatomicalLandmarkCoordinates"] = dict()
 
     for name, coords in name_to_coords_map.items():
         if kind is not None:
