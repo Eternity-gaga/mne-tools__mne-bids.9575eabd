@@ -1568,15 +1568,6 @@ def _parse_ext(raw_fname):
 
 
 def _infer_datatype_from_path(fname: Path):
-    # get the parent
-    if fname.exists():
-        datatype = fname.parent.name
-        if any([datatype.startswith(entity) for entity in ["sub", "ses"]]):
-            datatype = None
-    elif fname.stem.split("_")[-1] in ("meg", "eeg", "ieeg"):
-        datatype = fname.stem.split("_")[-1]
-    else:
-        datatype = None
 
     return datatype
 
