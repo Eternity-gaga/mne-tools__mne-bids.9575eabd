@@ -702,23 +702,6 @@ class BIDSPath:
         paths_to_update = {}
         subjects_paths_to_delete = []
         participants_tsv_fpath = None
-        for bids_path in paths_matched:
-            paths_to_delete.append(bids_path)
-            # if a datatype is present, then check
-            # if a scan is deleted or not
-            if bids_path.datatype is not None:
-                # read in the corresponding scans file
-                scans_fpath = (
-                    bids_path.copy()
-                    .update(datatype=None)
-                    .find_matching_sidecar(
-                        suffix="scans",
-                        extension=".tsv",
-                        on_error="raise",
-                    )
-                )
-                paths_to_update.setdefault(scans_fpath, []).append(bids_path)
-            subjects.add(bids_path.subject)
 
         files_to_delete = set(p.fpath for p in paths_to_delete)
         for subject in subjects:
@@ -781,10 +764,6 @@ class BIDSPath:
             _to_tsv(scans_tsv, scans_fpath)
 
         subjects_to_delete = []
-        for subj_path in subjects_paths_to_delete:
-            if subj_path.directory.exists():
-                sh.rmtree(subj_path.directory)
-            subjects_to_delete.append(subj_path.subject)
         if subjects_to_delete and participants_tsv_fpath.exists():
             participants_tsv = _from_tsv(participants_tsv_fpath)
             participants_tsv = _drop(
