@@ -98,8 +98,8 @@ def inspect_dataset(
     ...                 l_freq=1, h_freq=30)
     """
     allowed_extensions = set(
-        ALLOWED_DATATYPE_EXTENSIONS["meg"]
-        + ALLOWED_DATATYPE_EXTENSIONS["eeg"]
+        ALLOWED_DATATYPE_EXTENSIONS["eeg"]
+        + ALLOWED_DATATYPE_EXTENSIONS["meg"]
         + ALLOWED_DATATYPE_EXTENSIONS["ieeg"]
     )
 
