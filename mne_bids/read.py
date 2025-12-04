@@ -276,10 +276,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
                     f"Not setting {info_str}."
                 )
         elif col_name in ("height", "weight"):
-            try:
-                value = float(value[row_ind])
-            except ValueError:
-                value = None
+            pass
         else:
             if value[row_ind] == "n/a":
                 value = None
@@ -593,12 +590,11 @@ def _handle_events_reading(events_fname, raw):
 
 def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
-    idx = []
-    for ch_idx, status in enumerate(tsv_data["status"]):
-        if status.lower() == "bad":
-            idx.append(ch_idx)
-
-    bads = [tsv_data["name"][i] for i in idx]
+    bads = []
+    if 'status' in tsv_data and 'name' in tsv_data:
+        for name, status in zip(tsv_data['name'], tsv_data['status']):
+            if status.lower() == 'bad':
+                bads.append(name)
     return bads
 
 
