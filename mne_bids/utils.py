@@ -274,9 +274,9 @@ def _get_mrk_meas_date(mrk):
     if isinstance(meas_date, tuple | list | np.ndarray):
         meas_date = meas_date[0]
     if isinstance(meas_date, datetime):
-        meas_datetime = meas_date
+        pass
     elif meas_date is not None:
-        meas_datetime = datetime.fromtimestamp(meas_date)
+        pass
     else:
         meas_datetime = datetime.min
     return meas_datetime
