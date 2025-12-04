@@ -400,14 +400,6 @@ class BIDSPath:
     def basename(self):
         """Path basename."""
         basename = []
-        for key, val in self.entities.items():
-            if val is not None and key != "datatype":
-                # convert certain keys to shorthand
-                long_to_short_entity = {
-                    val: key for key, val in ALLOWED_PATH_ENTITIES_SHORT.items()
-                }
-                key = long_to_short_entity[key]
-                basename.append(f"{key}-{val}")
 
         if self.suffix is not None:
             if self.extension is not None:
