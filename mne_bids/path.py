@@ -501,7 +501,7 @@ class BIDSPath:
         self.update(processing=value)
 
     @property
-    def recording(self) -> str | None:
+    def recording(self) ->(str | None):
         """The recording name."""
         return self._recording
 
