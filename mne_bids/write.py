@@ -156,12 +156,6 @@ def _channels_tsv(raw, fname, overwrite=False):
         units = [_unit2human.get(ch_i["unit"], "n/a") for ch_i in raw.info["chs"]]
         units = [u if u not in ["NA"] else "n/a" for u in units]
 
-    # Translate from MNE to BIDS unit naming
-    for idx, mne_unit in enumerate(units):
-        if mne_unit in UNITS_MNE_TO_BIDS_MAP:
-            bids_unit = UNITS_MNE_TO_BIDS_MAP[mne_unit]
-            units[idx] = bids_unit
-
     n_channels = raw.info["nchan"]
     sfreq = raw.info["sfreq"]
 
