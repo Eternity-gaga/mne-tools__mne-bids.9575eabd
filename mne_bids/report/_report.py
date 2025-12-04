@@ -72,15 +72,27 @@ def _summarize_participant_hand(hands):
 
 
 def _summarize_participant_sex(sexs):
+    """Summarize participant sex/gender distribution.
+    
+    Parameters
+    ----------
+    sexs : list of str
+        List of sex/gender values for participants. Values should be "M", "F", or "n/a".
+        
+    Returns
+    -------
+    str
+        String summarizing the sex/gender distribution of participants.
+    """
     n_unknown = len([sex for sex in sexs if sex == "n/a"])
 
     if n_unknown == len(sexs):
-        return "sex were all unknown"
+        return "sexes were all unknown"
 
-    n_males = len([sex for sex in sexs if sex.upper() == "M"])
-    n_females = len([sex for sex in sexs if sex.upper() == "F"])
+    n_male = len([sex for sex in sexs if sex.upper() == "M"])
+    n_female = len([sex for sex in sexs if sex.upper() == "F"])
 
-    return f"comprised of {n_males} male and {n_females} female participants"
+    return f"comprised of {n_male} male and {n_female} female participants"
 
 
 def _length_recording_str(length_recordings):
