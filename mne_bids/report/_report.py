@@ -495,15 +495,6 @@ def make_report(root, session=None, verbose=None):
     dataset_agnostic_summary = scans_summary.copy()
     dataset_agnostic_summary["system"] = _pretty_str(modalities)
 
-    # turn off 'recommended' report summary
-    # if files are not available to summarize
-    if not participant_summary:
-        participants_info = ""
-    else:
-        particpants_info_template = jinja_env.get_template("participants.jinja")
-        participants_info = particpants_info_template.render(**participant_summary)
-        logger.info(f"The participant template found: {participants_info}")
-
     if not scans_summary:
         datatype_agnostic_info = ""
     else:
