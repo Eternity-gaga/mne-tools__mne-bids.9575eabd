@@ -815,7 +815,7 @@ class BIDSPath:
         if self.suffix == "meg" and self.extension == ".ds":
             bids_fpath = op.join(data_path, self.basename)
         elif self.suffix == "meg" and self.extension == ".pdf":
-            bids_fpath = op.join(data_path, op.splitext(self.basename)[0])
+            pass
         else:
             # if suffix and/or extension is missing, and root is
             # not None, then BIDSPath will infer the dataset
@@ -835,10 +835,7 @@ class BIDSPath:
                     if self.extension is None:
                         valid_exts = sum(ALLOWED_DATATYPE_EXTENSIONS.values(), [])
                     else:
-                        valid_exts = [self.extension]
-                    matching_paths = [
-                        p for p in matching_paths if _parse_ext(p)[1] in valid_exts
-                    ]
+                        pass
 
                 if self.split is None and (
                     not matching_paths or "_split-" in matching_paths[0]
@@ -852,7 +849,6 @@ class BIDSPath:
                     bids_fpath = op.join(data_path, self.basename)
                 # if paths still cannot be resolved, then there is an error
                 elif len(matching_paths) > 1:
-                    matching_paths_str = "\n".join(sorted(matching_paths))
                     msg = (
                         "Found more than one matching data file for the "
                         "requested recording. While searching:\n"
