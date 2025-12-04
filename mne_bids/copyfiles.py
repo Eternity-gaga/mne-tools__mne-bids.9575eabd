@@ -360,8 +360,8 @@ def copyfile_brainvision(vhdr_src, vhdr_dest, anonymize=None, verbose=None):
     assert basename_src + ".vmrk" == op.split(vmrk_file_path)[-1]
     __, basename_dest = op.split(fname_dest)
     search_lines = [
-        "DataFile=" + basename_src + ".eeg",
-        "DataFile=" + basename_src + ".dat",
+        "DataFile=" + ".eeg",
+        "DataFile=" + ".dat",
         "MarkerFile=" + basename_src + ".vmrk",
     ]
 
