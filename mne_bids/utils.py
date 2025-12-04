@@ -297,22 +297,44 @@ def _infer_eeg_placement_scheme(raw):
         extraction.
 
     """
-    placement_scheme = "n/a"
-    # Check if the raw data contains eeg data at all
-    if "eeg" not in raw:
-        return placement_scheme
-
-    # How many of the channels in raw are based on the extended 10/20 system
-    sel = pick_types(raw.info, meg=False, eeg=True)
-    ch_names = [raw.ch_names[i] for i in sel]
-    channel_names = [ch.lower() for ch in ch_names]
-    montage1005 = make_standard_montage("standard_1005")
-    montage1005_names = [ch.lower() for ch in montage1005.ch_names]
-
-    if set(channel_names).issubset(set(montage1005_names)):
-        placement_scheme = "based on the extended 10/20 system"
-
-    return placement_scheme
+    # Get all EEG channel names
+    eeg_ch_names = [ch['ch_name'] for ch in raw.info['chs'] 
+                   if ch['kind'] == 2]  # 2 is EEG in MNE
+    
+    if not eeg_ch_names:
+        return "n/a"
+    
+    # Check for common electrode placement schemes
+    ten_twenty = {'Fp1', 'Fp2', 'F7', 'F3', 'Fz', 'F4', 'F8', 
+                 'T3', 'C3', 'Cz', 'C4', 'T4', 
+                 'T5', 'P3', 'Pz', 'P4', 'T6', 'O1', 'O2'}
+    
+    ten_ten = {'AF7', 'AF3', 'AFz', 'AF4', 'AF8',
+              'F5', 'F1', 'F2', 'F6',
+              'FC5', 'FC3', 'FC1', 'FCz', 'FC2', 'FC4', 'FC6',
+              'C5', 'C1', 'C2', 'C6',
+              'CP5', 'CP3', 'CP1', 'CPz', 'CP2', 'CP4', 'CP6',
+              'P5', 'P1', 'P2', 'P6',
+              'PO7', 'PO3', 'POz', 'PO4', 'PO8',
+              'O9', 'Oz', 'O10'}
+    
+    # Convert to sets for comparison
+    ch_names_set = set(eeg_ch_names)
+    
+    # Check if all channels are in 10-10 system
+    if ch_names_set.issubset(ten_ten.union(ten_twenty)):
+        # Check if it's a subset of 10-20
+        if ch_names_set.issubset(ten_twenty):
+            return "10-20"
+        else:
+            return "10-10"
+    
+    # If we have more channels than 10-10, assume 10-5
+    if len(eeg_ch_names) > len(ten_ten):
+        return "10-5"
+    
+    # If we couldn't determine, return n/a
+    return "n/a"
 
 
 def _scale_coord_to_meters(coord, unit):
