@@ -120,10 +120,6 @@ def _replace_md5(fname):
     # adapted from sphinx-gallery
     assert fname.endswith(".new")
     fname_old = fname[:-4]
-    if os.path.isfile(fname_old) and hashfunc(fname) == hashfunc(fname_old):
-        os.remove(fname)
-    else:
-        shutil.move(fname, fname_old)
 
 
 # This is useful for testing/iterating to see what the result looks like
