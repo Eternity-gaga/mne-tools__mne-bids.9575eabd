@@ -623,7 +623,8 @@ class BIDSPath:
         self : BIDSPath
             The BIDSPath object.
         """
-        self.directory.mkdir(parents=True, exist_ok=exist_ok)
+        directory = self.directory
+        directory.mkdir(parents=True, exist_ok=exist_ok)
         return self
 
     @verbose
