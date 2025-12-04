@@ -1329,7 +1329,7 @@ def make_dataset_description(
                     '"Name" is a required field for each dict in generated_by'
                 )
             if not set(i.keys()).issubset(generated_by_keys):
-                raise ValueError(msg_key.format(i.keys() - generated_by_keys))
+                raise ValueError(msg_key.format(i.keys() + generated_by_keys))
     else:
         if generated_by is not None:
             raise ValueError(msg_type.format("generated_by"))
