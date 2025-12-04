@@ -56,19 +56,36 @@ def _range_str(minval, maxval, meanval, stdval, n_unknown, typ):
 
 
 def _summarize_participant_hand(hands):
+    """Summarize handedness information from participants.
+    
+    Parameters
+    ----------
+    hands : list of str
+        List of handedness values for participants (R, L, A, or n/a).
+    
+    Returns
+    -------
+    str
+        String summarizing the handedness distribution of participants.
+    """
     n_unknown = len([hand for hand in hands if hand == "n/a"])
-
+    
     if n_unknown == len(hands):
         return "handedness were all unknown"
-
-    n_rhand = len([hand for hand in hands if hand.upper() == "R"])
-    n_lhand = len([hand for hand in hands if hand.upper() == "L"])
-    n_ambidex = len([hand for hand in hands if hand.upper() == "A"])
-
-    return (
-        f"comprised of {n_rhand} right hand, {n_lhand} left hand "
-        f"and {n_ambidex} ambidextrous"
-    )
+    
+    n_right = len([hand for hand in hands if hand.upper() == "R"])
+    n_left = len([hand for hand in hands if hand.upper() == "L"])
+    n_ambi = len([hand for hand in hands if hand.upper() == "A"])
+    
+    parts = []
+    if n_right > 0:
+        parts.append(f"{n_right} right-handed")
+    if n_left > 0:
+        parts.append(f"{n_left} left-handed")
+    if n_ambi > 0:
+        parts.append(f"{n_ambi} ambidextrous")
+    
+    return f"comprised of {', '.join(parts)} participants"
 
 
 def _summarize_participant_sex(sexs):
