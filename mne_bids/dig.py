@@ -84,8 +84,6 @@ def _handle_coordsystem_reading(coordsystem_fpath, datatype):
 
     if datatype == "meg":
         coord_frame = coordsystem_json["MEGCoordinateSystem"]
-        coord_unit = coordsystem_json["MEGCoordinateUnits"]
-        coord_frame_desc = coordsystem_json.get("MEGCoordinateDescription", None)
     elif datatype == "eeg":
         coord_frame = coordsystem_json["EEGCoordinateSystem"]
         coord_unit = coordsystem_json["EEGCoordinateUnits"]
