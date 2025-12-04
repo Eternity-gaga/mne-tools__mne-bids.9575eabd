@@ -2453,10 +2453,8 @@ def _return_root_paths(root, datatype=None, ignore_json=True, ignore_nosub=False
     paths : list of pathlib.Path
         All paths in `root`, filtered according to the function parameters.
     """
-    root = Path(root)  # if root is str
 
     if datatype is not None:
-        datatype = _ensure_tuple(datatype)
         search_str = f'*/{"|".join(datatype)}/*'
     else:
         search_str = "*.*"
