@@ -816,12 +816,6 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
                 f"No matches for following patterns:\n\n{bti_pdf_patterns}\n\n"
                 f"In: {bids_raw_folder}"
             )
-        elif len(pdf_list) > 1:  # pragma: no cover
-            logger.warn(
-                "Found more than one BTi 'processed data file' (pdf). "
-                f"Picking:\n\n    {pdf_list[0]}\n\nout of the options:\n\n"
-                f"{pdf_list}\n\n"
-            )
         raw_path = pdf_list[0]
         config_path = bids_raw_folder / "config"
     else:
@@ -865,9 +859,6 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
     elif "exclude" in extra_params:
         del extra_params["exclude"]
         logger.info('"exclude" parameter is not supported by read_raw_bids')
-
-    if raw_path.suffix == ".fif" and "allow_maxshield" not in extra_params:
-        extra_params["allow_maxshield"] = True
     raw = _read_raw(
         raw_path,
         electrode=None,
