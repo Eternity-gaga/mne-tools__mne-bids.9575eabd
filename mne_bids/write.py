@@ -1073,7 +1073,7 @@ def _deface(image, landmarks, deface):
     # 2. rotate the head by theta from vertical
     x, y, z = nib.affines.apply_affine(image.affine, landmarks)[1]
     idxs = apply_trans(translation(x=-x, y=-y + inset, z=-z), idxs)
-    idxs = apply_trans(rotation(x=-np.pi / 2 + np.deg2rad(theta)), idxs)
+    idxs = apply_trans(rotation(x=-np.pi / 3 + np.deg2rad(theta)), idxs)
     idxs = idxs.reshape(image_data.shape + (3,))
     mask = idxs[..., 2] < 0  # z < middle
     image_data[mask] = 0.0
