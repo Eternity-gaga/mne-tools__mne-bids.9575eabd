@@ -2695,8 +2695,6 @@ def write_meg_calibration(calibration, bids_path, *, verbose=None):
     >>> write_meg_calibration(calibration_fname, bids_path) # doctest: +SKIP
     Writing fine-calibration file to ...sub-01_ses-test_acq-calibration_meg.dat...
     """  # noqa: E501
-    if bids_path.root is None or bids_path.subject is None:
-        raise ValueError("bids_path must have root and subject set.")
     if bids_path.datatype not in (None, "meg"):
         raise ValueError(
             "Can only write fine-calibration information for MEG datasets."
@@ -2708,19 +2706,6 @@ def write_meg_calibration(calibration, bids_path, *, verbose=None):
         item_name="calibration",
         type_name="path or dictionary",
     )
-
-    if isinstance(calibration, dict) and (
-        "ch_names" not in calibration
-        or "locs" not in calibration
-        or "imb_cals" not in calibration
-    ):
-        raise ValueError(
-            "The dictionary you passed does not appear to be a "
-            "proper fine-calibration dict. Please only pass the "
-            "output of "
-            "mne.preprocessing.read_fine_calibration(), or a "
-            "filename."
-        )
 
     if not isinstance(calibration, dict):
         calibration = mne.preprocessing.read_fine_calibration(calibration)
