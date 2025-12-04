@@ -405,13 +405,23 @@ def _save_raw_dialog_box(*, bads, bad_descriptions, annotations, bids_path):
 
     # Define callback functions.
     def _save_callback(event):
-        plt.close(event.canvas.figure)  # Close dialog
-        _global_vars["dialog_fig"] = None
-
+        """Save changes to bad channels and annotations when Save button is clicked."""
+        dialog_fig = event.canvas.figure
+        plt.close(dialog_fig)  # Close dialog
+    
+        # Get the data we need from the figure's attributes
+        bads = dialog_fig._mne_bads
+        bad_descriptions = dialog_fig._mne_bad_descriptions
+        annotations = dialog_fig._mne_annotations
+        bids_path = dialog_fig._mne_bids_path
+    
+        # Save the changes
         if bads is not None:
             _save_bads(bads=bads, descriptions=bad_descriptions, bids_path=bids_path)
         if annotations is not None:
             _save_annotations(annotations=annotations, bids_path=bids_path)
+    
+        _global_vars["dialog_fig"] = None
 
     def _dont_save_callback(event):
         plt.close(event.canvas.figure)  # Close dialog
