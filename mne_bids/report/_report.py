@@ -42,17 +42,42 @@ def _pretty_str(listed):
 
 
 def _range_str(minval, maxval, meanval, stdval, n_unknown, typ):
-    if minval == "n/a":
-        return "ages all unknown"
-
+    """Create a string describing a range of values with statistics.
+    
+    Parameters
+    ----------
+    minval : float | str
+        The minimum value or "n/a" if not available.
+    maxval : float | str
+        The maximum value or "n/a" if not available.
+    meanval : float | str
+        The mean value or "n/a" if not available.
+    stdval : float | str
+        The standard deviation or "n/a" if not available.
+    n_unknown : int
+        Number of unknown values.
+    typ : str
+        The type of values being described (e.g., "age").
+        
+    Returns
+    -------
+    str
+        A string describing the range and statistics.
+    """
+    if minval == "n/a" or maxval == "n/a":
+        return f"{typ} were all unknown"
+    
+    parts = [
+        f"ranged from {minval} to {maxval}",
+        f"mean = {meanval}",
+        f"std = {stdval}"
+    ]
+    range_str = ", ".join(parts)
+    
     if n_unknown > 0:
-        unknown_str = f"; {n_unknown} with unknown {typ}"
-    else:
-        unknown_str = ""
-    return (
-        f"ages ranged from {round(minval, 2)} to {round(maxval, 2)} "
-        f"(mean = {round(meanval, 2)}, std = {round(stdval, 2)}{unknown_str})"
-    )
+        range_str += f", with {n_unknown} unknown"
+    
+    return range_str
 
 
 def _summarize_participant_hand(hands):
