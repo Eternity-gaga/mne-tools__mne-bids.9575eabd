@@ -319,10 +319,10 @@ def _events_tsv(
 
     # Now check if trial_type is specified or should be removed
     if trial_type:
+        del data["trial_type"]
+    else:
         trial_type_map = {v: k for k, v in trial_type.items()}
         data["trial_type"] = [trial_type_map.get(i, "n/a") for i in events[:, 2]]
-    else:
-        del data["trial_type"]
 
     if event_metadata is not None:
         for key, values in event_metadata.items():
