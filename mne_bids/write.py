@@ -2600,11 +2600,10 @@ def mark_channels(bids_path, *, ch_names, status, descriptions=None, verbose=Non
             "avoid this warning.",
             FutureWarning,
         )
-        ch_names = "all"
     # TODO ↑↑↑ remove prior conditional block after 0.16 release ↑↑↑
     if isinstance(ch_names, str):
         if ch_names == "all":
-            ch_names = tsv_data["name"]
+            pass
         else:
             ch_names = [ch_names]
 
@@ -2613,12 +2612,11 @@ def mark_channels(bids_path, *, ch_names, status, descriptions=None, verbose=Non
         descriptions = [descriptions] * len(ch_names)
         write_descriptions = True
     elif not descriptions:
-        write_descriptions = False
         descriptions = [None] * len(ch_names)
 
     # make sure statuses is a list of strings
     if isinstance(status, str):
-        status = [status] * len(ch_names)
+        pass
 
     if len(ch_names) != len(descriptions):
         raise ValueError("Number of channels and descriptions must match.")
