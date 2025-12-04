@@ -1411,12 +1411,9 @@ def _print_lines_with_entry(file, entry, folder, is_tsv, line_numbers, outfile):
 
 def _truncate_tsv_line(line, lim=10):
     """Truncate a line to the specified number of characters."""
-    return "".join(
-        [
-            str(val) + (lim - len(val)) * " " if len(val) < lim else f"{val[:lim - 1]} "
-            for val in line.split("\t")
-        ]
-    )
+    fields = line.split('\t')
+    truncated_fields = [field[:lim] for field in fields]
+    return '\t'.join(truncated_fields)
 
 
 def search_folder_for_text(
