@@ -561,7 +561,35 @@ class BIDSPath:
 
     @split.setter
     def split(self, value):
-        self.update(split=value)
+        """Set the split of the continuous recording file for ``.fif`` data.
+
+        Parameters
+        ----------
+        value : str | int | None
+            The split number to set. Should be a positive integer or string
+            representation of one. If None, clears the split entity.
+        
+        Notes
+        -----
+        The split entity is used to indicate which part of a split continuous
+        recording file this path represents. The value will be automatically
+        formatted with two digits (e.g., 1 becomes '01').
+        """
+        if value is not None:
+            if isinstance(value, str):
+                if not value.isdigit():
+                    raise ValueError(f'split must be a positive integer, got {value}')
+                value = int(value)
+            elif isinstance(value, int):
+                if value <= 0:
+                    raise ValueError(f'split must be positive, got {value}')
+            else:
+                raise ValueError(f'split must be str or int, got {type(value)}')
+        
+            # Format with two digits
+            value = f'{value:02d}'
+    
+        self._split = value
 
     @property
     def extension(self) -> str | None:
