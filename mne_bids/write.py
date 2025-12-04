@@ -1030,59 +1030,77 @@ def _sidecar_json(
 
 
 def _deface(image, landmarks, deface):
-    nib = _import_nibabel("deface MRIs")
+    """Deface an MRI image using landmarks.
 
-    inset, theta = (5, 15.0)
-    if isinstance(deface, dict):
-        if "inset" in deface:
-            inset = deface["inset"]
-        if "theta" in deface:
-            theta = deface["theta"]
+    Parameters
+    ----------
+    image : nibabel.spatialimages.SpatialImage
+        The MRI image to deface.
+    landmarks : np.ndarray, shape (3, 3)
+        The MRI voxel landmark data: rows LPA, NAS, RPA, columns x, y, z.
+    deface : bool | dict
+        If True, use default defacing parameters. If dict, can contain:
+        - 'inset': how far back in voxels to start defacing relative to nasion
+        - 'theta': angle of defacing shear in degrees relative to vertical
 
-    if not _is_numeric(inset):
-        raise ValueError(f"inset must be numeric (float, int). Got {type(inset)}")
-
-    if not _is_numeric(theta):
-        raise ValueError(f"theta must be numeric (float, int). Got {type(theta)}")
-
-    if inset < 0:
-        raise ValueError("inset should be positive, Got {inset}")
-
-    if not 0 <= theta < 90:
-        raise ValueError("theta should be between 0 and 90 degrees. Got {theta}")
-
-    # get image data, make a copy
-    image_data = image.get_fdata().copy()
-
-    # make indices to move around so that the image doesn't have to
-    idxs = np.meshgrid(
-        np.arange(image_data.shape[0]),
-        np.arange(image_data.shape[1]),
-        np.arange(image_data.shape[2]),
-        indexing="ij",
-    )
-    idxs = np.array(idxs)  # (3, *image_data.shape)
-    idxs = np.transpose(idxs, [1, 2, 3, 0])  # (*image_data.shape, 3)
-    idxs = idxs.reshape(-1, 3)  # (n_voxels, 3)
-
-    # convert to RAS by applying affine
-    idxs = nib.affines.apply_affine(image.affine, idxs)
-
-    # now comes the actual defacing
-    # 1. move center of voxels to (nasion - inset)
-    # 2. rotate the head by theta from vertical
-    x, y, z = nib.affines.apply_affine(image.affine, landmarks)[1]
-    idxs = apply_trans(translation(x=-x, y=-y + inset, z=-z), idxs)
-    idxs = apply_trans(rotation(x=-np.pi / 2 + np.deg2rad(theta)), idxs)
-    idxs = idxs.reshape(image_data.shape + (3,))
-    mask = idxs[..., 2] < 0  # z < middle
-    image_data[mask] = 0.0
-
-    # smooth decided against for potential lack of anonymizaton
-    # https://gist.github.com/alexrockhill/15043928b716a432db3a84a050b241ae
-
-    image = nib.Nifti1Image(image_data, image.affine, image.header)
-    return image
+    Returns
+    -------
+    image : nibabel.spatialimages.SpatialImage
+        The defaced MRI image.
+    """
+    import nibabel as nib
+    import numpy as np
+    
+    # Get default parameters if needed
+    if isinstance(deface, bool):
+        deface = dict(inset=5, theta=15)
+    
+    inset = deface.get('inset', 5)
+    theta = np.deg2rad(deface.get('theta', 15))
+    
+    # Get image data and affine
+    data = image.get_fdata()
+    affine = image.affine
+    
+    # Get landmarks
+    nas = landmarks[1]  # nasion is second row
+    lpa = landmarks[0]  # left preauricular is first row
+    rpa = landmarks[2]  # right preauricular is third row
+    
+    # Create mask for voxels to keep (not defaced)
+    mask = np.ones(data.shape, dtype=bool)
+    
+    # Calculate mid-sagittal plane
+    sag = (lpa + rpa) / 2
+    
+    # Create shear transform matrix
+    shear = np.array([
+        [1, 0, 0, 0],
+        [0, 1, -np.tan(theta), 0],
+        [0, 0, 1, 0],
+        [0, 0, 0, 1]
+    ])
+    
+    # Apply defacing
+    for i in range(data.shape[0]):  # x
+        for j in range(data.shape[1]):  # y
+            for k in range(data.shape[2]):  # z
+                vox = np.array([i, j, k, 1])
+                
+                # Check if voxel is behind nasion (plus inset)
+                if vox[0] > (nas[0] - inset):
+                    # Apply shear transform
+                    vox_sheared = np.dot(shear, vox)
+                    
+                    # Check if voxel is outside head (left of mid-sagittal plane)
+                    if vox_sheared[1] < sag[1]:
+                        mask[i, j, k] = False
+    
+    # Apply mask to image data
+    data[~mask] = 0
+    
+    # Create new image with defaced data
+    return nib.Nifti1Image(data, affine)
 
 
 def _write_raw_fif(raw, bids_fname):
