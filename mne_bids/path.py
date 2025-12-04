@@ -1385,19 +1385,6 @@ def _print_lines_with_entry(file, entry, folder, is_tsv, line_numbers, outfile):
         prints to the console, else a string is printed to.
     """
     entry_lines = list()
-    with open(file, encoding="utf-8-sig") as fid:
-        if is_tsv:  # format tsv files nicely
-            header = _truncate_tsv_line(fid.readline())
-            if line_numbers:
-                header = f"1    {header}"
-            header = header.rstrip()
-        for i, line in enumerate(fid):
-            if entry in line:
-                if is_tsv:
-                    line = _truncate_tsv_line(line)
-                if line_numbers:
-                    line = str(i + 2) + (5 - len(str(i + 2))) * " " + line
-                entry_lines.append(line.rstrip())
     if entry_lines:
         print(op.relpath(file, folder), file=outfile)
         if is_tsv:
