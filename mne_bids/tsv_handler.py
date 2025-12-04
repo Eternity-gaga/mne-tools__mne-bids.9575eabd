@@ -73,20 +73,23 @@ def _contains_row(data, row_data):
     a match for the partial row data.
 
     """
-    mask = None
-    for key, row_value in row_data.items():
-        # if any of the columns don't even exist in the keys
-        # this data_value will return False
-        data_value = np.array(data.get(key))
-
-        # Cast row_value to the same dtype as data_value to avoid a NumPy
-        # FutureWarning, see
-        # https://github.com/mne-tools/mne-bids/pull/372
-        if data_value.size > 0:
-            row_value = np.array(row_value, dtype=data_value.dtype)
-        column_mask = np.isin(data_value, row_value)
-        mask = column_mask if mask is None else (mask & column_mask)
-    return np.any(mask)
+    if not data or not row_data:
+        return False
+    
+    # Get the number of rows (using first column's length)
+    n_rows = len(next(iter(data.values())))
+    
+    # Check each row
+    for i in range(n_rows):
+        match = True
+        for col, val in row_data.items():
+            if col not in data or data[col][i] != val:
+                match = False
+                break
+        if match:
+            return True
+    
+    return False
 
 
 def _drop(data, values, column):
