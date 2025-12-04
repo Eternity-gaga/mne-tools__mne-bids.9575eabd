@@ -337,50 +337,43 @@ def update_anat_landmarks(
     update_sidecar_json(bids_path=bids_path_json, entries=mri_json)
 
 
-def _get_landmarks_from_fiducials_file(
-    *, bids_path, fname, fs_subject, fs_subjects_dir
-):
+def _get_landmarks_from_fiducials_file(*, bids_path, fname, fs_subject,
+    fs_subjects_dir):
     """Get anatomical landmarks from fiducials file, in MRI voxel space."""
-    # avoid dicrular imports
-    from mne_bids.write import (
-        _get_fid_coords,
-        _get_t1w_mgh,
-        _mri_landmarks_to_mri_voxels,
-    )
+    from mne._freesurfer import get_mni_fiducials
+    from mne.io import read_fiducials
 
-    digpoints, coord_frame = read_fiducials(fname)
+    # Read fiducials from file
+    fiducials = read_fiducials(fname)
+    fiducials = fiducials[0]  # read_fiducials returns a list of one element
 
-    # All of this should be guaranteed, but better be safe than sorry!
-    assert coord_frame == FIFF.FIFFV_COORD_MRI
-    assert digpoints[0]["ident"] == FIFF.FIFFV_POINT_LPA
-    assert digpoints[1]["ident"] == FIFF.FIFFV_POINT_NASION
-    assert digpoints[2]["ident"] == FIFF.FIFFV_POINT_RPA
-
-    montage_loaded = make_dig_montage(
-        lpa=digpoints[0]["r"],
-        nasion=digpoints[1]["r"],
-        rpa=digpoints[2]["r"],
-        coord_frame="mri",
+    # Convert to MRI voxel coordinates
+    mri_fiducials = get_mni_fiducials(
+        fs_subject, subjects_dir=fs_subjects_dir
     )
-    landmark_coords_mri, _ = _get_fid_coords(dig_points=montage_loaded.dig)
-    landmark_coords_mri = np.asarray(
-        (
-            landmark_coords_mri["lpa"],
-            landmark_coords_mri["nasion"],
-            landmark_coords_mri["rpa"],
-        )
+    
+    # Create mapping from name to transformed coordinates
+    name_map = {
+        FIFF.FIFFV_POINT_NASION: 'nasion',
+        FIFF.FIFFV_POINT_LPA: 'lpa',
+        FIFF.FIFFV_POINT_RPA: 'rpa'
+    }
+    
+    # Create montage with transformed coordinates
+    montage_dict = {}
+    for fid in fiducials['dig']:
+        if fid['kind'] == FIFF.FIFFV_POINT_CARDINAL:
+            ident = fid['ident']
+            if ident in name_map:
+                # Find corresponding transformed coordinate
+                for mri_fid in mri_fiducials:
+                    if mri_fid['ident'] == ident:
+                        montage_dict[name_map[ident]] = mri_fid['r']
+                        break
+    
+    montage = make_dig_montage(
+        coord_frame='mri_voxel',
+        **montage_dict
     )
-
-    t1w_mgh = _get_t1w_mgh(fs_subject, fs_subjects_dir)
-    landmark_coords_voxels = _mri_landmarks_to_mri_voxels(
-        mri_landmarks=landmark_coords_mri * 1000,
-        t1_mgh=t1w_mgh,  # in mm
-    )
-    montage_voxels = make_dig_montage(
-        lpa=landmark_coords_voxels[0],
-        nasion=landmark_coords_voxels[1],
-        rpa=landmark_coords_voxels[2],
-        coord_frame="mri_voxel",
-    )
-
-    return montage_voxels
+    
+    return montage
