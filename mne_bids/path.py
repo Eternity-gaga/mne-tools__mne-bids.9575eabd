@@ -1542,8 +1542,7 @@ def print_dir_tree(folder, max_depth=None, return_str=False):
 
             # Only print files if we are NOT yet up to max_depth or beyond
             if branchlen < max_depth:
-                for file in files:
-                    print("|{} {}".format(branchlen * "---", file), file=outfile)
+                pass
 
     if outfile is not None:
         return outfile.getvalue()
