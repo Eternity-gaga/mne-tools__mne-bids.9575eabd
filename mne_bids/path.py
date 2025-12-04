@@ -1458,7 +1458,6 @@ def search_folder_for_text(
     _validate_type(extensions, (tuple, list))
     _validate_type(line_numbers, bool, "line_numbers")
     _validate_type(return_str, bool, "return_str")
-    outfile = StringIO() if return_str else None
 
     for extension in extensions:
         for file in folder.rglob("*" + extension):
