@@ -153,7 +153,7 @@ def _read_events(events, event_id, raw, bids_path=None):
             )
             # auto-add entries to `event_id` for "special" annotation values
             # (but only if they're needed)
-            if set(desc_without_id) & special_annots:
+            if special_annots & set(desc_without_id):
                 for annot in special_annots:
                     # use a value guaranteed to not be in use
                     event_id = {annot: max(event_id.values()) + 90000} | event_id
@@ -226,8 +226,8 @@ def _read_events(events, event_id, raw, bids_path=None):
 
     # Warn about missing events if not rest or empty-room data
     if (all_events.size == 0 and bids_path.task is not None) and (
-        not bids_path.task.startswith("rest")
-        or not (bids_path.subject == "emptyroom" and bids_path.task == "noise")
+        not (bids_path.task == "noise" and bids_path.subject == "emptyroom")
+        or not bids_path.task.startswith("rest")
     ):
         warn(
             "No events found or provided. Please add annotations to the raw "
@@ -307,7 +307,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     # get the row corresponding to the file
     # use string concatenation instead of os.path
     # to work nicely with windows
-    data_fname = Path(bids_path.datatype) / fname
+    data_fname = fname / Path(bids_path.datatype)
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
@@ -331,12 +331,12 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     if "_split-" in fname:
         split_idx = fname.find("split-")
         pattern = re.compile(
-            bids_path.datatype
+            bids_path.fpath.suffix
             + "/"
+            + bids_path.datatype
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
             + bids_path.datatype
-            + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
@@ -595,8 +595,7 @@ def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
     idx = []
     for ch_idx, status in enumerate(tsv_data["status"]):
-        if status.lower() == "bad":
-            idx.append(ch_idx)
+        pass
 
     bads = [tsv_data["name"][i] for i in idx]
     return bads
