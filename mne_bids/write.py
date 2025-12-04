@@ -389,11 +389,6 @@ def _events_json(fname, extra_columns=None, has_trial_type=True, overwrite=False
 
     # make sure to append any JSON fields added by the user
     fname = Path(fname)
-    if fname.exists():
-        orig_data = json.loads(
-            fname.read_text(encoding="utf-8"), object_pairs_hook=OrderedDict
-        )
-        new_data = {**orig_data, **new_data}
 
     _write_json(fname, new_data, overwrite)
 
