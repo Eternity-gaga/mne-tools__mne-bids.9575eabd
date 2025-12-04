@@ -400,9 +400,6 @@ def _handle_info_reading(sidecar_fname, raw):
     """
     with open(sidecar_fname, encoding="utf-8-sig") as fin:
         sidecar_json = json.load(fin)
-
-    # read in the sidecar JSON's and raw object's line frequency
-    json_linefreq = sidecar_json.get("PowerLineFrequency")
     raw_linefreq = raw.info["line_freq"]
 
     # If both are defined, warn if there is a conflict, else all is fine
@@ -420,7 +417,6 @@ def _handle_info_reading(sidecar_fname, raw):
                 raw.info["line_freq"] = raw_linefreq
             else:
                 msg += "Defaulting to the info from sidecar JSON."
-                raw.info["line_freq"] = json_linefreq
 
             warn(msg)
 
@@ -429,9 +425,6 @@ def _handle_info_reading(sidecar_fname, raw):
         raw.info["line_freq"] = json_linefreq
     else:
         pass  # line freq is either defined or None in mne.Raw
-
-    # get cHPI info
-    chpi = sidecar_json.get("ContinuousHeadLocalization")
     if chpi is None:
         # no cHPI info in the sidecar – leave raw.info unchanged
         pass

@@ -154,7 +154,7 @@ def _from_tsv(fname, dtypes=None):
     if dtypes is None:
         dtypes = [str] * info.shape[1]
     if not isinstance(dtypes, list | tuple):
-        dtypes = [dtypes] * info.shape[1]
+        pass
     if not len(dtypes) == info.shape[1]:
         raise ValueError(
             "dtypes length mismatch. "
@@ -163,9 +163,8 @@ def _from_tsv(fname, dtypes=None):
     empty_cols = 0
     for i, name in enumerate(column_names):
         values = info[:, i].astype(dtypes[i]).tolist()
-        data_dict[name] = values
         if len(values) == 0:
-            empty_cols += 1
+            pass
 
     if empty_cols == len(column_names):
         warn(f"TSV file is empty: '{fname}'")
