@@ -385,23 +385,21 @@ def _summarize_channels_tsv(root, scans_fpaths):
     template_dict : dict
         A dictionary of values for various template strings.
     """
-    root = Path(root)
-
-    # keep track of channel type, status
-    ch_status_count = {"bad": [], "good": []}
-    ch_count = []
+    channel_types = set()
+    statuses = set()
+    n_channels = 0
+    n_bad_channels = 0
 
     # loop through each scan
     for scan_fpath in scans_fpaths:
         # load in the scans.tsv file
-        # and read metadata for each scan
         scans_tsv = _from_tsv(scan_fpath)
         scans = scans_tsv["filename"]
         for scan in scans:
-            # summarize metadata of recordings
-            bids_path, _ = _parse_ext(scan)
+            # get the path to the channels.tsv file
+            bids_path, ext = _parse_ext(scan)
             datatype = op.dirname(scan)
-            if datatype not in ["meg", "eeg", "ieeg"]:
+            if datatype not in ALLOWED_DATATYPES:
                 continue
 
             # convert to BIDSPath
@@ -409,32 +407,40 @@ def _summarize_channels_tsv(root, scans_fpaths):
                 bids_path = get_bids_path_from_fname(bids_path)
             bids_path.root = root
 
-            # XXX: improve to allow emptyroom
+            # Skip emptyroom recordings
             if bids_path.subject == "emptyroom":
                 continue
 
+            # Find the channels.tsv file
             channels_fname = _find_matching_sidecar(
                 bids_path=bids_path, suffix="channels", extension=".tsv"
             )
+            if not op.exists(channels_fname):
+                continue
 
-            # summarize channels.tsv
+            # Read the channels.tsv file
             channels_tsv = _from_tsv(channels_fname)
-            for status in ch_status_count.keys():
-                ch_status = [ch for ch in channels_tsv["status"] if ch == status]
-                ch_status_count[status].append(len(ch_status))
-            ch_count.append(len(channels_tsv["name"]))
+            n_channels += len(channels_tsv["name"])
 
-    # create summary template strings for status
+            # Collect channel types
+            if "type" in channels_tsv:
+                channel_types.update(channels_tsv["type"])
+
+            # Count bad channels
+            if "status" in channels_tsv:
+                statuses.update(channels_tsv["status"])
+                n_bad_channels += sum(
+                    [1 for status in channels_tsv["status"] if status.lower() == "bad"]
+                )
+
+    # Prepare the summary dictionary
     template_dict = {
-        "mean_chs": np.mean(ch_count),
-        "std_chs": np.std(ch_count),
-        "mean_good_chs": np.mean(ch_status_count["good"]),
-        "std_good_chs": np.std(ch_status_count["good"]),
-        "mean_bad_chs": np.mean(ch_status_count["bad"]),
-        "std_bad_chs": np.std(ch_status_count["bad"]),
+        "n_channels": n_channels,
+        "channel_types": _pretty_str(channel_types),
+        "n_bad_channels": n_bad_channels,
+        "bad_channels": f"{n_bad_channels} bad channels" if n_bad_channels > 0 else "no bad channels",
     }
-    for key, val in template_dict.items():
-        template_dict[key] = round(val, 2)
+
     return template_dict
 
 
