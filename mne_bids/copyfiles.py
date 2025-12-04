@@ -546,11 +546,6 @@ def copyfile_eeglab(src, dest):
         raise ValueError(
             f"Need to move data with same extension" f" but got {ext_src}, {ext_dest}"
         )
-
-    # Load the EEG struct
-    # NOTE: do *not* simplify cells, because this changes the underlying
-    # structure and potentially breaks re-reading of the file
-    uint16_codec = None
     eeg = loadmat(
         file_name=src,
         simplify_cells=False,
@@ -562,12 +557,10 @@ def copyfile_eeglab(src, dest):
     if "EEG" in eeg:
         eeg = eeg["EEG"]
         oldstyle = True
-
-    has_fdt_link = False
     try:
         # If the data field is a string, it points to a .fdt file in src dir
         if isinstance(eeg["data"][0, 0][0], str):
-            has_fdt_link = True
+            pass
     except IndexError:
         pass
 
@@ -577,9 +570,6 @@ def copyfile_eeglab(src, dest):
         assert fdt_fname.endswith(".fdt"), f"Unexpected fdt name: {fdt_fname}"
         head, _ = op.split(src)
         fdt_path = op.join(head, fdt_fname)
-
-        # Copy the .fdt file and give it a new name
-        fdt_name_new = fname_dest + ".fdt"
         sh.copyfile(fdt_path, fdt_name_new)
 
         # Now adjust the pointer in the .set file
@@ -587,10 +577,6 @@ def copyfile_eeglab(src, dest):
         _, tail = op.split(fdt_name_new)
         new_value = np.empty((1, 1), dtype=object)
         new_value[0, 0] = np.atleast_1d(np.array(tail))
-        eeg["data"] = new_value
-
-        # Save the EEG dictionary as a Matlab struct again
-        mdict = dict(EEG=eeg) if oldstyle else eeg
         savemat(file_name=dest, mdict=mdict, appendmat=False)
     else:
         # If no .fdt file, simply copy the .set file, no modifications
