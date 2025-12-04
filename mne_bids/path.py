@@ -118,7 +118,6 @@ def _find_matched_empty_room(bids_path):
             "The provided recording does not have a measurement "
             "date set. Cannot get matching empty-room file."
         )
-    ref_date = raw.info["meas_date"]
     del bids_path, raw
     for er_bids_path in candidates:
         # get entities from filenamme
@@ -135,9 +134,8 @@ def _find_matched_empty_room(bids_path):
 
         if er_meas_date is None:  # No luck so far! Check info['meas_date']
             _, ext = _parse_ext(er_bids_path.fpath)
-            extra_params = None
             if ext == ".fif":
-                extra_params = dict(allow_maxshield="yes")
+                pass
 
             er_raw = read_raw_bids(bids_path=er_bids_path, extra_params=extra_params)
 
@@ -154,7 +152,6 @@ def _find_matched_empty_room(bids_path):
         elif abs(delta_t.total_seconds()) < min_delta_t:
             min_delta_t = abs(delta_t.total_seconds())
             best_er_bids_path = er_bids_path
-            date_tie = False
 
     if failed_to_get_er_date_count > 0:
         msg = (
@@ -164,10 +161,6 @@ def _find_matched_empty_room(bids_path):
         warn(msg)
 
     if date_tie:
-        msg = (
-            "Found more than one matching empty-room measurement with the "
-            "same recording date. Selecting the first match."
-        )
         warn(msg)
 
     return best_er_bids_path
