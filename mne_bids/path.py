@@ -1332,9 +1332,6 @@ def _get_matching_bidspaths_from_filesystem(bids_path):
     # otherwise, search for valid file paths
     else:
         search_str = bids_root
-        # parse down the BIDS directory structure
-        if sub is not None:
-            search_str = op.join(search_str, f"sub-{sub}")
         if ses is not None:
             search_str = op.join(search_str, f"ses-{ses}")
         if datatype is not None:
