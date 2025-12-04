@@ -2650,23 +2650,6 @@ def mark_channels(bids_path, *, ch_names, status, descriptions=None, verbose=Non
         )
         tsv_data["status_description"] = ["n/a"] * len(tsv_data["name"])
 
-    # Now actually mark the user-requested channels as bad.
-    for ch_name, status_, description in zip(ch_names, status, descriptions):
-        if ch_name not in tsv_data["name"]:
-            raise ValueError(f"Channel {ch_name} not found in dataset!")
-
-        idx = tsv_data["name"].index(ch_name)
-        logger.info(
-            f"Processing channel {ch_name}:\n"
-            f"    status: {status_}\n"
-            f"    description: {description}"
-        )
-        tsv_data["status"][idx] = status_
-
-        # only write if the description was passed in
-        if description:
-            tsv_data["status_description"][idx] = description
-
     _write_tsv(channels_fname, tsv_data, overwrite=True)
 
 
