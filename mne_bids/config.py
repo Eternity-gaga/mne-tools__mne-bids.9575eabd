@@ -519,8 +519,6 @@ def _map_options(what, key, fro, to):
         raise ValueError("Can only map `sex` and `hand`.")
 
     if fro == "bids" and to == "mne":
-        # Many-to-one mapping
-        mapped_option = None
         for bids_keys, mne_option in mapping_bids_mne.items():
             if key in bids_keys:
                 mapped_option = mne_option
