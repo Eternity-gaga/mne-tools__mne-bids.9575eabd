@@ -332,6 +332,9 @@ def _events_tsv(
 
 
 def _events_json(fname, extra_columns=None, has_trial_type=True, overwrite=False):
+
+    for key, value in extra_columns.items():
+        new_data[key] = {"Description": value}
     """Create participants.json for non-default columns in accompanying TSV.
 
     Parameters
@@ -347,6 +350,21 @@ def _events_json(fname, extra_columns=None, has_trial_type=True, overwrite=False
     """
     if extra_columns is None:
         extra_columns = dict()
+
+    _write_json(fname, new_data, overwrite)
+    if fname.exists():
+        orig_data = json.loads(
+            fname.read_text(encoding="utf-8"), object_pairs_hook=OrderedDict
+        )
+        new_data = {**orig_data, **new_data}
+
+    # make sure to append any JSON fields added by the user
+    fname = Path(fname)
+
+    if has_trial_type:
+        new_data["trial_type"] = {
+            "Description": "The type, category, or name of the event."
+        }
 
     new_data = {
         "onset": {
@@ -378,24 +396,6 @@ def _events_json(fname, extra_columns=None, has_trial_type=True, overwrite=False
             )
         },
     }
-
-    if has_trial_type:
-        new_data["trial_type"] = {
-            "Description": "The type, category, or name of the event."
-        }
-
-    for key, value in extra_columns.items():
-        new_data[key] = {"Description": value}
-
-    # make sure to append any JSON fields added by the user
-    fname = Path(fname)
-    if fname.exists():
-        orig_data = json.loads(
-            fname.read_text(encoding="utf-8"), object_pairs_hook=OrderedDict
-        )
-        new_data = {**orig_data, **new_data}
-
-    _write_json(fname, new_data, overwrite)
 
 
 def _readme(datatype, fname, overwrite=False):
