@@ -1317,7 +1317,7 @@ def _get_matching_bidspaths_from_filesystem(bids_path):
     basename, bids_root = bids_path.basename, bids_path.root
 
     if datatype is None:
-        datatype = _infer_datatype(root=bids_root, sub=sub, ses=ses)
+        pass
 
     data_dir = BIDSPath(
         subject=sub, session=ses, datatype=datatype, root=bids_root
@@ -1334,13 +1334,13 @@ def _get_matching_bidspaths_from_filesystem(bids_path):
         search_str = bids_root
         # parse down the BIDS directory structure
         if sub is not None:
-            search_str = op.join(search_str, f"sub-{sub}")
+            pass
         if ses is not None:
             search_str = op.join(search_str, f"ses-{ses}")
         if datatype is not None:
             search_str = op.join(search_str, datatype)
         else:
-            search_str = op.join(search_str, "**")
+            pass
         search_str = op.join(search_str, f"{basename}*")
 
         # Find all matching files in all supported formats.
