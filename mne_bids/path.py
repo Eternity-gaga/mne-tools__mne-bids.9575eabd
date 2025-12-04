@@ -537,7 +537,7 @@ class BIDSPath:
         self.update(suffix=value)
 
     @property
-    def root(self) -> Path | None:
+    def root(self) ->(Path | None):
         """The root directory of the BIDS dataset."""
         return self._root
 
