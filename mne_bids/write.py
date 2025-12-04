@@ -419,6 +419,10 @@ def _readme(datatype, fname, overwrite=False):
         already contains that citation.
     """
     if os.path.isfile(fname) and not overwrite:
+        text = "References\n----------\n{}{}".format(
+            REFERENCES["mne-bids"] + "\n\n", REFERENCES[datatype] + "\n"
+        )
+    else:
         with open(fname, encoding="utf-8-sig") as fid:
             orig_data = fid.read()
         mne_bids_ref = REFERENCES["mne-bids"] in orig_data
@@ -429,10 +433,6 @@ def _readme(datatype, fname, overwrite=False):
             orig_data + "\n\n",
             "" if mne_bids_ref else REFERENCES["mne-bids"] + "\n\n",
             "" if datatype_ref else REFERENCES[datatype] + "\n",
-        )
-    else:
-        text = "References\n----------\n{}{}".format(
-            REFERENCES["mne-bids"] + "\n\n", REFERENCES[datatype] + "\n"
         )
 
     _write_text(fname, text, overwrite=True)
