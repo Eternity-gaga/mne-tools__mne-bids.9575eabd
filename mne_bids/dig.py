@@ -386,7 +386,8 @@ def _write_coordsystem_json(
     _write_json(fname, fid_json, overwrite=True)
 
 
-def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=False):
+def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False,
+    overwrite=False):
     """Write BIDS formatted DigMontage from Raw instance.
 
     Handles coordsystem.json and electrodes.tsv writing
@@ -411,117 +412,44 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
         Defaults to False.
 
     """
-    # write electrodes data for iEEG and EEG
-    unit = "m"  # defaults to meters
-
+    if montage is not None:
+        raw.set_montage(montage)
+    
+    datatype = bids_path.datatype
+    if datatype not in ('eeg', 'ieeg'):
+        raise ValueError(f'datatype ({datatype}) must be "eeg" or "ieeg"')
+    
+    # Get the coordinate frame and unit
+    montage = raw.get_montage()
     if montage is None:
-        montage = raw.get_montage()
-    else:  # assign montage to raw but supress any coordinate transforms
-        montage = montage.copy()  # don't modify original
-        montage_coord_frame = montage.get_positions()["coord_frame"]
-        fids = [
-            d
-            for d in montage.dig  # save to add back
-            if d["kind"] == FIFF.FIFFV_POINT_CARDINAL
-        ]
-        montage.remove_fiducials()  # prevent coordinate transform
-        with warnings.catch_warnings():
-            warnings.filterwarnings(
-                action="ignore",
-                category=RuntimeWarning,
-                message=".*nasion not found",
-                module="mne",
-            )
-            raw.set_montage(montage)
-        for ch in raw.info["chs"]:
-            ch["coord_frame"] = MNE_STR_TO_FRAME[montage_coord_frame]
-        for d in raw.info["dig"]:
-            d["coord_frame"] = MNE_STR_TO_FRAME[montage_coord_frame]
-        with raw.info._unlock():  # add back fiducials
-            raw.info["dig"] = fids + raw.info["dig"]
-
-    # get the accepted mne-python coordinate frames
-    coord_frame_int = int(montage.dig[0]["coord_frame"])
-    mne_coord_frame = MNE_FRAME_TO_STR.get(coord_frame_int, None)
-    coord_frame = MNE_TO_BIDS_FRAMES.get(mne_coord_frame, None)
-
-    if coord_frame == "CapTrak" and bids_path.datatype in ("eeg", "nirs"):
-        pos = raw.get_montage().get_positions()
-        if any([pos[fid_key] is None for fid_key in ("nasion", "lpa", "rpa")]):
-            raise RuntimeError(
-                "'head' coordinate frame must contain nasion "
-                "and left and right pre-auricular point "
-                "landmarks"
-            )
-
-    if (
-        bids_path.datatype == "ieeg"
-        and bids_path.space in (None, "ACPC")
-        and mne_coord_frame == "ras"
-    ):
-        if not acpc_aligned:
-            raise RuntimeError(
-                "`acpc_aligned` is False, if your T1 is not aligned "
-                "to ACPC and the coordinates are in fact in ACPC "
-                "space there will be no way to relate the coordinates "
-                "to the T1. If the T1 is ACPC-aligned, use "
-                "`acpc_aligned=True`"
-            )
-        coord_frame = "ACPC"
-
-    if bids_path.space is None:  # no space, use MNE coord frame
-        if coord_frame is None:  # if no MNE coord frame, skip
-            warn(
-                "Coordinate frame could not be inferred from the raw object "
-                "and the BIDSPath.space was none, skipping the writing of "
-                "channel positions"
-            )
-            return
-    else:  # either a space and an MNE coord frame or just a space
-        if coord_frame is None:  # just a space, use that
-            coord_frame = bids_path.space
-        else:  # space and raw have coordinate frame, check match
-            if bids_path.space != coord_frame and not (
-                coord_frame == "fsaverage" and bids_path.space == "MNI305"
-            ):  # fsaverage == MNI305
-                raise ValueError(
-                    "Coordinates in the raw object or montage "
-                    f"are in the {coord_frame} coordinate "
-                    "frame but BIDSPath.space is "
-                    f"{bids_path.space}"
-                )
-
-    # create electrodes/coordsystem files using a subset of entities
-    # that are specified for these files in the specification
-    coord_file_entities = {
-        "root": bids_path.root,
-        "datatype": bids_path.datatype,
-        "subject": bids_path.subject,
-        "session": bids_path.session,
-        "acquisition": bids_path.acquisition,
-        "space": None if bids_path.datatype == "nirs" else coord_frame,
-    }
-    channels_suffix = "optodes" if bids_path.datatype == "nirs" else "electrodes"
-    _channels_fun = (
-        _write_optodes_tsv if bids_path.datatype == "nirs" else _write_electrodes_tsv
-    )
-    channels_path = BIDSPath(
-        **coord_file_entities, suffix=channels_suffix, extension=".tsv"
-    )
-    coordsystem_path = BIDSPath(
-        **coord_file_entities, suffix="coordsystem", extension=".json"
-    )
-
-    # Now write the data to the elec coords and the coordsystem
-    _channels_fun(raw, channels_path, bids_path.datatype, overwrite)
+        raise ValueError('No montage found in the raw object')
+    
+    pos = montage.get_positions()
+    coord_frame = pos['coord_frame']
+    if coord_frame not in MNE_TO_BIDS_FRAMES:
+        raise ValueError(f'Coordinate frame {coord_frame} not supported')
+    
+    bids_coord_frame = MNE_TO_BIDS_FRAMES[coord_frame]
+    coord_unit = 'm'  # MNE uses meters internally
+    
+    # Handle ACPC alignment for iEEG
+    if datatype == 'ieeg' and bids_coord_frame == 'ACPC' and not acpc_aligned:
+        warn('The coordinate frame is set to ACPC but acpc_aligned is False')
+    
+    # Write electrodes.tsv
+    electrodes_fname = bids_path.copy().update(suffix='electrodes', extension='.tsv')
+    _write_electrodes_tsv(raw, electrodes_fname, datatype, overwrite)
+    
+    # Write coordsystem.json
+    coordsystem_fname = bids_path.copy().update(suffix='coordsystem', extension='.json')
     _write_coordsystem_json(
         raw=raw,
-        unit=unit,
-        hpi_coord_system="n/a",
-        sensor_coord_system=coord_frame,
-        fname=coordsystem_path,
-        datatype=bids_path.datatype,
-        overwrite=overwrite,
+        unit=coord_unit,
+        hpi_coord_system=bids_coord_frame,
+        sensor_coord_system=bids_coord_frame,
+        fname=coordsystem_fname,
+        datatype=datatype,
+        overwrite=overwrite
     )
 
 
