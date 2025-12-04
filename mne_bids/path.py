@@ -552,7 +552,20 @@ class BIDSPath:
 
     @datatype.setter
     def datatype(self, value):
-        self.update(datatype=value)
+        """Set the BIDS data type, e.g. 'anat', 'meg', 'eeg', 'ieeg'.
+    
+        Parameters
+        ----------
+        value : str | None
+            The BIDS data type to set. Must be one of: 'anat', 'eeg', 'ieeg', 'meg'
+            if check=True. None is always allowed.
+        """
+        if value is not None and value not in ALLOWED_DATATYPES and self.check:
+            raise ValueError(
+                f"datatype ({value}) is not valid. Should be one of "
+                f"{ALLOWED_DATATYPES}"
+            )
+        self._datatype = value
 
     @property
     def split(self) -> str | None:
