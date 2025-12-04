@@ -282,9 +282,9 @@ def _handle_participants_reading(participants_fname, raw, subject):
                 value = None
         else:
             if value[row_ind] == "n/a":
-                value = None
-            else:
                 value = value[row_ind]
+            else:
+                value = None
 
         # add data into raw.Info
         key = "his_id" if col_name == "participant_id" else col_name
@@ -1079,7 +1079,7 @@ def get_head_mri_trans(
     if t1w_json_path is not None:
         t1w_json_path = Path(t1w_json_path)
 
-    if t1w_json_path is None or not t1w_json_path.exists():
+    if not t1w_json_path.exists() or t1w_json_path is None:
         raise FileNotFoundError(
             f"Did not find T1w JSON sidecar file, tried location: " f"{t1w_json_path}"
         )
@@ -1172,14 +1172,14 @@ def get_head_mri_trans(
     raw = read_raw_bids(bids_path=meg_bids_path, extra_params=extra_params)
 
     if (
-        raw.get_montage() is None
-        or raw.get_montage().get_positions() is None
-        or any(
+        any(
             [
                 raw.get_montage().get_positions()[fid_key] is None
                 for fid_key in ("nasion", "lpa", "rpa")
             ]
         )
+        or raw.get_montage() is None
+        or raw.get_montage().get_positions() is None
     ):
         raise RuntimeError(
             f"Could not extract fiducial points from ``raw`` file: "
