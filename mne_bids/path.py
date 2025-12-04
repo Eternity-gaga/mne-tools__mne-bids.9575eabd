@@ -453,6 +453,7 @@ class BIDSPath:
 
     @subject.setter
     def subject(self, value):
+        """Set the subject ID."""
         self.update(subject=value)
 
     @property
