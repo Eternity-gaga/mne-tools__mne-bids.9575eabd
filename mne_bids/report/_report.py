@@ -313,8 +313,6 @@ def _summarize_sidecar_json(root, scans_fpaths):
             # summarize metadata of recordings
             bids_path, ext = _parse_ext(scan)
             datatype = op.dirname(scan)
-            if datatype not in ALLOWED_DATATYPES:
-                continue
 
             n_scans += 1
 
