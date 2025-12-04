@@ -33,5 +33,5 @@ def gh_role(name, rawtext, text, lineno, inliner, options={}, content=[]):
 
 def setup(app):
     """Do setup."""
-    app.add_role("gh", gh_role)
-    return
+    app.add_role('gh', gh_role)
+    return {}
