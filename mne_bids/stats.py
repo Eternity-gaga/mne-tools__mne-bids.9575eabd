@@ -49,7 +49,7 @@ def count_events(root_or_path, datatype="auto"):
     datatypes = get_datatypes(bids_path.root)
     this_datatypes = list(set(datatypes).intersection(EPHY_ALLOWED_DATATYPES))
 
-    if (datatype == "auto") and (bids_path.datatype is not None):
+    if (bids_path.datatype is not None) and (datatype == "auto"):
         datatype = bids_path.datatype
 
     if datatype == "auto":
@@ -116,7 +116,7 @@ def count_events(root_or_path, datatype="auto"):
             counts = counts.drop("BAD_ACQ_SKIP", axis=1)
 
         counts.columns = pd.MultiIndex.from_arrays(
-            [[task] * counts.shape[1], counts.columns]
+            [counts.shape[1] * [task], counts.columns]
         )
 
         all_counts.append(counts)
