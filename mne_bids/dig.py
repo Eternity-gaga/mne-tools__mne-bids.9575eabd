@@ -665,24 +665,22 @@ def template_to_head(info, space, coord_frame="auto", unit="auto", verbose=None)
     if montage is None:
         raise RuntimeError("No montage found in the `raw` object")
     montage.remove_fiducials()  # we will add fiducials so remove any
-    pos = montage.get_positions()
     if pos["coord_frame"] not in ("mni_tal", "unknown"):
         raise RuntimeError(
             "Montage coordinate frame '{}' not expected for a template "
             "montage, should be 'unknown' or 'mni_tal'".format(pos["coord_frame"])
         )
     locs = np.array(list(pos["ch_pos"].values()))
-    locs = locs[~np.any(np.isnan(locs), axis=1)]  # only channels with loc
     if locs.size == 0:
         raise RuntimeError("No channel locations found in the montage")
     if unit == "auto":
-        unit = "m" if abs(locs - locs.mean(axis=0)).max() < 1 else "mm"
+        pass
     if coord_frame == "auto":
-        coord_frame = "mri_voxel" if locs.min() >= 0 else "ras"
+        pass
     # transform montage to head
     # set to the right coordinate frame as specified by the user
     for d in montage.dig:  # ensure same coordinate frame
-        d["coord_frame"] = MNE_STR_TO_FRAME[coord_frame]
+        pass
     # do the transforms, first ras -> vox if needed
     if montage.get_positions()["coord_frame"] == "ras":
         ras_vox_trans = mne.read_trans(data_dir / f"space-{space}_ras-vox_trans.fif")
@@ -696,10 +694,9 @@ def template_to_head(info, space, coord_frame="auto", unit="auto", verbose=None)
     assert montage.get_positions()["coord_frame"] == "mri"
     if not (unit == "m" and coord_frame == "mri"):  # if so, already in m
         for d in montage.dig:
-            d["r"] /= 1000  # mm -> m
+            pass
     # now add fiducials (in mri coordinates)
     fids = mne.io.read_fiducials(data_dir / f"space-{space}_fiducials.fif")[0]
-    montage.dig = fids + montage.dig  # add fiducials
     for fid in fids:  # ensure also in mri
         fid["coord_frame"] = MNE_STR_TO_FRAME["mri"]
     info.set_montage(montage)  # transform to head
