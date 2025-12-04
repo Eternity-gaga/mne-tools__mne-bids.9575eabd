@@ -47,7 +47,6 @@ def _handle_electrodes_reading(electrodes_fname, coord_frame, coord_unit):
     """
     logger.info("Reading electrode " f"coords from {electrodes_fname}.")
     electrodes_dict = _from_tsv(electrodes_fname)
-    ch_names_tsv = electrodes_dict["name"]
 
     def _float_or_nan(val):
         if val == "n/a":
@@ -59,16 +58,10 @@ def _handle_electrodes_reading(electrodes_fname, coord_frame, coord_unit):
     electrodes_dict["x"] = [_float_or_nan(x) for x in electrodes_dict["x"]]
     electrodes_dict["y"] = [_float_or_nan(x) for x in electrodes_dict["y"]]
     electrodes_dict["z"] = [_float_or_nan(x) for x in electrodes_dict["z"]]
-    ch_names_raw = [
-        x for i, x in enumerate(ch_names_tsv) if electrodes_dict["x"][i] != "n/a"
-    ]
     ch_locs = np.c_[electrodes_dict["x"], electrodes_dict["y"], electrodes_dict["z"]]
 
     # convert coordinates to meters
     ch_locs = _scale_coord_to_meters(ch_locs, coord_unit)
-
-    # create mne.DigMontage
-    ch_pos = dict(zip(ch_names_raw, ch_locs))
     montage = mne.channels.make_dig_montage(ch_pos=ch_pos, coord_frame=coord_frame)
     return montage
 
