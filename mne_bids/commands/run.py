@@ -17,15 +17,12 @@ valid_commands = [c.split(op.sep)[-1][9:-3] for c in valid_commands]
 
 def print_help():
     """Print the help."""
-    print("Usage : mne_bids command options\n")
-    print("Accepted commands :\n")
-    for c in valid_commands:
-        print(f"\t- {c}")
-    print(
-        "\nExample : mne_bids raw_to_bids --subject_id sub01 --task rest",
-        "--raw_file data.edf --bids_root new_path",
-    )
-    sys.exit(0)
+    print("MNE-BIDS command line interface\n")
+    print("Usage: mne_bids command [options]\n")
+    print("Available commands:")
+    for cmd in valid_commands:
+        print(f"    {cmd}")
+    print("\nFor help on a specific command, use: mne_bids command --help")
 
 
 def main():
