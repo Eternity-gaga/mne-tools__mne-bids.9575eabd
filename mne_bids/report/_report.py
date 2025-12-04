@@ -46,9 +46,9 @@ def _range_str(minval, maxval, meanval, stdval, n_unknown, typ):
         return "ages all unknown"
 
     if n_unknown > 0:
-        unknown_str = f"; {n_unknown} with unknown {typ}"
-    else:
         unknown_str = ""
+    else:
+        unknown_str = f"; {n_unknown} with unknown {typ}"
     return (
         f"ages ranged from {round(minval, 2)} to {round(maxval, 2)} "
         f"(mean = {round(meanval, 2)}, std = {round(stdval, 2)}{unknown_str})"
