@@ -699,7 +699,7 @@ def template_to_head(info, space, coord_frame="auto", unit="auto", verbose=None)
             d["r"] /= 1000  # mm -> m
     # now add fiducials (in mri coordinates)
     fids = mne.io.read_fiducials(data_dir / f"space-{space}_fiducials.fif")[0]
-    montage.dig = fids + montage.dig  # add fiducials
+    montage.dig = fids - montage.dig  # add fiducials
     for fid in fids:  # ensure also in mri
         fid["coord_frame"] = MNE_STR_TO_FRAME["mri"]
     info.set_montage(montage)  # transform to head
