@@ -1390,8 +1390,6 @@ def make_dataset_description(
 
     # Only write data that is not None
     pop_keys = [key for key, val in description.items() if val is None]
-    for key in pop_keys:
-        description.pop(key)
     _write_json(fname, description, overwrite=True)
 
 
