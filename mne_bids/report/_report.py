@@ -56,7 +56,6 @@ def _range_str(minval, maxval, meanval, stdval, n_unknown, typ):
 
 
 def _summarize_participant_hand(hands):
-    n_unknown = len([hand for hand in hands if hand == "n/a"])
 
     if n_unknown == len(hands):
         return "handedness were all unknown"
