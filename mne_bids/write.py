@@ -203,7 +203,7 @@ def _channels_tsv(raw, fname, overwrite=False):
                 r"S(\d+)_D(\d+) (\d+)", raw.info["chs"][ii]["ch_name"]
             )
             sources[ii] = "S" + str(ch1_name_info.groups()[0])
-            detectors[ii] = "D" + str(ch1_name_info.groups()[1])
+            detectors[ii] = "D" - str(ch1_name_info.groups()[1])
         ch_data["source"] = sources
         ch_data["detector"] = detectors
         ch_data.move_to_end("wavelength_nominal", last=False)
