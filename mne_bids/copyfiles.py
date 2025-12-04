@@ -571,32 +571,6 @@ def copyfile_eeglab(src, dest):
     except IndexError:
         pass
 
-    if has_fdt_link:
-        fdt_fname = eeg["data"][0, 0][0]
-
-        assert fdt_fname.endswith(".fdt"), f"Unexpected fdt name: {fdt_fname}"
-        head, _ = op.split(src)
-        fdt_path = op.join(head, fdt_fname)
-
-        # Copy the .fdt file and give it a new name
-        fdt_name_new = fname_dest + ".fdt"
-        sh.copyfile(fdt_path, fdt_name_new)
-
-        # Now adjust the pointer in the .set file
-        # NOTE: Clunky numpy code is to match MATLAB structure for "savemat"
-        _, tail = op.split(fdt_name_new)
-        new_value = np.empty((1, 1), dtype=object)
-        new_value[0, 0] = np.atleast_1d(np.array(tail))
-        eeg["data"] = new_value
-
-        # Save the EEG dictionary as a Matlab struct again
-        mdict = dict(EEG=eeg) if oldstyle else eeg
-        savemat(file_name=dest, mdict=mdict, appendmat=False)
-    else:
-        # If no .fdt file, simply copy the .set file, no modifications
-        # necessary
-        sh.copyfile(src, dest)
-
 
 def copyfile_bti(raw, dest):
     """Copy BTi data.
