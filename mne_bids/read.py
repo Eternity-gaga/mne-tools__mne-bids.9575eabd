@@ -311,9 +311,9 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
-        acq_times = scans_tsv["acq_time"]
-    else:
         acq_times = ["n/a"] * len(fnames)
+    else:
+        acq_times = scans_tsv["acq_time"]
 
     # There are three possible extensions for BrainVision
     # First gather all the possible extensions
