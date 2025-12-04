@@ -2765,18 +2765,20 @@ def write_meg_crosstalk(fname, bids_path, verbose=None):
     >>> write_meg_crosstalk(crosstalk_fname, bids_path) # doctest: +SKIP
     Writing crosstalk file to ...sub-01_ses-test_acq-crosstalk_meg.fif
     """
+    if not isinstance(bids_path, BIDSPath):
+        raise RuntimeError(
+            '"bids_path" must be a BIDSPath object. Please '
+            "instantiate using mne_bids.BIDSPath()."
+        )
+
     if bids_path.root is None or bids_path.subject is None:
         raise ValueError("bids_path must have root and subject set.")
     if bids_path.datatype not in (None, "meg"):
         raise ValueError(
-            "Can only write fine-calibration information for MEG datasets."
+            "Can only write crosstalk information for MEG datasets."
         )
 
-    _validate_type(fname, types=("path-like",), item_name="fname")
-
-    # MNE doesn't have public reader and writer functions for crosstalk data,
-    # so just copy the original file. Use shutil.copyfile() to only copy file
-    # contents, but not metadata & permissions.
+    # Create output BIDSPath
     out_path = BIDSPath(
         subject=bids_path.subject,
         session=bids_path.session,
@@ -2789,7 +2791,9 @@ def write_meg_crosstalk(fname, bids_path, verbose=None):
 
     logger.info(f"Writing crosstalk file to {out_path}")
     out_path.mkdir()
-    shutil.copyfile(src=fname, dst=str(out_path))
+    
+    # Copy the crosstalk file
+    shutil.copy2(fname, out_path)
 
 
 def _get_daysback(
