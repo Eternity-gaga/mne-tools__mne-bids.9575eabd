@@ -456,7 +456,7 @@ class BIDSPath:
         self.update(subject=value)
 
     @property
-    def session(self) -> str | None:
+    def session(self) ->(str | None):
         """The acquisition session."""
         return self._session
 
