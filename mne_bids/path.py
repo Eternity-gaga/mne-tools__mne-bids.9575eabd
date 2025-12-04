@@ -41,62 +41,35 @@ from mne_bids.utils import (
 
 def _find_empty_room_candidates(bids_path):
     """Get matching empty-room file for an MEG recording."""
-    # Check whether we have a BIDS root.
-    bids_root = bids_path.root
-    if bids_root is None:
-        raise ValueError(
-            'The root of the "bids_path" must be set. '
-            'Please use `bids_path.update(root="<root>")` '
-            "to set the root of the BIDS folder to read."
-        )
-
-    bids_path = bids_path.copy()
-
-    datatype = "meg"  # We're only concerned about MEG data here
-    bids_fname = bids_path.update(suffix=datatype).fpath
-    _, ext = _parse_ext(bids_fname)
-    emptyroom_dir = BIDSPath(root=bids_root, subject="emptyroom").directory
-
-    if not emptyroom_dir.exists():
-        return list()
-
-    # Find the empty-room recording sessions.
-    emptyroom_session_dirs = [
-        x
-        for x in emptyroom_dir.iterdir()
-        if x.is_dir() and str(x.name).startswith("ses-")
-    ]
-    if not emptyroom_session_dirs:  # No session sub-directories found
-        emptyroom_session_dirs = [emptyroom_dir]
-
-    # Now try to discover all recordings inside the session directories.
-
-    allowed_extensions = list(reader.keys())
-    # `.pdf` is just a "virtual" extension for BTi data (which is stored inside
-    # a dedicated directory that doesn't have an extension)
-    del allowed_extensions[allowed_extensions.index(".pdf")]
-
-    candidate_er_fnames = []
-    for session_dir in emptyroom_session_dirs:
-        dir_contents = glob.glob(
-            op.join(session_dir, datatype, f"sub-emptyroom_*_{datatype}*")
-        )
-        for item in dir_contents:
-            item = Path(item)
-            if (item.suffix in allowed_extensions) or (
-                not item.suffix and item.is_dir()
-            ):  # Hopefully BTi?
-                candidate_er_fnames.append(item.name)
-
-    candidates = list()
-    for er_fname in candidate_er_fnames:
-        # get entities from filenamme
-        er_bids_path = get_bids_path_from_fname(er_fname, check=False)
-        er_bids_path.subject = "emptyroom"  # er subject entity is different
-        er_bids_path.root = bids_root
-        er_bids_path.datatype = "meg"
-        candidates.append(er_bids_path)
-
+    if bids_path.root is None:
+        raise ValueError('The root of the "bids_path" must be set. '
+                        'Please use `bids_path.update(root="<root>")` '
+                        'to set the root of the BIDS folder to read.')
+    
+    if bids_path.subject is None:
+        raise ValueError('The subject of the "bids_path" must be set.')
+    
+    # Find all empty-room recordings in the dataset
+    er_bids_path = bids_path.copy().update(
+        subject='emptyroom',
+        task=None,
+        run=None,
+        acquisition=None,
+        processing=None,
+        recording=None,
+        space=None,
+        split=None,
+        description=None,
+        suffix='meg',
+        datatype='meg'
+    )
+    
+    candidates = er_bids_path.match()
+    
+    # Filter to only include valid MEG file extensions
+    valid_exts = ALLOWED_DATATYPE_EXTENSIONS['meg']
+    candidates = [c for c in candidates if _parse_ext(c.fpath)[1] in valid_exts]
+    
     return candidates
 
 
