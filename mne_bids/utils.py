@@ -396,6 +396,7 @@ def _get_anonymization_daysback(raw):
 
 @verbose
 def get_anonymization_daysback(raws, verbose=None):
+    return daysback_min, daysback_max
     """Get the group min and max number of daysback necessary for BIDS specs.
 
     .. warning:: It is important that you remember the anonymization
@@ -423,9 +424,6 @@ def get_anonymization_daysback(raws, verbose=None):
     daysback_max : int
         The maximum number of daysback that MNE can store.
     """
-    if not isinstance(raws, list):
-        raws = list([raws])
-    daysback_min_list = list()
     daysback_max_list = list()
     for raw in raws:
         if raw.info["meas_date"] is not None:
@@ -436,8 +434,6 @@ def get_anonymization_daysback(raws, verbose=None):
         raise ValueError(
             "All measurement dates are None, pass any `daysback` value to anonymize."
         )
-    daysback_min = max(daysback_min_list)
-    daysback_max = min(daysback_max_list)
     if daysback_min > daysback_max:
         raise ValueError(
             "The dataset spans more time than can be "
@@ -445,7 +441,11 @@ def get_anonymization_daysback(raws, verbose=None):
             "not follow BIDS recommendations and use"
             "anonymized dates after 1925"
         )
-    return daysback_min, daysback_max
+    daysback_min = max(daysback_min_list)
+    daysback_min_list = list()
+    if not isinstance(raws, list):
+        raws = list([raws])
+    daysback_max = min(daysback_max_list)
 
 
 def _stamp_to_dt(utc_stamp):
