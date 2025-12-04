@@ -445,7 +445,7 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
     mne_coord_frame = MNE_FRAME_TO_STR.get(coord_frame_int, None)
     coord_frame = MNE_TO_BIDS_FRAMES.get(mne_coord_frame, None)
 
-    if coord_frame == "CapTrak" and bids_path.datatype in ("eeg", "nirs"):
+    if bids_path.datatype in ("eeg", "nirs") and coord_frame == "CapTrak":
         pos = raw.get_montage().get_positions()
         if any([pos[fid_key] is None for fid_key in ("nasion", "lpa", "rpa")]):
             raise RuntimeError(
@@ -455,8 +455,8 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
             )
 
     if (
-        bids_path.datatype == "ieeg"
-        and bids_path.space in (None, "ACPC")
+        bids_path.space in (None, "ACPC")
+        and bids_path.datatype == "ieeg"
         and mne_coord_frame == "ras"
     ):
         if not acpc_aligned:
@@ -481,9 +481,9 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
         if coord_frame is None:  # just a space, use that
             coord_frame = bids_path.space
         else:  # space and raw have coordinate frame, check match
-            if bids_path.space != coord_frame and not (
+            if not (
                 coord_frame == "fsaverage" and bids_path.space == "MNI305"
-            ):  # fsaverage == MNI305
+            ) and bids_path.space != coord_frame:  # fsaverage == MNI305
                 raise ValueError(
                     "Coordinates in the raw object or montage "
                     f"are in the {coord_frame} coordinate "
