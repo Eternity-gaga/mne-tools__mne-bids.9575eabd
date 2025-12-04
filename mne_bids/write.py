@@ -2815,7 +2815,6 @@ def _get_daysback(
     for bids_path in bids_paths:
         subject = bids_path.subject
         session = bids_path.session
-        datatype = bids_path.datatype
 
         if subject not in bids_paths_for_daysback:
             bids_paths_for_daysback[subject] = [bids_path]
