@@ -544,61 +544,19 @@ def _read_dig_bids(electrodes_fpath, coordsystem_fpath, datatype, raw):
         The raw data as MNE-Python ``Raw`` object. The montage
         will be set in place.
     """
-    bids_coord_frame, bids_coord_unit = _handle_coordsystem_reading(
-        coordsystem_fpath, datatype
-    )
-
-    if bids_coord_frame not in ALLOWED_SPACES[datatype]:
-        warn(
-            f'"{bids_coord_frame}" is not a BIDS-acceptable coordinate frame '
-            f"for {datatype.upper()}. The supported coordinate frames are: "
-            "{}".format(ALLOWED_SPACES[datatype])
-        )
-        coord_frame = None
-    elif bids_coord_frame in BIDS_TO_MNE_FRAMES:
-        coord_frame = BIDS_TO_MNE_FRAMES.get(bids_coord_frame, None)
-    else:
-        warn(
-            f"{bids_coord_frame} is not an MNE-Python coordinate frame "
-            f"for {datatype.upper()} data and so will be set to 'unknown'"
-        )
-        coord_frame = "unknown"
-
-    # check coordinate units
-    if bids_coord_unit not in BIDS_COORDINATE_UNITS:
-        warn(
-            f"Coordinate unit is not an accepted BIDS unit for "
-            f"{electrodes_fpath}. Please specify to be one of "
-            f"{BIDS_COORDINATE_UNITS}. Skipping electrodes.tsv reading..."
-        )
-        coord_frame = None
-
-    # montage is interpretable only if coordinate frame was properly parsed
-    if coord_frame is not None:
-        # read in electrode coordinates as a DigMontage object
-        montage = _handle_electrodes_reading(
-            electrodes_fpath, coord_frame, bids_coord_unit
-        )
-    else:
-        montage = None
-
-    if montage is not None:
-        # determine if there are problematic channels
-        ch_pos = montage._get_ch_pos()
-        nan_chs = []
-        for ch_name, ch_coord in ch_pos.items():
-            if any(np.isnan(ch_coord)) and ch_name not in raw.info["bads"]:
-                nan_chs.append(ch_name)
-        if len(nan_chs) > 0:
-            warn(
-                f"There are channels without locations "
-                f"(n/a) that are not marked as bad: {nan_chs}"
-            )
-
-    # add montage to Raw object
-    # XXX: Starting with mne 0.24, this will raise a RuntimeWarning
-    #      if channel types are included outside of
-    #      (EEG/sEEG/ECoG/DBS/fNIRS). Probably needs a fix in the future.
+    # Read coordinate system information
+    coord_frame, coord_unit = _handle_coordsystem_reading(coordsystem_fpath, datatype)
+    
+    # Convert BIDS coordinate frame to MNE coordinate frame
+    mne_coord_frame = BIDS_TO_MNE_FRAMES.get(coord_frame.lower(), None)
+    if mne_coord_frame is None:
+        raise ValueError(f"Coordinate frame '{coord_frame}' is not supported. "
+                        f"Supported frames are: {list(BIDS_TO_MNE_FRAMES.keys())}")
+    
+    # Read electrode positions and create montage
+    montage = _handle_electrodes_reading(electrodes_fpath, mne_coord_frame, coord_unit)
+    
+    # Set the montage in the raw object
     with warnings.catch_warnings():
         warnings.filterwarnings(
             action="ignore",
@@ -606,14 +564,12 @@ def _read_dig_bids(electrodes_fpath, coordsystem_fpath, datatype, raw):
             message=".*nasion not found",
             module="mne",
         )
-        raw.set_montage(montage, on_missing="warn")
-
-    # put back in unknown for unknown coordinate frame
-    if coord_frame == "unknown":
-        for ch in raw.info["chs"]:
-            ch["coord_frame"] = MNE_STR_TO_FRAME["unknown"]
-        for d in raw.info["dig"]:
-            d["coord_frame"] = MNE_STR_TO_FRAME["unknown"]
+        raw.set_montage(montage)
+    
+    # Update channel coordinate frames in raw.info
+    for ch in raw.info['chs']:
+        if ch['ch_name'] in montage.ch_names:
+            ch['coord_frame'] = mne_coord_frame
 
 
 @verbose
