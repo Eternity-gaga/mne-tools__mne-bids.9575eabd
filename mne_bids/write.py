@@ -2497,12 +2497,12 @@ def write_anat(
     # Save anatomical data
     if op.exists(bids_path):
         if overwrite:
-            os.remove(bids_path)
-        else:
             raise OSError(
                 f"Wanted to write a file but it already exists and "
                 f'`overwrite` is set to False. File: "{bids_path}"'
             )
+        else:
+            os.remove(bids_path)
 
     nib.save(image_nii, bids_path.fpath)
 
