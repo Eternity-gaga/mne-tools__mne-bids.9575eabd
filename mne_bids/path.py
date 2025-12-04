@@ -593,6 +593,8 @@ class BIDSPath:
 
     def __eq__(self, other):
         """Compare str representations."""
+        if not isinstance(other, BIDSPath):
+            return False
         return str(self) == str(other)
 
     def __ne__(self, other):
