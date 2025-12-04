@@ -459,111 +459,49 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
         False, an error will be raised.
 
     """
-    subject_age = "n/a"
-    sex = "n/a"
-    hand = "n/a"
-    weight = "n/a"
-    height = "n/a"
-    subject_info = raw.info.get("subject_info", None)
-
-    if subject_id != "emptyroom" and subject_info is not None:
-        # add sex
-        sex = _map_options(
-            what="sex", key=subject_info.get("sex", 0), fro="mne", to="bids"
-        )
-
-        # add handedness
-        hand = _map_options(
-            what="hand", key=subject_info.get("hand", 0), fro="mne", to="bids"
-        )
-
-        # determine the age of the participant
-        age = subject_info.get("birthday", None)
-        if isinstance(age, tuple):  # XXX: can be removed once MNE >= 1.8 is required
-            age = date(*age)
-        meas_date = raw.info.get("meas_date", None)
-        if isinstance(meas_date, tuple | list | np.ndarray):
-            meas_date = meas_date[0]
-
-        if meas_date is not None and age is not None:
-            bday = datetime(age.year, age.month, age.day, tzinfo=timezone.utc)
-            if isinstance(meas_date, datetime):
-                meas_datetime = meas_date
-            else:
-                meas_datetime = datetime.fromtimestamp(meas_date, tz=timezone.utc)
-            subject_age = _age_on_date(bday, meas_datetime)
-        else:
-            subject_age = "n/a"
-
-        # add weight and height
-        weight = subject_info.get("weight", "n/a")
-        height = subject_info.get("height", "n/a")
-
-    subject_id = "sub-" + subject_id
-    data = OrderedDict(participant_id=[subject_id])
-    data.update(
-        {
-            "age": [subject_age],
-            "sex": [sex],
-            "hand": [hand],
-            "weight": [weight],
-            "height": [height],
-        }
-    )
-
+    # Initialize data dictionary with participant_id
+    data = OrderedDict([("participant_id", [f"sub-{subject_id}"])])
+    
+    # Get subject info from raw
+    subject_info = raw.info.get('subject_info', {})
+    
+    # Add age if available
+    age = subject_info.get('age')
+    if age is not None:
+        if isinstance(age, (int, float)):
+            age = str(age)
+        data['age'] = [age]
+    
+    # Add sex if available
+    sex = subject_info.get('sex')
+    if sex is not None:
+        sex_map = {1: 'M', 2: 'F', 0: 'n/a', None: 'n/a'}
+        data['sex'] = [sex_map.get(sex, 'n/a')]
+    
+    # Add handedness if available
+    hand = subject_info.get('hand')
+    if hand is not None:
+        hand_map = {1: 'R', 2: 'L', 3: 'A', 0: 'n/a', None: 'n/a'}
+        data['hand'] = [hand_map.get(hand, 'n/a')]
+    
+    # Check if file exists
     if os.path.exists(fname):
         orig_data = _from_tsv(fname)
-        # whether the new data exists identically in the previous data
-        exact_included = _contains_row(
-            data=orig_data,
-            row_data={
-                "participant_id": subject_id,
-                "age": subject_age,
-                "sex": sex,
-                "hand": hand,
-                "weight": weight,
-                "height": height,
-            },
-        )
-        # whether the subject id is in the previous data
-        sid_included = subject_id in orig_data["participant_id"]
-        # if the subject data provided is different to the currently existing
-        # data and overwrite is not True raise an error
-        if (sid_included and not exact_included) and not overwrite:
+        
+        # Check if subject already exists
+        subject_exists = f"sub-{subject_id}" in orig_data['participant_id']
+        if subject_exists and not overwrite:
             raise FileExistsError(
-                f'"{subject_id}" already exists in '
-                f"the participant list. Please set "
-                f"overwrite to True."
+                f'Subject "{subject_id}" already exists in '
+                f'the participants list. Please set '
+                f'overwrite to True.'
             )
-
-        # Append any columns the original data did not have, and fill them with
-        # n/a's.
-        for key in data.keys():
-            if key in orig_data:
-                continue
-
-            orig_data[key] = ["n/a"] * len(orig_data["participant_id"])
-
-        # Append any additional columns that original data had.
-        # Keep the original order of the data by looping over
-        # the original OrderedDict keys
-        for key in orig_data.keys():
-            if key in data:
-                continue
-
-            # add original value for any user-appended columns
-            # that were not handled by mne-bids
-            p_id = data["participant_id"][0]
-            if p_id in orig_data["participant_id"]:
-                row_idx = orig_data["participant_id"].index(p_id)
-                data[key] = [orig_data[key][row_idx]]
-
-        # otherwise add the new data as new row
-        data = _combine_rows(orig_data, data, "participant_id")
-
-    # overwrite is forced to True as all issues with overwrite == False have
-    # been handled by this point
-    _write_tsv(fname, data, True)
+        
+        # Combine with existing data
+        data = _combine_rows(orig_data, data, 'participant_id')
+    
+    # Write the file
+    _write_tsv(fname, data, overwrite=True)
 
 
 def _participants_json(fname, overwrite=False):
