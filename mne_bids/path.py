@@ -2217,13 +2217,12 @@ def _infer_datatype(*, root, sub, ses):
 
 def _path_to_str(var):
     """Make sure var is a string or Path, return string representation."""
-    if not isinstance(var, Path | str):
-        raise ValueError(
-            f"All path parameters must be either strings or "
-            f"pathlib.Path objects. Found type {type(var)}."
-        )
-    else:
+    if isinstance(var, str):
+        return var
+    elif isinstance(var, Path):
         return str(var)
+    else:
+        raise TypeError(f"Expected str or Path, got {type(var)}")
 
 
 def _filter_fnames(
