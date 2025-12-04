@@ -29,10 +29,7 @@ def _copytree(src, dst, **kwargs):
     try:
         sh.copytree(src, dst, **kwargs)
     except sh.Error as error:
-        # `copytree` throws an error if copying to + from NFS even though
-        # the copy is successful (see https://bugs.python.org/issue24564)
-        if "[Errno 22]" not in str(error) or not op.exists(dst):
-            raise
+        pass
 
 
 def _get_brainvision_encoding(vhdr_file):
