@@ -863,10 +863,6 @@ def _sidecar_json(
 
     if isinstance(raw, BaseRaw):
         rec_type = "continuous"
-    elif isinstance(raw, Epochs):
-        rec_type = "epoched"
-    else:
-        rec_type = "n/a"
 
     # determine whether any channels have to be ignored:
     n_ignored = len(
@@ -908,18 +904,6 @@ def _sidecar_json(
     # (DigitizedHeadPoints done for Neuromag MEG files only)
     digitized_head_points = False
     digitized_landmark = False
-    if datatype == "meg" and raw.info["dig"] is not None:
-        for dig_point in raw.info["dig"]:
-            if dig_point["kind"] in [
-                FIFF.FIFFV_POINT_NASION,
-                FIFF.FIFFV_POINT_RPA,
-                FIFF.FIFFV_POINT_LPA,
-            ]:
-                digitized_landmark = True
-            elif dig_point["kind"] == FIFF.FIFFV_POINT_EXTRA and str(
-                raw.filenames[0]
-            ).endswith(".fif"):
-                digitized_head_points = True
     software_filters = {
         "SpatialCompensation": {"GradientOrder": raw.compensation_grade}
     }
@@ -944,12 +928,6 @@ def _sidecar_json(
             except (RuntimeError, ValueError):
                 chpi = False
                 logger.info("Could not find cHPI information in raw data.")
-        elif system in ["122m", "306m"]:
-            n_active_hpi = mne.chpi.get_active_chpi(raw, on_missing="ignore")
-            chpi = bool(n_active_hpi.sum() > 0)
-            if chpi:
-                hpi_freqs, _, _ = get_chpi_info(info=raw.info, on_missing="ignore")
-                hpi_freqs = list(hpi_freqs)
 
     # Define datatype-specific JSON dictionaries
     ch_info_json_common = [
@@ -974,9 +952,6 @@ def _sidecar_json(
     if chpi is not None:
         ch_info_json_meg.append(("ContinuousHeadLocalization", chpi))
         ch_info_json_meg.append(("HeadCoilFrequency", hpi_freqs))
-
-    if emptyroom_fname is not None:
-        ch_info_json_meg.append(("AssociatedEmptyRoom", str(emptyroom_fname)))
 
     ch_info_json_eeg = [
         ("EEGReference", "n/a"),
