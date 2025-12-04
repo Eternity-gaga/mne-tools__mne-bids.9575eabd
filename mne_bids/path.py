@@ -1038,13 +1038,6 @@ class BIDSPath:
                 "BIDSPath.update()."
             )
 
-        paths = _return_root_paths(
-            self.root,
-            datatype=self.datatype,
-            ignore_json=ignore_json,
-            ignore_nosub=ignore_nosub,
-        )
-
         fnames = _filter_fnames(
             paths, suffix=self.suffix, extension=self.extension, **self.entities
         )
