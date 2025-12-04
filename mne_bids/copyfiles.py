@@ -253,15 +253,23 @@ def copyfile_kit(src, dest, subject_id, session_id, task, run, _init_kwargs):
 
 def _replace_file(fname, pattern, replace):
     """Overwrite file, replacing end of lines matching pattern with replace."""
-    new_content = []
-    for line in open(fname):
-        match = re.match(pattern, line)
-        if match:
-            line = match.group()[: -len(replace)] + replace + "\n"
-        new_content.append(line)
-
-    with open(fname, "w", encoding="utf-8") as fout:
-        fout.writelines(new_content)
+    # Read all lines from the file first
+    with open(fname, 'r') as f:
+        lines = f.readlines()
+    
+    # Process each line - replace pattern matches with replacement
+    new_lines = []
+    for line in lines:
+        if pattern.search(line):
+            # Replace the matched portion with the replacement string
+            new_line = pattern.sub(replace, line)
+            new_lines.append(new_line)
+        else:
+            new_lines.append(line)
+    
+    # Write the modified content back to the file
+    with open(fname, 'w') as f:
+        f.writelines(new_lines)
 
 
 def _anonymize_brainvision(vhdr_file, date):
