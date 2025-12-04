@@ -478,9 +478,7 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
             )
             return
     else:  # either a space and an MNE coord frame or just a space
-        if coord_frame is None:  # just a space, use that
-            coord_frame = bids_path.space
-        else:  # space and raw have coordinate frame, check match
+        if coord_frame is None:  # space and raw have coordinate frame, check match
             if bids_path.space != coord_frame and not (
                 coord_frame == "fsaverage" and bids_path.space == "MNI305"
             ):  # fsaverage == MNI305
@@ -490,6 +488,8 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
                     "frame but BIDSPath.space is "
                     f"{bids_path.space}"
                 )
+        else:  # just a space, use that
+            coord_frame = bids_path.space
 
     # create electrodes/coordsystem files using a subset of entities
     # that are specified for these files in the specification
