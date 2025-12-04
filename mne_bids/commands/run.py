@@ -30,17 +30,15 @@ def print_help():
 
 def main():
     """Run main command."""
-    if len(sys.argv) == 1:
+    if len(sys.argv) < 2 or sys.argv[1] in ('--help', '-h'):
         print_help()
-    elif "help" in sys.argv[1] or "-h" in sys.argv[1]:
+    
+    command = sys.argv[1]
+    if command not in valid_commands:
+        print(f"Unknown command: {command}\n", file=sys.stderr)
         print_help()
-    elif sys.argv[1] == "--version":
-        print(f"MNE-BIDS {mne_bids.__version__}")
-    elif sys.argv[1] not in valid_commands:
-        print(f'Invalid command: "{sys.argv[1]}"\n')
-        print_help()
-        sys.exit(0)
-    else:
-        cmd = sys.argv[1]
-        cmd_path = op.join(mne_bin_dir, "commands", f"mne_bids_{cmd}.py")
-        sys.exit(subprocess.call([sys.executable, cmd_path] + sys.argv[2:]))
+        sys.exit(1)
+    
+    cmd_path = op.join(mne_bin_dir, "commands", f"mne_bids_{command}.py")
+    cmd_args = [sys.executable, cmd_path] + sys.argv[2:]
+    subprocess.run(cmd_args, check=True)
