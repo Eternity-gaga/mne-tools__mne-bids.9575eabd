@@ -1146,57 +1146,35 @@ class BIDSPath:
             The path corresponding to the best-matching empty-room measurement.
             Returns ``None`` if none was found.
         """
-        if self.datatype not in ("meg", None):
-            raise ValueError("Empty-room data is only supported for MEG datasets")
-
-        if self.root is None:
+        # Check whether we have a BIDS root.
+        bids_root = self.root
+        if bids_root is None:
             raise ValueError(
                 'The root of the "bids_path" must be set. '
                 'Please use `bids_path.update(root="<root>")` '
                 "to set the root of the BIDS folder to read."
             )
 
-        # needed to deal with inheritance principle
-        sidecar_fname = (
-            self.copy()
-            .update(datatype=None, suffix="meg")
-            .find_matching_sidecar(extension=".json")
-        )
-        with open(sidecar_fname, encoding="utf-8") as f:
-            sidecar_json = json.load(f)
+        # First, try to get the associated empty-room from the sidecar JSON
+        er_bids_path = None
+        sidecar_fname = self.find_matching_sidecar(suffix='meg', extension='.json',
+                                                  on_error='ignore')
+        if sidecar_fname is not None:
+            with open(sidecar_fname, 'r', encoding='utf-8-sig') as f:
+                sidecar_json = json.load(f)
+        
+            if 'AssociatedEmptyRoom' in sidecar_json:
+                er_fname = sidecar_json['AssociatedEmptyRoom']
+                er_bids_path = get_bids_path_from_fname(er_fname, check=False)
+                er_bids_path.root = bids_root
+                if er_bids_path.fpath.exists():
+                    return er_bids_path
 
-        if "AssociatedEmptyRoom" in sidecar_json:
-            logger.info(
-                'Using "AssociatedEmptyRoom" entry from MEG sidecar '
-                "file to retrieve empty-room path."
-            )
-            emptytoom_path = sidecar_json["AssociatedEmptyRoom"]
-            er_bids_path = get_bids_path_from_fname(emptytoom_path)
-            er_bids_path.root = self.root
-            er_bids_path.datatype = "meg"
-        elif use_sidecar_only:
-            logger.info(
-                "The MEG sidecar file does not contain an "
-                '"AssociatedEmptyRoom" entry. Aborting search for an '
-                "empty-room recording, as you passed use_sidecar_only=True"
-            )
+        if use_sidecar_only:
             return None
-        else:
-            logger.info(
-                "The MEG sidecar file does not contain an "
-                '"AssociatedEmptyRoom" entry. Will try to find a matching '
-                "empty-room recording based on the measurement date …"
-            )
-            er_bids_path = _find_matched_empty_room(self)
 
-        if er_bids_path is not None and not er_bids_path.fpath.exists():
-            raise FileNotFoundError(
-                f"Empty-room BIDS path resolved but not found:\n"
-                f"{er_bids_path}\n"
-                "Check your BIDS dataset for completeness."
-            )
-
-        return er_bids_path
+        # If not found in sidecar or not using sidecar only, find best match
+        return _find_matched_empty_room(self)
 
     def get_empty_room_candidates(self):
         """Get the list of empty-room candidates for the given file.
