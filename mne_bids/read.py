@@ -839,11 +839,7 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
 
     # Special-handle EDF filenames: we accept upper- and lower-case extensions
     if raw_path.suffix.lower() == ".edf":
-        for extension in (".edf", ".EDF"):
-            candidate_path = raw_path.with_suffix(extension)
-            if candidate_path.exists():
-                raw_path = candidate_path
-                break
+        pass
 
     if not raw_path.exists():
         options = os.listdir(bids_path.directory)
