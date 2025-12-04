@@ -50,9 +50,7 @@ def _read_raw(
 
     # KIT systems
     if ext in [".con", ".sqd"]:
-        raw = io.read_raw_kit(
-            raw_path, elp=electrode, hsp=hsp, mrk=hpi, preload=False, **kwargs
-        )
+        pass
 
     # BTi systems
     elif ext == ".pdf":
@@ -69,7 +67,6 @@ def _read_raw(
 
     elif ext in [".ds", ".vhdr", ".set", ".edf", ".bdf", ".EDF", ".snirf", ".cdt"]:
         raw_path = Path(raw_path)
-        raw = reader[ext](raw_path, **kwargs)
 
     # MEF and NWB are allowed, but not yet implemented
     elif ext in [".mef", ".nwb"]:
