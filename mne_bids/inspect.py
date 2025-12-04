@@ -126,92 +126,51 @@ _global_vars = dict(raw_fig=None, dialog_fig=None, mne_close_key=None)
 
 def _inspect_raw(*, bids_path, l_freq, h_freq, find_flat, show_annotations):
     """Raw data inspection."""
-    # Delay the import
-    import matplotlib
-    import matplotlib.pyplot as plt
-
     extra_params = dict()
     if bids_path.extension == ".fif":
         extra_params["allow_maxshield"] = "yes"
-    raw = read_raw_bids(bids_path, extra_params=extra_params, verbose="error")
+
+    raw = read_raw_bids(bids_path=bids_path, extra_params=extra_params, verbose="warning")
     old_bads = raw.info["bads"].copy()
     old_annotations = raw.annotations.copy()
 
+    # Apply filtering if requested
+    if l_freq is not None or h_freq is not None:
+        raw.filter(l_freq=l_freq, h_freq=h_freq)
+
+    # Detect flat channels if requested
+    flat_chans = []
     if find_flat:
-        raw.load_data()  # Speeds up processing dramatically
-        flat_annot, flat_chans = annotate_amplitude(
-            raw=raw, flat=0, min_duration=0.05, bad_percent=5
-        )
-        new_annot = raw.annotations + flat_annot
-        raw.set_annotations(new_annot)
-        raw.info["bads"] = list(set(raw.info["bads"] + flat_chans))
-        del new_annot, flat_annot
-    else:
-        flat_chans = []
+        flat_annotations, flat_chans = annotate_amplitude(raw, flat=0, min_duration=0.05)
+        raw.set_annotations(flat_annotations + raw.annotations)
+        if flat_chans:
+            raw.info["bads"].extend(flat_chans)
 
-    show_options = bids_path.datatype == "meg"
+    # Set up interactive plot
+    use_browser_backend("matplotlib")
+    fig = raw.plot(
+        block=True,
+        bad_color="red",
+        title=f"Click channel names or traces to (un)mark as bad. Close window when done.\n{bids_path.basename}",
+        show=show_annotations,
+    )
 
-    with use_browser_backend("matplotlib"):
-        fig = raw.plot(
-            title=f"{bids_path.root.name}: {bids_path.basename}",
-            highpass=l_freq,
-            lowpass=h_freq,
-            show_options=show_options,
-            block=False,
-            show=False,
-            verbose="warning",
-        )
-
-    # Add our own event handlers so that when the MNE Raw Browser is being
-    # closed, our dialog box will pop up, asking whether to save changes.
-    def _handle_close(event):
-        mne_raw_fig = event.canvas.figure
-        # Bads alterations are only transferred to `inst` once the figure is
-        # closed; Annotation changes are immediately reflected in `inst`
-        new_bads = mne_raw_fig.mne.info["bads"].copy()
-        new_annotations = mne_raw_fig.mne.inst.annotations.copy()
-
-        if not new_annotations:
-            # Ensure it's not an empty list, but an empty set of Annotations.
-            new_annotations = mne.Annotations(
-                onset=[],
-                duration=[],
-                description=[],
-                orig_time=mne_raw_fig.mne.info["meas_date"],
-            )
-        _save_raw_if_changed(
-            old_bads=old_bads,
-            new_bads=new_bads,
-            flat_chans=flat_chans,
-            old_annotations=old_annotations,
-            new_annotations=new_annotations,
-            bids_path=bids_path,
-        )
-        _global_vars["raw_fig"] = None
-
-    def _keypress_callback(event):
-        if event.key == _global_vars["mne_close_key"]:
-            _handle_close(event)
-
-    fig.canvas.mpl_connect("close_event", _handle_close)
-    fig.canvas.mpl_connect("key_press_event", _keypress_callback)
-
-    if not show_annotations:
-        # Remove annotations and kill `_toggle_annotation_fig` method, since
-        # we cannot directly and easily remove the associated `a` keyboard
-        # event callback.
-        fig._clear_annotations()
-        fig._toggle_annotation_fig = lambda: None
-        # Ensure it's not an empty list, but an empty set of Annotations.
-        old_annotations = mne.Annotations(
-            onset=[], duration=[], description=[], orig_time=raw.info["meas_date"]
-        )
-
-    if matplotlib.get_backend().lower() != "agg":
-        plt.show(block=True)
-
+    # Store references for later
     _global_vars["raw_fig"] = fig
     _global_vars["mne_close_key"] = fig.mne.close_key
+
+    # When plot is closed, check for changes and prompt to save
+    new_bads = raw.info["bads"]
+    new_annotations = raw.annotations
+
+    _save_raw_if_changed(
+        old_bads=old_bads,
+        new_bads=new_bads,
+        flat_chans=flat_chans,
+        old_annotations=old_annotations,
+        new_annotations=new_annotations,
+        bids_path=bids_path,
+    )
 
 
 def _annotations_almost_equal(old_annotations, new_annotations):
