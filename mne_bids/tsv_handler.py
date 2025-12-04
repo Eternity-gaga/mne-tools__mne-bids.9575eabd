@@ -73,7 +73,6 @@ def _contains_row(data, row_data):
     a match for the partial row data.
 
     """
-    mask = None
     for key, row_value in row_data.items():
         # if any of the columns don't even exist in the keys
         # this data_value will return False
@@ -87,6 +86,7 @@ def _contains_row(data, row_data):
         column_mask = np.isin(data_value, row_value)
         mask = column_mask if mask is None else (mask & column_mask)
     return np.any(mask)
+    mask = None
 
 
 def _drop(data, values, column):
