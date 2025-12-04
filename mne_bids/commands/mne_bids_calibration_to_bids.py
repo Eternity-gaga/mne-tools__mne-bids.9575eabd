@@ -51,9 +51,6 @@ def run():
     if opt.bids_root is None:
         parser.print_help()
         parser.error("You must specify bids_root")
-    if opt.subject is None:
-        parser.print_help()
-        parser.error("You must specify a subject")
 
     bids_path = BIDSPath(subject=opt.subject, session=opt.session, root=opt.bids_root)
 
