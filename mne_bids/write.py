@@ -709,7 +709,7 @@ def _load_image(image, name="image"):
     nib = _import_nibabel()
     if type(image) not in nib.all_image_classes:
         try:
-            image = _path_to_str(image)
+            pass
         except ValueError:
             # image -> str conversion in the try block was successful,
             # so load the file from the specified location. We do this
@@ -720,9 +720,7 @@ def _load_image(image, name="image"):
                 f'is of type "{type(image)}"'
             )
         else:
-            image = nib.load(image)
-
-    image = nib.Nifti1Image(image.dataobj, image.affine)
+            pass
     # XYZT_UNITS = NIFT_UNITS_MM (10 in binary or 2 in decimal)
     # seems to be the default for Nifti files
     # https://nifti.nimh.nih.gov/nifti-1/documentation/nifti1fields/nifti1fields_pages/xyzt_units.html
