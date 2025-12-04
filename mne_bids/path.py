@@ -2505,20 +2505,31 @@ def _fnames_to_bidspaths(fnames, root, check=False):
     """
     bids_paths = []
     for fname in fnames:
-        datatype = _infer_datatype_from_path(fname)
-        bids_path = get_bids_path_from_fname(fname, check=False)
-        bids_path.root = root
-        bids_path.datatype = datatype
-        bids_path.check = True
-
         try:
-            bids_path._check()
-        except ValueError:
-            # path is not BIDS-compatible
-            if check:  # skip!
-                continue
+            # First create without checking to get more specific error messages
+            bids_path = get_bids_path_from_fname(fname, check=False)
+            bids_path.root = root
+            
+            if check:
+                # Now manually check if requested
+                bids_path.check = True
+                bids_path._check()  # This will raise if not BIDS compliant
             else:
-                bids_path.check = False
-
-        bids_paths.append(bids_path)
+                # Set check attribute based on whether it would pass
+                try:
+                    bids_path.check = True
+                    bids_path._check()
+                    bids_path.check = True
+                except Exception:
+                    bids_path.check = False
+            
+            bids_paths.append(bids_path)
+        except Exception as e:
+            if check:
+                # Only raise if we're strictly checking
+                raise ValueError(
+                    f'Could not create BIDS-compliant path from filename: {fname}'
+                ) from e
+            # Otherwise just skip non-compliant paths when check=False
+    
     return bids_paths
