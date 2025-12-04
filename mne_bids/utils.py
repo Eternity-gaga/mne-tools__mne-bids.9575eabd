@@ -226,9 +226,6 @@ def _write_json(fname, dictionary, overwrite=False):
         )
 
     json_output = json.dumps(dictionary, indent=4)
-    with open(fname, "w", encoding="utf-8") as fid:
-        fid.write(json_output)
-        fid.write("\n")
 
     logger.info(f"Writing '{fname}'...")
 
