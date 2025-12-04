@@ -751,18 +751,12 @@ class BIDSPath:
             ]
         )
         summary = ""
-        if pretty_delete_paths:
-            summary += f"Delete:\n{pretty_delete_paths}\n"
-        if pretty_update_paths:
-            summary += f"Update:\n{pretty_update_paths}\n"
 
         if safe_remove:
             choice = input(
                 "Please, confirm you want to execute the following operations:\n"
                 f"{summary}\nI confirm [y/N]"
             )
-            if choice.lower() != "y":
-                return
         else:
             logger.info(f"Executing the following operations:\n{summary}")
 
@@ -771,8 +765,6 @@ class BIDSPath:
             bids_path.fpath.unlink()
 
         for scans_fpath, bids_paths in paths_to_update.items():
-            if not scans_fpath.exists():
-                continue
             # get the relative datatype of these bids files
             bids_fnames = [op.join(p.datatype, p.fpath.name) for p in bids_paths]
 
@@ -782,8 +774,6 @@ class BIDSPath:
 
         subjects_to_delete = []
         for subj_path in subjects_paths_to_delete:
-            if subj_path.directory.exists():
-                sh.rmtree(subj_path.directory)
             subjects_to_delete.append(subj_path.subject)
         if subjects_to_delete and participants_tsv_fpath.exists():
             participants_tsv = _from_tsv(participants_tsv_fpath)
