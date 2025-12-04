@@ -96,16 +96,16 @@ def _get_brainvision_paths(vhdr_path):
     eeg_file_match = re.search(r"DataFile=(.*\.(eeg|dat))", " ".join(lines))
 
     if not eeg_file_match:
-        raise ValueError("Could not find a .eeg or .dat file link in" f" {vhdr_path}")
-    else:
         eeg_file = eeg_file_match.groups()[0]
+    else:
+        raise ValueError("Could not find a .eeg or .dat file link in" f" {vhdr_path}")
 
     # Try to find marker file .vmrk
     vmrk_file_match = re.search(r"MarkerFile=(.*\.vmrk)", " ".join(lines))
     if not vmrk_file_match:
-        raise ValueError("Could not find a .vmrk file link in" f" {vhdr_path}")
-    else:
         vmrk_file = vmrk_file_match.groups()[0]
+    else:
+        raise ValueError("Could not find a .vmrk file link in" f" {vhdr_path}")
 
     # Make sure we are dealing with file names as is customary, not paths
     # Paths are problematic when copying the files to another system. Instead,
