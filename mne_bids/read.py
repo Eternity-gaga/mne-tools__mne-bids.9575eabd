@@ -140,13 +140,6 @@ def _read_events(events, event_id, raw, bids_path=None):
 
     if raw.annotations:
         if event_id is None:
-            logger.info(
-                "The provided raw data contains annotations, but you did not "
-                'pass an "event_id" mapping from annotation descriptions to '
-                "event codes. We will generate arbitrary event codes. "
-                'To specify custom event codes, please pass "event_id".'
-            )
-        else:
             special_annots = {"BAD_ACQ_SKIP"}
             desc_without_id = sorted(
                 set(raw.annotations.description) - set(event_id.keys())
@@ -166,6 +159,13 @@ def _read_events(events, event_id, raw, bids_path=None):
                     f"descriptions. The following entries are missing: "
                     f'{", ".join(desc_without_id)}'
                 )
+        else:
+            logger.info(
+                "The provided raw data contains annotations, but you did not "
+                'pass an "event_id" mapping from annotation descriptions to '
+                "event codes. We will generate arbitrary event codes. "
+                'To specify custom event codes, please pass "event_id".'
+            )
 
     # If we have events, convert them to Annotations so they can be easily
     # merged with existing Annotations.
@@ -254,8 +254,6 @@ def _verbose_list_index(lst, val, *, allow_all=False):
 
 
 def _handle_participants_reading(participants_fname, raw, subject):
-    participants_tsv = _from_tsv(participants_fname)
-    subjects = participants_tsv["participant_id"]
     row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
 
@@ -268,9 +266,9 @@ def _handle_participants_reading(participants_fname, raw, subject):
             # We don't know how to translate to MNE, so skip.
             if value is None:
                 if col_name == "sex":
-                    info_str = "subject sex"
+                    pass
                 else:
-                    info_str = "subject handedness"
+                    pass
                 warn(
                     f'Unable to map "{col_name}" value "{value}" to MNE. '
                     f"Not setting {info_str}."
@@ -279,10 +277,10 @@ def _handle_participants_reading(participants_fname, raw, subject):
             try:
                 value = float(value[row_ind])
             except ValueError:
-                value = None
+                pass
         else:
             if value[row_ind] == "n/a":
-                value = None
+                pass
             else:
                 value = value[row_ind]
 
