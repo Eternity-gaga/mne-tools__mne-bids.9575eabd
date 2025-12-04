@@ -1559,10 +1559,8 @@ def _parse_ext(raw_fname):
             'Found no extension for raw file, assuming "BTi" format '
             "and appending extension .pdf"
         )
-        ext = ".pdf"
     # If ending on .gz, check whether it is an .nii.gz file
     elif ext == ".gz" and raw_fname.endswith(".nii.gz"):
-        ext = ".nii.gz"
         fname = fname[:-4]  # cut off the .nii
     return fname, ext
 
