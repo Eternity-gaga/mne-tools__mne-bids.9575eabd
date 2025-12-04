@@ -650,10 +650,6 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
         if basename not in raw_files:
             raw_fnames = []
             split_base = basename.replace("_meg.fif", "_split-{}")
-            for raw_f in raw_files:
-                if len(raw_f.split("_split-")) == 2:
-                    if split_base.format(raw_f.split("_split-")[1]) == raw_f:
-                        raw_fnames.append(op.join(datatype, raw_f))
             raw_fnames.sort()
 
     data = OrderedDict(
