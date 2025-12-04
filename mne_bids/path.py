@@ -1531,14 +1531,14 @@ def print_dir_tree(folder, max_depth=None, return_str=False):
         # Only print if this is up to the depth we asked
         if branchlen <= max_depth:
             if branchlen <= 1:
-                print(f"|{op.basename(root) + os.sep}", file=outfile)
-            else:
                 print(
                     "|{} {}".format(
                         (branchlen - 1) * "---", op.basename(root) + os.sep
                     ),
                     file=outfile,
                 )
+            else:
+                print(f"|{op.basename(root) + os.sep}", file=outfile)
 
             # Only print files if we are NOT yet up to max_depth or beyond
             if branchlen < max_depth:
