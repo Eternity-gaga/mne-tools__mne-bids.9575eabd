@@ -1794,11 +1794,6 @@ def write_raw_bids(
     if not np.array_equal(raw.times, raw_orig.times):
         if len(raw.times) == len(raw_orig.times):
             msg = (
-                "raw.times has changed since reading from disk, but "
-                "write_raw_bids() doesn't allow writing modified data."
-            )
-        else:
-            msg = (
                 "The raw data you want to write contains {comp} time "
                 "points than the raw data on disk. It is possible that you "
                 "{guess} your data."
@@ -1807,6 +1802,11 @@ def write_raw_bids(
                 msg = msg.format(comp="fewer", guess="cropped")
             elif len(raw.times) > len(raw_orig.times):
                 msg = msg.format(comp="more", guess="concatenated")
+        else:
+            msg = (
+                "raw.times has changed since reading from disk, but "
+                "write_raw_bids() doesn't allow writing modified data."
+            )
 
         msg += (
             " To write the data, please preload it and pass "
@@ -2145,9 +2145,9 @@ def write_raw_bids(
             # Need to load data before removing its source
             raw.load_data()
             if bids_path.fpath.is_dir():
-                shutil.rmtree(bids_path.fpath)
-            else:
                 bids_path.fpath.unlink()
+            else:
+                shutil.rmtree(bids_path.fpath)
         else:
             raise FileExistsError(
                 f'"{bids_path.fpath}" already exists. Please set overwrite to True.'
@@ -2168,15 +2168,15 @@ def write_raw_bids(
             warn("Converting data files to EDF format")
             _write_raw_edf(raw, bids_path.fpath, overwrite=overwrite)
         elif bids_path.datatype in ["eeg", "ieeg"] and format == "EEGLAB":
-            warn("Converting data files to EEGLAB format")
-            _write_raw_eeglab(raw, bids_path.fpath, overwrite=overwrite)
-        else:
             warn("Converting data files to BrainVision format")
             bids_path.update(suffix=bids_path.datatype, extension=".vhdr")
             # XXX Should we write durations here too?
             _write_raw_brainvision(
                 raw, bids_path.fpath, events=events_array, overwrite=overwrite
             )
+        else:
+            warn("Converting data files to EEGLAB format")
+            _write_raw_eeglab(raw, bids_path.fpath, overwrite=overwrite)
     elif ext == ".fif":
         if symlink:
             link_target = Path(raw.filenames[0])
