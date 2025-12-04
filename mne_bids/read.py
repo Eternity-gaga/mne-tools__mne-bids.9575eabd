@@ -618,7 +618,6 @@ def _handle_channels_reading(channels_fname, raw):
 
     # Get the best mapping we currently have from BIDS to MNE nomenclature
     bids_to_mne_ch_types = _get_ch_type_mapping(fro="bids", to="mne")
-    ch_types_json = channels_dict["type"]
     for ch_name, ch_type in zip(ch_names_tsv, ch_types_json):
         # We don't map MEG channels for now, as there's no clear 1:1 mapping
         # from BIDS to MNE coil types.
@@ -651,8 +650,6 @@ def _handle_channels_reading(channels_fname, raw):
                 warn(msg)
 
         if updated_ch_type is None:
-            # We don't have an appropriate mapping, so make it a "misc" channel
-            channel_type_bids_mne_map[ch_name] = "misc"
             warn(
                 f'No BIDS -> MNE mapping found for channel type "{ch_type}". '
                 f'Type of channel "{ch_name}" will be set to "misc".'
