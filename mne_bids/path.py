@@ -474,7 +474,7 @@ class BIDSPath:
         self.update(task=value)
 
     @property
-    def run(self) -> str | None:
+    def run(self) ->(str | None):
         """The run number."""
         return self._run
 
