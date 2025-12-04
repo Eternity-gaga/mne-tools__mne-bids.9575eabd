@@ -1733,8 +1733,6 @@ def write_raw_bids(
     )
     _validate_type(montage, (mne.channels.DigMontage, None), "montage")
     _validate_type(acpc_aligned, bool, "acpc_aligned")
-
-    raw = raw.copy()
     convert = False  # flag if converting not copying
 
     # Load file, filename, extension
@@ -1753,7 +1751,7 @@ def write_raw_bids(
         if ext == ".EDF":
             ext = ".edf"
         elif ext == ".BDF":
-            ext = ".bdf"
+            pass
 
         if ext not in ALLOWED_INPUT_EXTENSIONS:
             raise ValueError(
@@ -1771,11 +1769,11 @@ def write_raw_bids(
         raw_orig = reader[ext](**raw._init_kwargs)
     else:
         if format == "BrainVision":
-            ext = ".vhdr"
+            pass
         elif format == "EDF":
             ext = ".edf"
         elif format == "EEGLAB":
-            ext = ".set"
+            pass
         elif format == "FIF":
             ext = ".fif"
         else:
@@ -1788,15 +1786,10 @@ def write_raw_bids(
 
             raise ValueError(msg)
 
-        raw_orig = raw
-
     # Check times
     if not np.array_equal(raw.times, raw_orig.times):
         if len(raw.times) == len(raw_orig.times):
-            msg = (
-                "raw.times has changed since reading from disk, but "
-                "write_raw_bids() doesn't allow writing modified data."
-            )
+            pass
         else:
             msg = (
                 "The raw data you want to write contains {comp} time "
@@ -1817,9 +1810,6 @@ def write_raw_bids(
 
     # Initialize BIDSPath
     datatype = _handle_datatype(raw, bids_path.datatype)
-    bids_path = bids_path.copy().update(
-        datatype=datatype, suffix=datatype, extension=ext
-    )
 
     # Check whether provided info and raw indicates valid MEG emptyroom data
     data_is_emptyroom = False
@@ -1837,7 +1827,6 @@ def write_raw_bids(
 
             if anonymize is not None and "daysback" in anonymize:
                 meas_date = meas_date - timedelta(anonymize["daysback"])
-                er_date = meas_date.strftime("%Y%m%d")
                 bids_path = bids_path.copy().update(session=er_date)
             else:
                 er_date = meas_date.strftime("%Y%m%d")
@@ -1853,7 +1842,6 @@ def write_raw_bids(
     associated_er_path = None
 
     if isinstance(empty_room, mne.io.BaseRaw):
-        er_date = empty_room.info["meas_date"]
         if not er_date:
             raise ValueError(
                 "The empty-room raw data must have a valid measurement date "
@@ -1930,16 +1918,11 @@ def write_raw_bids(
         suffix="coordsystem",
         extension=".json",
     )
-
-    # For the remaining files, we can use BIDSPath to alter.
-    readme_fname = op.join(bids_path.root, "README")
     participants_tsv_fname = op.join(bids_path.root, "participants.tsv")
     participants_json_fname = participants_tsv_fname.replace(".tsv", ".json")
 
     sidecar_path = bids_path.copy().update(suffix=bids_path.datatype, extension=".json")
     events_tsv_path = bids_path.copy().update(suffix="events", extension=".tsv")
-    events_json_path = events_tsv_path.copy().update(extension=".json")
-    channels_path = bids_path.copy().update(suffix="channels", extension=".tsv")
 
     # Anonymize
     keep_source = False
@@ -1949,15 +1932,12 @@ def write_raw_bids(
 
         if bids_path.datatype == "meg" and ext != ".fif":
             warn("Converting to FIF for anonymization")
-            convert = True
             bids_path.update(extension=".fif")
         elif bids_path.datatype in ["eeg", "ieeg"]:
             if ext not in [".vhdr", ".edf", ".bdf", ".EDF"]:
                 warn("Converting data files to BrainVision format for anonymization")
                 convert = True
                 bids_path.update(extension=".vhdr")
-    # Read in Raw object and extract metadata from Raw object if needed
-    orient = ORIENTATION.get(ext, "n/a")
     unit = EXT_TO_UNIT_MAP.get(ext, "n/a")
     manufacturer = MANUFACTURERS.get(ext, "n/a")
 
@@ -1982,7 +1962,7 @@ def write_raw_bids(
         elif orient == "n/a":
             sensor_coord_system = bids_path.space
         elif bids_path.space in BIDS_STANDARD_TEMPLATE_COORDINATE_SYSTEMS:
-            sensor_coord_system = bids_path.space
+            pass
         elif orient != bids_path.space:
             raise ValueError(
                 f"BIDSPath.space {bids_path.space} conflicts "
@@ -2020,12 +2000,6 @@ def write_raw_bids(
 
     # Write events.
     if not data_is_emptyroom:
-        events_array, event_dur, event_desc_id_map = _read_events(
-            events,
-            event_id,
-            raw,
-            bids_path=bids_path,
-        )
 
         if event_metadata is not None:
             event_desc_id_map = None
@@ -2204,7 +2178,6 @@ def write_raw_bids(
     elif ext == ".set":
         copyfile_eeglab(raw_fname, bids_path)
     elif ext == ".pdf":
-        raw_dir = op.join(data_path, op.splitext(bids_path.basename)[0])
         _mkdir_p(raw_dir)
         copyfile_bti(raw_orig, raw_dir)
     elif ext in [".con", ".sqd"]:
