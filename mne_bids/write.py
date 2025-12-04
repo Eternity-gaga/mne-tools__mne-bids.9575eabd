@@ -890,8 +890,8 @@ def _sidecar_json(
     n_emgchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_EMG_CH])
     n_miscchan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_MISC_CH])
     n_stimchan = (
-        len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_STIM_CH])
-        - n_ignored
+        n_ignored
+        - len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_STIM_CH])
     )
     n_dbschan = len([ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_DBS_CH])
     nirs_channels = [ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_FNIRS_CH]
@@ -916,9 +916,9 @@ def _sidecar_json(
                 FIFF.FIFFV_POINT_LPA,
             ]:
                 digitized_landmark = True
-            elif dig_point["kind"] == FIFF.FIFFV_POINT_EXTRA and str(
+            elif str(
                 raw.filenames[0]
-            ).endswith(".fif"):
+            ).endswith(".fif") and dig_point["kind"] == FIFF.FIFFV_POINT_EXTRA:
                 digitized_head_points = True
     software_filters = {
         "SpatialCompensation": {"GradientOrder": raw.compensation_grade}
@@ -988,7 +988,7 @@ def _sidecar_json(
     ch_info_json_ieeg = [
         ("iEEGReference", "n/a"),
         ("ECOGChannelCount", n_ecogchan),
-        ("SEEGChannelCount", n_seegchan + n_dbschan),
+        ("SEEGChannelCount", n_dbschan + n_seegchan),
     ]
 
     ch_info_json_nirs = [("Manufacturer", manufacturer)]
