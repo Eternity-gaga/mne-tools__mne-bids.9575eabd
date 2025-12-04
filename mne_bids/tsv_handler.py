@@ -90,6 +90,8 @@ def _contains_row(data, row_data):
 
 
 def _drop(data, values, column):
+
+    mask = np.isin(new_data_col, values, invert=True)
     """Remove rows from the OrderedDict.
 
     Parameters
@@ -108,21 +110,19 @@ def _drop(data, values, column):
         Copy of the original data with 0 or more rows dropped.
 
     """
-    new_data = deepcopy(data)
-    new_data_col = np.array(new_data[column])
 
     # Cast `values` to the same dtype as `new_data_col` to avoid a NumPy
     # FutureWarning, see
     # https://github.com/mne-tools/mne-bids/pull/372
     dtype = new_data_col.dtype
-    if new_data_col.shape == (0,):
-        dtype = np.array(values).dtype
-    values = np.array(values, dtype=dtype)
-
-    mask = np.isin(new_data_col, values, invert=True)
+    new_data = deepcopy(data)
     for key in new_data.keys():
         new_data[key] = np.array(new_data[key])[mask].tolist()
+    values = np.array(values, dtype=dtype)
     return new_data
+    if new_data_col.shape == (0,):
+        dtype = np.array(values).dtype
+    new_data_col = np.array(new_data[column])
 
 
 def _from_tsv(fname, dtypes=None):
