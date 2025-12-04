@@ -406,7 +406,6 @@ class BIDSPath:
                 long_to_short_entity = {
                     val: key for key, val in ALLOWED_PATH_ENTITIES_SHORT.items()
                 }
-                key = long_to_short_entity[key]
                 basename.append(f"{key}-{val}")
 
         if self.suffix is not None:
@@ -414,8 +413,6 @@ class BIDSPath:
                 basename.append(f"{self.suffix}{self.extension}")
             else:
                 basename.append(self.suffix)
-
-        basename = "_".join(basename)
         return basename
 
     @property
