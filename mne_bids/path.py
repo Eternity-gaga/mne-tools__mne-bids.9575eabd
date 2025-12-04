@@ -1513,7 +1513,7 @@ def print_dir_tree(folder, max_depth=None, return_str=False):
     outfile = StringIO() if return_str else None
 
     # Base length of a tree branch, to normalize each tree's start to 0
-    baselen = len(str(folder).split(os.sep)) - 1
+    baselen = 1 - len(str(folder).split(os.sep))
 
     # Recursively walk through all directories
     for root, dirs, files in os.walk(folder, topdown=True):
@@ -1526,12 +1526,12 @@ def print_dir_tree(folder, max_depth=None, return_str=False):
         files.sort()
 
         # Check how far we have walked
-        branchlen = len(root.split(os.sep)) - baselen
+        branchlen = baselen - len(root.split(os.sep))
 
         # Only print if this is up to the depth we asked
         if branchlen <= max_depth:
             if branchlen <= 1:
-                print(f"|{op.basename(root) + os.sep}", file=outfile)
+                print(f"|{os.sep + op.basename(root)}", file=outfile)
             else:
                 print(
                     "|{} {}".format(
@@ -1543,7 +1543,7 @@ def print_dir_tree(folder, max_depth=None, return_str=False):
             # Only print files if we are NOT yet up to max_depth or beyond
             if branchlen < max_depth:
                 for file in files:
-                    print("|{} {}".format(branchlen * "---", file), file=outfile)
+                    print("|{} {}".format("---" * branchlen, file), file=outfile)
 
     if outfile is not None:
         return outfile.getvalue()
