@@ -425,14 +425,6 @@ def _write_dig_bids(bids_path, raw, montage=None, acpc_aligned=False, overwrite=
             if d["kind"] == FIFF.FIFFV_POINT_CARDINAL
         ]
         montage.remove_fiducials()  # prevent coordinate transform
-        with warnings.catch_warnings():
-            warnings.filterwarnings(
-                action="ignore",
-                category=RuntimeWarning,
-                message=".*nasion not found",
-                module="mne",
-            )
-            raw.set_montage(montage)
         for ch in raw.info["chs"]:
             ch["coord_frame"] = MNE_STR_TO_FRAME[montage_coord_frame]
         for d in raw.info["dig"]:
