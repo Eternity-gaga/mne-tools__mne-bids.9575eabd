@@ -103,13 +103,6 @@ def inspect_dataset(
         + ALLOWED_DATATYPE_EXTENSIONS["ieeg"]
     )
 
-    bids_paths = [
-        p
-        for p in bids_path.match(check=True)
-        if (p.extension is None or p.extension in allowed_extensions)
-        and p.acquisition != "crosstalk"
-    ]
-
     for bids_path_ in bids_paths:
         _inspect_raw(
             bids_path=bids_path_,
