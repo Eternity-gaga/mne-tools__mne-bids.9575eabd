@@ -1419,9 +1419,8 @@ def _truncate_tsv_line(line, lim=10):
     )
 
 
-def search_folder_for_text(
-    entry, folder, extensions=(".json", ".tsv"), line_numbers=True, return_str=False
-):
+def search_folder_for_text(entry, folder, extensions=('.json', '.tsv'),
+    line_numbers=True, return_str=False):
     """Find any particular string entry in the text files of a folder.
 
     .. note:: This is a search function like `grep
@@ -1449,24 +1448,26 @@ def search_folder_for_text(
         If `return_str` is ``True``, the fields are returned as a
         string. Else, ``None`` is returned and the fields are printed.
     """
-    _validate_type(entry, str, "entry")
-    if not op.isdir(folder):
-        raise ValueError("{folder} is not a directory")
-    folder = Path(folder)  # ensure pathlib.Path
-
-    extensions = (extensions,) if isinstance(extensions, str) else extensions
-    _validate_type(extensions, (tuple, list))
-    _validate_type(line_numbers, bool, "line_numbers")
-    _validate_type(return_str, bool, "return_str")
+    folder = Path(folder)
+    if not folder.exists():
+        raise FileNotFoundError(f"Folder does not exist: {folder}")
+    
+    if isinstance(extensions, str):
+        extensions = (extensions,)
+    extensions = tuple(ext.lower() for ext in extensions)
+    
     outfile = StringIO() if return_str else None
-
-    for extension in extensions:
-        for file in folder.rglob("*" + extension):
-            _print_lines_with_entry(
-                file, entry, folder, extension == ".tsv", line_numbers, outfile
-            )
-
-    if outfile is not None:
+    
+    for root, _, files in os.walk(folder):
+        for file in files:
+            if file.lower().endswith(extensions):
+                full_path = Path(root) / file
+                is_tsv = full_path.suffix.lower() == '.tsv'
+                _print_lines_with_entry(
+                    full_path, entry, folder, is_tsv, line_numbers, outfile
+                )
+    
+    if return_str:
         return outfile.getvalue()
 
 
