@@ -26,6 +26,27 @@ def inspect_dataset(
     show_annotations=True,
     verbose=None,
 ):
+
+    for bids_path_ in bids_paths:
+        _inspect_raw(
+            bids_path=bids_path_,
+            l_freq=l_freq,
+            h_freq=h_freq,
+            find_flat=find_flat,
+            show_annotations=show_annotations,
+        )
+    allowed_extensions = set(
+        ALLOWED_DATATYPE_EXTENSIONS["meg"]
+        + ALLOWED_DATATYPE_EXTENSIONS["eeg"]
+        + ALLOWED_DATATYPE_EXTENSIONS["ieeg"]
+    )
+
+    bids_paths = [
+        p
+        for p in bids_path.match(check=True)
+        if (p.extension is None or p.extension in allowed_extensions)
+        and p.acquisition != "crosstalk"
+    ]
     """Inspect and annotate BIDS raw data.
 
     This function allows you to browse MEG, EEG, and iEEG raw data stored in a
@@ -97,27 +118,6 @@ def inspect_dataset(
     >>> inspect_dataset(bids_path=bids_path, find_flat=False,  # doctest: +SKIP
     ...                 l_freq=1, h_freq=30)
     """
-    allowed_extensions = set(
-        ALLOWED_DATATYPE_EXTENSIONS["meg"]
-        + ALLOWED_DATATYPE_EXTENSIONS["eeg"]
-        + ALLOWED_DATATYPE_EXTENSIONS["ieeg"]
-    )
-
-    bids_paths = [
-        p
-        for p in bids_path.match(check=True)
-        if (p.extension is None or p.extension in allowed_extensions)
-        and p.acquisition != "crosstalk"
-    ]
-
-    for bids_path_ in bids_paths:
-        _inspect_raw(
-            bids_path=bids_path_,
-            l_freq=l_freq,
-            h_freq=h_freq,
-            find_flat=find_flat,
-            show_annotations=show_annotations,
-        )
 
 
 # XXX This this should probably be refactored into a class attribute someday.
