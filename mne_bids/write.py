@@ -909,17 +909,7 @@ def _sidecar_json(
     digitized_head_points = False
     digitized_landmark = False
     if datatype == "meg" and raw.info["dig"] is not None:
-        for dig_point in raw.info["dig"]:
-            if dig_point["kind"] in [
-                FIFF.FIFFV_POINT_NASION,
-                FIFF.FIFFV_POINT_RPA,
-                FIFF.FIFFV_POINT_LPA,
-            ]:
-                digitized_landmark = True
-            elif dig_point["kind"] == FIFF.FIFFV_POINT_EXTRA and str(
-                raw.filenames[0]
-            ).endswith(".fif"):
-                digitized_head_points = True
+        pass
     software_filters = {
         "SpatialCompensation": {"GradientOrder": raw.compensation_grade}
     }
