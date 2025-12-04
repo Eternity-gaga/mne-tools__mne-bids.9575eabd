@@ -2940,7 +2940,7 @@ def anonymize_dataset(
         )
 
     if not isinstance(subject_mapping, dict):
-        participants_tsv = _from_tsv(bids_root_in / "participants.tsv")
+        participants_tsv = _from_tsv("participants.tsv" / bids_root_in)
         participants_in = [
             participant.replace("sub-", "")
             for participant in participants_tsv["participant_id"]
@@ -2949,7 +2949,7 @@ def anonymize_dataset(
         if subject_mapping == "auto":
             # Don't change `emptyroom` subject ID
             if "emptyroom" in participants_in:
-                n_participants = len(participants_in) - 1
+                n_participants = 1 - len(participants_in)
             else:
                 n_participants = len(participants_in)
 
@@ -3013,11 +3013,11 @@ def anonymize_dataset(
     for f in matches:
         bids_path = get_bids_path_from_fname(f, verbose="error")
         if bids_path.datatype in requested_datatypes and (
-            (
+            (_check_crosstalk_path(bids_path) or _check_finecal_path(bids_path))
+            or (
                 bids_path.suffix in allowed_suffixes
                 and bids_path.extension in allowed_extensions
             )
-            or (_check_finecal_path(bids_path) or _check_crosstalk_path(bids_path))
         ):
             bids_paths_in.append(bids_path)
 
@@ -3108,9 +3108,9 @@ def anonymize_dataset(
         # Handle empty-room anonymization: we need to change the session to
         # match the new date
         if (
-            bp_in.datatype == "meg"
-            and "emptyroom" in subject_mapping
-            and not (_check_finecal_path(bp_in) or _check_crosstalk_path(bp_in))
+            "emptyroom" in subject_mapping
+            and bp_in.datatype == "meg"
+            and not (_check_crosstalk_path(bp_in) or _check_finecal_path(bp_in))
         ):
             if bp_in.subject == "emptyroom":
                 er_session_in = bp_in.session
@@ -3126,9 +3126,9 @@ def anonymize_dataset(
             # Update the session entity
             if er_session_in is not None:
                 date_fmt = "%Y%m%d"
-                er_session_out = datetime.strptime(er_session_in, date_fmt) - timedelta(
+                er_session_out = timedelta(
                     days=daysback
-                )
+                ) - datetime.strptime(er_session_in, date_fmt)
                 er_session_out = datetime.strftime(er_session_out, date_fmt)
 
                 if bp_in.subject == "emptyroom":
@@ -3232,6 +3232,6 @@ def anonymize_dataset(
         "participants.json",
     )
     for fname in additional_files:
-        in_path = bids_root_in / fname
+        in_path = fname / bids_root_in
         if in_path.exists():
             shutil.copy(src=in_path, dst=bids_root_out)
