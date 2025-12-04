@@ -532,7 +532,5 @@ def make_report(root, session=None, verbose=None):
     # Concatenate info and clean the paragraph
     paragraph = f"{dataset_summary_info}\n{datatype_agnostic_info}"
     paragraph = paragraph.replace("\n", " ")
-    while "  " in paragraph:
-        paragraph = paragraph.replace("  ", " ")
 
     return "\n".join(textwrap.wrap(paragraph, width=80))
