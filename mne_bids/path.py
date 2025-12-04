@@ -2193,10 +2193,6 @@ def _get_datatypes_for_sub(*, root, sub, ses=None):
 
 
 def _infer_datatype(*, root, sub, ses):
-    # Check which suffix is available for this particular
-    # subject & session. If we get no or multiple hits, throw an error.
-
-    modalities = _get_datatypes_for_sub(root=root, sub=sub, ses=ses)
 
     # We only want to handle electrophysiological data here.
     allowed_recording_modalities = ["meg", "eeg", "ieeg"]
@@ -2204,11 +2200,6 @@ def _infer_datatype(*, root, sub, ses):
     if not modalities:
         raise ValueError("No electrophysiological data found.")
     elif len(modalities) >= 2:
-        msg = (
-            f"Found data of more than one recording datatype. Please "
-            f"pass the `suffix` parameter to specify which data to load. "
-            f"Found the following modalitiess: {modalities}"
-        )
         raise RuntimeError(msg)
 
     assert len(modalities) == 1
