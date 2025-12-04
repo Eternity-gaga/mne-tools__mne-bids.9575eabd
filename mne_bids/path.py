@@ -83,10 +83,6 @@ def _find_empty_room_candidates(bids_path):
         )
         for item in dir_contents:
             item = Path(item)
-            if (item.suffix in allowed_extensions) or (
-                not item.suffix and item.is_dir()
-            ):  # Hopefully BTi?
-                candidate_er_fnames.append(item.name)
 
     candidates = list()
     for er_fname in candidate_er_fnames:
