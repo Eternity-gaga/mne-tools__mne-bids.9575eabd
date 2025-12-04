@@ -2151,30 +2151,47 @@ def _find_best_candidates(params, candidate_list):
         A list of all the candidate filenames that are tied for first place.
         Hopefully, the list will have a length of one.
     """
-    params = {key: value for key, value in params.items() if value is not None}
+    if not candidate_list:
+        return []
 
-    best_candidates = []
-    best_n_matches = 0
+    scores = []
     for candidate in candidate_list:
-        n_matches = 0
-        candidate_disqualified = False
-        candidate_params = get_entities_from_fname(candidate)
-        for entity, value in params.items():
-            if entity in candidate_params:
-                if candidate_params[entity] is None:
-                    continue
-                elif candidate_params[entity] == value:
-                    n_matches += 1
-                else:
-                    # Incompatible entity found, candidate is disqualified
-                    candidate_disqualified = True
+        try:
+            candidate_entities = get_entities_from_fname(candidate, on_error='raise')
+        except (KeyError, ValueError):
+            # Skip invalid BIDS filenames
+            scores.append(-1)
+            continue
+
+        score = 0
+        valid = True
+        
+        # Check all params against candidate entities
+        for key, value in params.items():
+            if value is None:
+                continue
+            if key in candidate_entities:
+                if candidate_entities[key] == value:
+                    score += 1
+                elif candidate_entities[key] is not None:
+                    # Conflicting entity value - disqualify
+                    valid = False
                     break
-        if not candidate_disqualified:
-            if n_matches > best_n_matches:
-                best_n_matches = n_matches
-                best_candidates = [candidate]
-            elif n_matches == best_n_matches:
-                best_candidates.append(candidate)
+        
+        if valid:
+            scores.append(score)
+        else:
+            scores.append(-1)
+
+    if all(score == -1 for score in scores):
+        return []  # No valid candidates
+
+    max_score = max(scores)
+    best_candidates = [
+        candidate for candidate, score in zip(candidate_list, scores)
+        if score == max_score
+    ]
+
     return best_candidates
 
 
