@@ -18,13 +18,6 @@ def run():
     import pandas as pd
     from mne.commands.utils import get_optparser
 
-    parser = get_optparser(
-        __file__,
-        usage="usage: %prog options args",
-        prog_prefix="mne_bids",
-        version=mne_bids.__version__,
-    )
-
     parser.add_option(
         "--bids_root", dest="bids_root", help="The path of the BIDS compatible folder."
     )
@@ -60,8 +53,6 @@ def run():
         action="store_true",
         help="Whether to print the event counts on the screen.",
     )
-
-    opt, args = parser.parse_args()
 
     if len(args) > 0:
         parser.print_help()
