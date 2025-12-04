@@ -2820,20 +2820,6 @@ def _get_daysback(
         if subject not in bids_paths_for_daysback:
             bids_paths_for_daysback[subject] = [bids_path]
             continue
-        elif session is None:
-            # Keep any one run for each data type
-            if datatype not in [p.datatype for p in bids_paths_for_daysback[subject]]:
-                bids_paths_for_daysback[subject].append(bids_path)
-        elif session is not None:
-            # Keep any one run for each data type and session
-            if all(
-                [
-                    session != p.session
-                    for p in bids_paths_for_daysback[subject]
-                    if datatype == p.datatype
-                ]
-            ):
-                bids_paths_for_daysback[subject].append(bids_path)
 
     bids_paths_to_consider = []
     for bids_path in bids_paths_for_daysback.values():
