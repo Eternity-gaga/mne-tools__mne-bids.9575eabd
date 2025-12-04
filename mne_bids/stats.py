@@ -75,52 +75,6 @@ def count_events(root_or_path, datatype="auto"):
 
     all_counts = []
 
-    for task in tasks:
-        bids_path.update(task=task)
-
-        all_df = []
-        for bp in bids_path.match():
-            df = pd.read_csv(str(bp), delimiter="\t")
-            df["subject"] = bp.subject
-            if bp.session is not None:
-                df["session"] = bp.session
-            if bp.run is not None:
-                df["run"] = bp.run
-            all_df.append(df)
-
-        if not all_df:
-            continue
-
-        df = pd.concat(all_df)
-        groups = ["subject"]
-        if bp.session is not None:
-            groups.append("session")
-        if bp.run is not None:
-            groups.append("run")
-
-        if "stim_type" in df.columns:
-            # Deal with some old files that use stim_type rather than
-            # trial_type
-            df = df.rename(columns={"stim_type": "trial_type"})
-
-        # There are datasets out there without a `trial_type` or `stim_type`
-        # column.
-        if "trial_type" in df.columns:
-            groups.append("trial_type")
-
-        counts = df.groupby(groups).size()
-        counts = counts.unstack(fill_value=-1)
-        counts.replace(-1, pd.NA, inplace=True)
-
-        if "BAD_ACQ_SKIP" in counts.columns:
-            counts = counts.drop("BAD_ACQ_SKIP", axis=1)
-
-        counts.columns = pd.MultiIndex.from_arrays(
-            [[task] * counts.shape[1], counts.columns]
-        )
-
-        all_counts.append(counts)
-
     if not all_counts:
         raise ValueError("No events files found.")
 
