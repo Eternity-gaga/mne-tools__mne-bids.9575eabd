@@ -689,109 +689,89 @@ class BIDSPath:
         /bids_dataset/participants.tsv
         I confirm [y/N]>? y
         """
-        # only proceed if root is defined
         if self.root is None:
-            raise RuntimeError("The root must not be None to remove files.")
-
-        # Planning:
-        paths_matched = self.match(
-            ignore_json=False, ignore_nosub=False, check=self.check
-        )
-        subjects = set()
-        paths_to_delete = list()
-        paths_to_update = {}
-        subjects_paths_to_delete = []
-        participants_tsv_fpath = None
-        for bids_path in paths_matched:
-            paths_to_delete.append(bids_path)
-            # if a datatype is present, then check
-            # if a scan is deleted or not
-            if bids_path.datatype is not None:
-                # read in the corresponding scans file
-                scans_fpath = (
-                    bids_path.copy()
-                    .update(datatype=None)
-                    .find_matching_sidecar(
-                        suffix="scans",
-                        extension=".tsv",
-                        on_error="raise",
-                    )
-                )
-                paths_to_update.setdefault(scans_fpath, []).append(bids_path)
-            subjects.add(bids_path.subject)
-
-        files_to_delete = set(p.fpath for p in paths_to_delete)
-        for subject in subjects:
-            # check existence of files in the subject dir
-            subj_path = BIDSPath(root=self.root, subject=subject)
-            subj_files = [
-                fpath for fpath in subj_path.directory.rglob("*") if fpath.is_file()
-            ]
-            if set(subj_files) <= files_to_delete:
-                subjects_paths_to_delete.append(subj_path)
-                participants_tsv_fpath = self.root / "participants.tsv"
-
-        # Informing:
-        pretty_delete_paths = "\n".join(
-            [
-                str(p)
-                for p in paths_to_delete
-                + [p.directory for p in subjects_paths_to_delete]
-            ]
-        )
-        pretty_update_paths = "\n".join(
-            [
-                str(p)
-                for p in list(paths_to_update.keys())
-                + (
-                    [participants_tsv_fpath]
-                    if participants_tsv_fpath is not None
-                    else []
-                )
-            ]
-        )
-        summary = ""
-        if pretty_delete_paths:
-            summary += f"Delete:\n{pretty_delete_paths}\n"
-        if pretty_update_paths:
-            summary += f"Update:\n{pretty_update_paths}\n"
-
+            raise ValueError('Cannot remove files if "root" is not set')
+    
+        # Get all matching files
+        matching_paths = self.match()
+        if not matching_paths:
+            logger.info('No files found matching the specified criteria')
+            return self
+    
+        # Collect files to delete and scans.tsv files to update
+        files_to_delete = []
+        scans_files_to_update = set()
+        participants_updated = False
+    
+        for path in matching_paths:
+            files_to_delete.append(path.fpath)
+        
+            # Find and add scans.tsv file if it exists
+            scans_path = path.copy().update(suffix='scans', extension='.tsv')
+            if scans_path.fpath.exists():
+                scans_files_to_update.add(scans_path.fpath)
+    
+        # Check if we're removing all files for a subject
+        subject_path = Path(self.root) / f'sub-{self.subject}'
+        if (self.subject is not None and 
+            all(str(f).startswith(str(subject_path)) for f in files_to_delete)):
+            participants_updated = True
+            files_to_delete.append(subject_path)
+    
+        # Prepare operations list for confirmation
+        operations = {
+            'Delete': [str(f) for f in files_to_delete],
+            'Update': [str(f) for f in scans_files_to_update]
+        }
+        if participants_updated:
+            participants_path = Path(self.root) / 'participants.tsv'
+            operations['Update'].append(str(participants_path))
+    
+        # Show confirmation if safe_remove is True
         if safe_remove:
-            choice = input(
-                "Please, confirm you want to execute the following operations:\n"
-                f"{summary}\nI confirm [y/N]"
-            )
-            if choice.lower() != "y":
-                return
-        else:
-            logger.info(f"Executing the following operations:\n{summary}")
-
-        # Execution:
-        for bids_path in paths_to_delete:
-            bids_path.fpath.unlink()
-
-        for scans_fpath, bids_paths in paths_to_update.items():
-            if not scans_fpath.exists():
-                continue
-            # get the relative datatype of these bids files
-            bids_fnames = [op.join(p.datatype, p.fpath.name) for p in bids_paths]
-
-            scans_tsv = _from_tsv(scans_fpath)
-            scans_tsv = _drop(scans_tsv, bids_fnames, "filename")
-            _to_tsv(scans_tsv, scans_fpath)
-
-        subjects_to_delete = []
-        for subj_path in subjects_paths_to_delete:
-            if subj_path.directory.exists():
-                sh.rmtree(subj_path.directory)
-            subjects_to_delete.append(subj_path.subject)
-        if subjects_to_delete and participants_tsv_fpath.exists():
-            participants_tsv = _from_tsv(participants_tsv_fpath)
-            participants_tsv = _drop(
-                participants_tsv, subjects_to_delete, "participant_id"
-            )
-            _to_tsv(participants_tsv, participants_tsv_fpath)
-
+            print('Please, confirm you want to execute the following operations:')
+            for op_type, files in operations.items():
+                print(f'{op_type}:')
+                for f in files:
+                    print(f)
+        
+            confirm = input('I confirm [y/N]>? ').lower()
+            if confirm != 'y':
+                logger.info('Operation cancelled by user')
+                return self
+    
+        # Perform deletions
+        for fpath in files_to_delete:
+            if fpath.is_dir():
+                sh.rmtree(fpath)
+            else:
+                fpath.unlink()
+    
+        # Update scans.tsv files
+        for scans_path in scans_files_to_update:
+            if scans_path.exists():
+                scans_data = _from_tsv(scans_path)
+                # Remove rows matching the deleted files
+                keep_rows = [
+                    i for i, filename in enumerate(scans_data['filename'])
+                    if not any(str(f).endswith(filename) for f in files_to_delete)
+                ]
+                scans_data = {k: [v[i] for i in keep_rows] for k, v in scans_data.items()}
+                _to_tsv(scans_data, scans_path)
+    
+        # Update participants.tsv if needed
+        if participants_updated:
+            participants_path = Path(self.root) / 'participants.tsv'
+            if participants_path.exists():
+                participants_data = _from_tsv(participants_path)
+                # Remove the subject's row
+                keep_rows = [
+                    i for i, sub in enumerate(participants_data['participant_id'])
+                    if sub != f'sub-{self.subject}'
+                ]
+                participants_data = {k: [v[i] for i in keep_rows] for k, v in participants_data.items()}
+                _to_tsv(participants_data, participants_path)
+    
         return self
 
     @property
