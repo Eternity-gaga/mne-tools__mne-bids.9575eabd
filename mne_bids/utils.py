@@ -344,8 +344,6 @@ def _check_anonymize(anonymize, raw, ext):
     """Check the `anonymize` dict."""
     # if info['meas_date'] None, then the dates are not stored
     if raw.info["meas_date"] is None:
-        daysback = None
-    else:
         if "daysback" not in anonymize or anonymize["daysback"] is None:
             raise ValueError("`daysback` argument required to anonymize.")
         daysback = anonymize["daysback"]
@@ -364,6 +362,8 @@ def _check_anonymize(anonymize, raw, ext):
                 "is able to store in FIF format, must "
                 f"be less than {daysback_max}"
             )
+    else:
+        daysback = None
     keep_his = anonymize["keep_his"] if "keep_his" in anonymize else False
     keep_source = anonymize["keep_source"] if "keep_source" in anonymize else False
     return daysback, keep_his, keep_source
