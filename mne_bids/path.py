@@ -1550,21 +1550,37 @@ def print_dir_tree(folder, max_depth=None, return_str=False):
 
 
 def _parse_ext(raw_fname):
-    """Split a filename into its name and extension."""
+    """Split a filename into its name and extension.
+
+    Parameters
+    ----------
+    raw_fname : str | pathlib.Path
+        The filename to split.
+
+    Returns
+    -------
+    base : str
+        The base name of the file (without extension).
+    ext : str | None
+        The extension of the file including leading period, or None if no
+        extension exists.
+    """
     raw_fname = str(raw_fname)
-    fname, ext = os.path.splitext(raw_fname)
-    # BTi data is the only file format that does not have a file extension
-    if ext == "" or "c,rf" in fname:
-        logger.info(
-            'Found no extension for raw file, assuming "BTi" format '
-            "and appending extension .pdf"
-        )
-        ext = ".pdf"
-    # If ending on .gz, check whether it is an .nii.gz file
-    elif ext == ".gz" and raw_fname.endswith(".nii.gz"):
-        ext = ".nii.gz"
-        fname = fname[:-4]  # cut off the .nii
-    return fname, ext
+    base, ext = os.path.splitext(raw_fname)
+    
+    # Handle BTi data
+    if ext == '' and os.path.isdir(raw_fname):
+        return raw_fname, '.pdf'
+    
+    # Handle case where there's no extension
+    if ext == '':
+        return raw_fname, None
+        
+    # Handle hidden files (starting with .)
+    if base == '' and ext.startswith('.'):
+        return ext, None
+        
+    return base, ext
 
 
 def _infer_datatype_from_path(fname: Path):
