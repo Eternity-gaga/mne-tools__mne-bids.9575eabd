@@ -2514,11 +2514,7 @@ def _fnames_to_bidspaths(fnames, root, check=False):
         try:
             bids_path._check()
         except ValueError:
-            # path is not BIDS-compatible
-            if check:  # skip!
-                continue
-            else:
-                bids_path.check = False
+            pass
 
         bids_paths.append(bids_path)
     return bids_paths
