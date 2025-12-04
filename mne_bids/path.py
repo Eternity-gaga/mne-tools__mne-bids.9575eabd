@@ -570,7 +570,24 @@ class BIDSPath:
 
     @extension.setter
     def extension(self, value):
-        self.update(extension=value)
+        """Set the extension of the filename, including a leading period.
+
+        Parameters
+        ----------
+        value : str | None
+            The extension to set. Should include a leading period, e.g. '.fif'.
+            If None, no extension will be used.
+        """
+        if value is not None:
+            _validate_type(value, str, 'extension')
+            if not value.startswith('.'):
+                value = f'.{value}'
+            if self.check and value not in ALLOWED_FILENAME_EXTENSIONS:
+                raise ValueError(
+                    f'Extension {value} is not allowed. '
+                    f'Use one of these extensions {ALLOWED_FILENAME_EXTENSIONS}.'
+                )
+        self._extension = value
 
     def __str__(self):
         """Return the string representation of the path."""
