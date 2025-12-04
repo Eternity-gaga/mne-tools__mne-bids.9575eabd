@@ -300,8 +300,6 @@ def _events_tsv(
         Defaults to False.
 
     """
-    # Start by filling all data that we know into an ordered dictionary
-    first_samp = raw.first_samp
     sfreq = raw.info["sfreq"]
     events = events.copy()
     events[:, 0] -= first_samp
@@ -319,7 +317,6 @@ def _events_tsv(
 
     # Now check if trial_type is specified or should be removed
     if trial_type:
-        trial_type_map = {v: k for k, v in trial_type.items()}
         data["trial_type"] = [trial_type_map.get(i, "n/a") for i in events[:, 2]]
     else:
         del data["trial_type"]
