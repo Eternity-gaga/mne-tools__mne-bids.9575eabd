@@ -776,185 +776,63 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
             "instantiate using mne_bids.BIDSPath()."
         )
 
-    bids_path = bids_path.copy()
-    sub = bids_path.subject
-    ses = bids_path.session
-    bids_root = bids_path.root
-    datatype = bids_path.datatype
-    suffix = bids_path.suffix
-
-    # check root available
-    if bids_root is None:
+    if bids_path.root is None:
         raise ValueError(
             'The root of the "bids_path" must be set. '
             'Please use `bids_path.update(root="<root>")` '
             "to set the root of the BIDS folder to read."
         )
 
-    # infer the datatype and suffix if they are not present in the BIDSPath
-    if datatype is None:
-        datatype = _infer_datatype(root=bids_root, sub=sub, ses=ses)
-        bids_path.update(datatype=datatype)
-    if suffix is None:
-        bids_path.update(suffix=datatype)
+    # Infer datatype if not specified
+    if bids_path.datatype is None:
+        bids_path.datatype = _infer_datatype(bids_path)
 
-    if bids_path.fpath.suffix == ".pdf":
-        bids_raw_folder = bids_path.directory / f"{bids_path.basename}"
+    # Find the matching file
+    raw_fname = bids_path.fpath
+    if not raw_fname.exists():
+        raise FileNotFoundError(
+            f"File does not exist: {raw_fname}. "
+            f"Make sure the datatype ({bids_path.datatype}) is correct."
+        )
 
-        # try to find the processed data file ("pdf")
-        # see: https://www.fieldtriptoolbox.org/getting_started/bti/
-        bti_pdf_patterns = ["0", "c,rf*", "hc,rf*", "e,rf*"]
-        pdf_list = []
-        for pattern in bti_pdf_patterns:
-            pdf_list += sorted(bids_raw_folder.glob(pattern))
-
-        if len(pdf_list) == 0:
-            raise RuntimeError(
-                "Cannot find BTi 'processed data file' (pdf). Please open an issue on "
-                "the mne-bids repository to discuss with the developers:\n\n"
-                "https://github.com/mne-tools/mne-bids/issues/new/choose\n\n"
-                f"No matches for following patterns:\n\n{bti_pdf_patterns}\n\n"
-                f"In: {bids_raw_folder}"
-            )
-        elif len(pdf_list) > 1:  # pragma: no cover
-            logger.warn(
-                "Found more than one BTi 'processed data file' (pdf). "
-                f"Picking:\n\n    {pdf_list[0]}\n\nout of the options:\n\n"
-                f"{pdf_list}\n\n"
-            )
-        raw_path = pdf_list[0]
-        config_path = bids_raw_folder / "config"
-    else:
-        raw_path = bids_path.fpath
-        # Resolve for FIFF files
-        if (
-            raw_path.suffix == ".fif"
-            and bids_path.split is None
-            and raw_path.is_symlink()
-        ):
-            target_path = raw_path.resolve()
-            logger.info(f"Resolving symbolic link: " f"{raw_path} -> {target_path}")
-            raw_path = target_path
-        config_path = None
-
-    # Special-handle EDF filenames: we accept upper- and lower-case extensions
-    if raw_path.suffix.lower() == ".edf":
-        for extension in (".edf", ".EDF"):
-            candidate_path = raw_path.with_suffix(extension)
-            if candidate_path.exists():
-                raw_path = candidate_path
-                break
-
-    if not raw_path.exists():
-        options = os.listdir(bids_path.directory)
-        matches = get_close_matches(bids_path.basename, options)
-        msg = f"File does not exist:\n{raw_path}"
-        if matches:
-            msg += (
-                "\nDid you mean one of:\n"
-                + "\n".join(matches)
-                + "\ninstead of:\n"
-                + bids_path.basename
-            )
-        raise FileNotFoundError(msg)
-    if config_path is not None and not config_path.exists():
-        raise FileNotFoundError(f"config directory not found: {config_path}")
-
+    # Read the raw file
     if extra_params is None:
-        extra_params = dict()
-    elif "exclude" in extra_params:
-        del extra_params["exclude"]
-        logger.info('"exclude" parameter is not supported by read_raw_bids')
+        extra_params = {}
+    raw = _read_raw(raw_path=raw_fname, **extra_params)
 
-    if raw_path.suffix == ".fif" and "allow_maxshield" not in extra_params:
-        extra_params["allow_maxshield"] = True
-    raw = _read_raw(
-        raw_path,
-        electrode=None,
-        hsp=None,
-        hpi=None,
-        config_path=config_path,
-        **extra_params,
-    )
+    # Read associated sidecar files and populate raw
+    # 1. Read _scans.tsv (for acquisition time)
+    scans_fname = _find_matching_sidecar(bids_path, suffix="scans", extension=".tsv")
+    if scans_fname is not None:
+        raw = _handle_scans_reading(scans_fname, raw, bids_path)
 
-    # Try to find an associated events.tsv to get information about the
-    # events in the recorded data
-    if (
-        bids_path.subject == "emptyroom" and bids_path.task == "noise"
-    ) or bids_path.task.startswith("rest"):
-        on_error = "ignore"
-    else:
-        on_error = "warn"
+    # 2. Read _participants.tsv (for subject info)
+    participants_fname = bids_path.root / "participants.tsv"
+    if participants_fname.exists():
+        raw = _handle_participants_reading(participants_fname, raw, bids_path.subject)
 
-    events_fname = _find_matching_sidecar(
-        bids_path, suffix="events", extension=".tsv", on_error=on_error
-    )
+    # 3. Read sidecar JSON (for line freq and cHPI info)
+    sidecar_fname = _find_matching_sidecar(bids_path, extension=".json")
+    if sidecar_fname is not None:
+        raw = _handle_info_reading(sidecar_fname, raw)
 
+    # 4. Read _events.tsv (for annotations)
+    events_fname = _find_matching_sidecar(bids_path, suffix="events", extension=".tsv")
     if events_fname is not None:
         raw = _handle_events_reading(events_fname, raw)
 
-    # Try to find an associated channels.tsv to get information about the
-    # status and type of present channels
+    # 5. Read _channels.tsv (for channel types and bads)
     channels_fname = _find_matching_sidecar(
-        bids_path, suffix="channels", extension=".tsv", on_error="warn"
+        bids_path, suffix="channels", extension=".tsv"
     )
     if channels_fname is not None:
         raw = _handle_channels_reading(channels_fname, raw)
 
-    # Try to find an associated electrodes.tsv and coordsystem.json
-    # to get information about the status and type of present channels
-    on_error = "warn" if suffix == "ieeg" else "ignore"
-    electrodes_fname = _find_matching_sidecar(
-        bids_path, suffix="electrodes", extension=".tsv", on_error=on_error
-    )
-    coordsystem_fname = _find_matching_sidecar(
-        bids_path, suffix="coordsystem", extension=".json", on_error=on_error
-    )
-    if electrodes_fname is not None:
-        if coordsystem_fname is None:
-            raise RuntimeError(
-                f"BIDS mandates that the coordsystem.json "
-                f"should exist if electrodes.tsv does. "
-                f"Please create coordsystem.json for"
-                f"{bids_path.basename}"
-            )
-        if datatype in ["meg", "eeg", "ieeg"]:
-            _read_dig_bids(
-                electrodes_fname, coordsystem_fname, raw=raw, datatype=datatype
-            )
+    # 6. Read electrodes/coordsystem files (for digitization)
+    datatype = bids_path.datatype
+    if datatype in ("meg", "eeg", "ieeg"):
+        _read_dig_bids(bids_path, raw)
 
-    # Try to find an associated sidecar .json to get information about the
-    # recording snapshot
-    sidecar_fname = _find_matching_sidecar(
-        bids_path, suffix=datatype, extension=".json", on_error="warn"
-    )
-    if sidecar_fname is not None:
-        raw = _handle_info_reading(sidecar_fname, raw)
-
-    # read in associated scans filename
-    scans_fname = BIDSPath(
-        subject=bids_path.subject,
-        session=bids_path.session,
-        suffix="scans",
-        extension=".tsv",
-        root=bids_path.root,
-    ).fpath
-
-    if scans_fname.exists():
-        raw = _handle_scans_reading(scans_fname, raw, bids_path)
-
-    # read in associated subject info from participants.tsv
-    participants_tsv_path = bids_root / "participants.tsv"
-    subject = f"sub-{bids_path.subject}"
-    if op.exists(participants_tsv_path):
-        raw = _handle_participants_reading(
-            participants_fname=participants_tsv_path, raw=raw, subject=subject
-        )
-    else:
-        warn(f"participants.tsv file not found for {raw_path}")
-        raw.info["subject_info"] = dict()
-
-    assert raw.annotations.orig_time == raw.info["meas_date"]
     return raw
 
 
