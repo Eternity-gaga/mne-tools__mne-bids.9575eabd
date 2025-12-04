@@ -633,28 +633,9 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
     """
     # get measurement date in UTC from the data info
     meas_date = raw.info["meas_date"]
-    if meas_date is None:
-        acq_time = "n/a"
-    elif isinstance(meas_date, datetime):
-        acq_time = meas_date.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
     # for fif files check whether raw file is likely to be split
     raw_fnames = [raw_fname]
-    if raw_fname.endswith(".fif"):
-        # check whether fif files were split when saved
-        # use the files in the target directory what should be written
-        # to scans.tsv
-        datatype, basename = raw_fname.split(os.sep)
-        raw_dir = op.join(op.dirname(fname), datatype)
-        raw_files = [f for f in os.listdir(raw_dir) if f.endswith(".fif")]
-        if basename not in raw_files:
-            raw_fnames = []
-            split_base = basename.replace("_meg.fif", "_split-{}")
-            for raw_f in raw_files:
-                if len(raw_f.split("_split-")) == 2:
-                    if split_base.format(raw_f.split("_split-")[1]) == raw_f:
-                        raw_fnames.append(op.join(datatype, raw_f))
-            raw_fnames.sort()
 
     data = OrderedDict(
         [
@@ -679,26 +660,6 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
             update_sidecar_json(sidecar_json_path, sidecar_json)
         else:
             _write_json(sidecar_json_path, sidecar_json)
-
-    if os.path.exists(fname):
-        orig_data = _from_tsv(fname)
-        # if the file name is already in the file raise an error
-        if raw_fname in orig_data["filename"] and not overwrite:
-            raise FileExistsError(
-                f'"{raw_fname}" already exists in '
-                f"the scans list. Please set "
-                f"overwrite to True."
-            )
-
-        for key in data.keys():
-            if key in orig_data:
-                continue
-
-            # add 'n/a' if any missing columns
-            orig_data[key] = ["n/a"] * len(next(iter(data.values())))
-
-        # otherwise add the new data
-        data = _combine_rows(orig_data, data, "filename")
 
     # overwrite is forced to True as all issues with overwrite == False have
     # been handled by this point
