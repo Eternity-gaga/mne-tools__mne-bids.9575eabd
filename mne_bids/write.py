@@ -2432,8 +2432,6 @@ def write_anat(
     """
     nib = _import_nibabel("write anatomical MRI data")
 
-    write_sidecar = landmarks is not None
-
     if deface and landmarks is None:
         raise ValueError("`landmarks` must be provided to deface the image")
 
@@ -2444,8 +2442,6 @@ def write_anat(
             'Please use `bids_path.update(root="<root>")` '
             "to set the root of the BIDS folder to read."
         )
-    # create a copy
-    bids_path = bids_path.copy()
 
     # BIDS demands anatomical scans have no task associated with them
     bids_path.update(task=None)
