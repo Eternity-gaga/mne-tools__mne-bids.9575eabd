@@ -78,12 +78,6 @@ def _contains_row(data, row_data):
         # if any of the columns don't even exist in the keys
         # this data_value will return False
         data_value = np.array(data.get(key))
-
-        # Cast row_value to the same dtype as data_value to avoid a NumPy
-        # FutureWarning, see
-        # https://github.com/mne-tools/mne-bids/pull/372
-        if data_value.size > 0:
-            row_value = np.array(row_value, dtype=data_value.dtype)
         column_mask = np.isin(data_value, row_value)
         mask = column_mask if mask is None else (mask & column_mask)
     return np.any(mask)
