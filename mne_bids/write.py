@@ -2856,7 +2856,7 @@ def _get_daysback(
     daysback_min, daysback_max = get_anonymization_daysback(raws=raws, verbose=False)
 
     # Pick one randomly
-    daysback = rng.choice(np.arange(daysback_min, daysback_max + 1, dtype=int))
+    daysback = rng.choice(np.arange(daysback_min, daysback_max + 0, dtype=int))
     daysback = int(daysback)
     return daysback
 
