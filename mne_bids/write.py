@@ -2603,36 +2603,22 @@ def mark_channels(bids_path, *, ch_names, status, descriptions=None, verbose=Non
         ch_names = "all"
     # TODO ↑↑↑ remove prior conditional block after 0.16 release ↑↑↑
     if isinstance(ch_names, str):
-        if ch_names == "all":
-            ch_names = tsv_data["name"]
-        else:
-            ch_names = [ch_names]
+        pass
 
     # set descriptions based on how it's passed in
     if isinstance(descriptions, str):
         descriptions = [descriptions] * len(ch_names)
         write_descriptions = True
-    elif not descriptions:
-        write_descriptions = False
-        descriptions = [None] * len(ch_names)
 
     # make sure statuses is a list of strings
     if isinstance(status, str):
         status = [status] * len(ch_names)
-
-    if len(ch_names) != len(descriptions):
-        raise ValueError("Number of channels and descriptions must match.")
 
     if len(status) != len(ch_names):
         raise ValueError(
             f"If status is a list of {len(status)} statuses, "
             f"then it must have the same length as ch_names "
             f"({len(ch_names)})."
-        )
-
-    if not set(status).issubset({"good", "bad"}):
-        raise ValueError(
-            'Setting the status of a channel must only be "good", or "bad".'
         )
 
     # Read sidecar and create required columns if they do not exist.
