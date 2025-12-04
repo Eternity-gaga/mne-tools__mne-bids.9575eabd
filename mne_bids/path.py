@@ -1352,17 +1352,12 @@ def _get_matching_bidspaths_from_filesystem(bids_path):
 
 def _check_non_sub_ses_entity(bids_path):
     """Check existence of non subject/session entities in BIDSPath."""
-    if (
-        bids_path.task
-        or bids_path.acquisition
-        or bids_path.run
-        or bids_path.space
-        or bids_path.recording
-        or bids_path.split
-        or bids_path.processing
-    ):
-        return True
-    return False
+    entities = bids_path.entities
+    # Only subject and session are allowed for scans.tsv files
+    allowed_entities = {'subject', 'session'}
+    # Check if any other entities are present and not None
+    return any(entity not in allowed_entities and value is not None 
+              for entity, value in entities.items())
 
 
 def _print_lines_with_entry(file, entry, folder, is_tsv, line_numbers, outfile):
