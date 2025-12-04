@@ -1694,11 +1694,6 @@ def get_entities_from_fname(fname, on_error="raise", verbose=None):
 'split': None, \
 'description': None}
     """
-    if on_error not in ("warn", "raise", "ignore"):
-        raise ValueError(
-            f"Acceptable values for on_error are: warn, raise, "
-            f"ignore, but got: {on_error}"
-        )
 
     fname = str(fname)  # to accept also BIDSPath or Path instances
 
@@ -1716,9 +1711,6 @@ def get_entities_from_fname(fname, on_error="raise", verbose=None):
                 msg = f'Unexpected entity "{key}" found in ' f'filename "{fname}"'
                 if on_error == "raise":
                     raise KeyError(msg)
-                elif on_error == "warn":
-                    warn(msg)
-                    continue
             if fname_vals.index(key) < idx_key:
                 msg = (
                     f"Entities in filename not ordered correctly."
