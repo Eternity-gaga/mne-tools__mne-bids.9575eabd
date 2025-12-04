@@ -101,76 +101,59 @@ def _find_empty_room_candidates(bids_path):
 
 
 def _find_matched_empty_room(bids_path):
-    from mne_bids import read_raw_bids  # avoid circular import.
+    """Find the best-matching empty-room file for an MEG recording based on date.
 
+    Parameters
+    ----------
+    bids_path : BIDSPath
+        The BIDS path pointing to the MEG recording for which to find a
+        matching empty-room recording.
+
+    Returns
+    -------
+    er_bids_path : BIDSPath | None
+        The BIDS path pointing to the best-matching empty-room recording.
+        Returns ``None`` if none was found.
+    """
+    from datetime import datetime
+
+    # Get all possible empty-room candidates
     candidates = _find_empty_room_candidates(bids_path)
+    if not candidates:
+        return None
 
-    # Walk through recordings, trying to extract the recording date:
-    # First, from the filename; and if that fails, from `info['meas_date']`.
-    best_er_bids_path = None
-    min_delta_t = np.inf
-    date_tie = False
-    failed_to_get_er_date_count = 0
-    bids_path = bids_path.copy().update(datatype="meg")
-    raw = read_raw_bids(bids_path=bids_path)
-    if raw.info["meas_date"] is None:
-        raise ValueError(
-            "The provided recording does not have a measurement "
-            "date set. Cannot get matching empty-room file."
-        )
-    ref_date = raw.info["meas_date"]
-    del bids_path, raw
-    for er_bids_path in candidates:
-        # get entities from filenamme
-        er_meas_date = None
+    # Get recording date of the input file
+    try:
+        sidecar_path = bids_path.find_matching_sidecar(extension='.json')
+        with open(sidecar_path, 'r', encoding='utf-8-sig') as f:
+            sidecar = json.load(f)
+        rec_date = datetime.fromisoformat(sidecar['AcquisitionDateTime'])
+    except (KeyError, FileNotFoundError, json.JSONDecodeError):
+        logger.warning('Could not read recording date from sidecar file, '
+                     'cannot match empty-room recording.')
+        return None
 
-        # Try to extract date from filename.
-        if er_bids_path.session is not None:
-            try:
-                er_meas_date = datetime.strptime(er_bids_path.session, "%Y%m%d")
-            except (ValueError, TypeError):
-                # There is a session in the filename, but it doesn't encode a
-                # valid date.
-                pass
+    # Find candidate with closest date
+    best_candidate = None
+    min_timedelta = None
 
-        if er_meas_date is None:  # No luck so far! Check info['meas_date']
-            _, ext = _parse_ext(er_bids_path.fpath)
-            extra_params = None
-            if ext == ".fif":
-                extra_params = dict(allow_maxshield="yes")
+    for candidate in candidates:
+        try:
+            # Get recording date of candidate
+            cand_sidecar = candidate.find_matching_sidecar(extension='.json')
+            with open(cand_sidecar, 'r', encoding='utf-8-sig') as f:
+                cand_data = json.load(f)
+            cand_date = datetime.fromisoformat(cand_data['AcquisitionDateTime'])
+            
+            # Calculate time difference
+            delta = abs(rec_date - cand_date)
+            if min_timedelta is None or delta < min_timedelta:
+                min_timedelta = delta
+                best_candidate = candidate
+        except (KeyError, FileNotFoundError, json.JSONDecodeError):
+            continue  # Skip if we can't read the date
 
-            er_raw = read_raw_bids(bids_path=er_bids_path, extra_params=extra_params)
-
-            er_meas_date = er_raw.info["meas_date"]
-            if er_meas_date is None:  # There's nothing we can do.
-                failed_to_get_er_date_count += 1
-                continue
-
-        er_meas_date = er_meas_date.replace(tzinfo=ref_date.tzinfo)
-        delta_t = er_meas_date - ref_date
-
-        if abs(delta_t.total_seconds()) == min_delta_t:
-            date_tie = True
-        elif abs(delta_t.total_seconds()) < min_delta_t:
-            min_delta_t = abs(delta_t.total_seconds())
-            best_er_bids_path = er_bids_path
-            date_tie = False
-
-    if failed_to_get_er_date_count > 0:
-        msg = (
-            f"Could not retrieve the empty-room measurement date from "
-            f"a total of {failed_to_get_er_date_count} recording(s)."
-        )
-        warn(msg)
-
-    if date_tie:
-        msg = (
-            "Found more than one matching empty-room measurement with the "
-            "same recording date. Selecting the first match."
-        )
-        warn(msg)
-
-    return best_er_bids_path
+    return best_candidate
 
 
 class BIDSPath:
