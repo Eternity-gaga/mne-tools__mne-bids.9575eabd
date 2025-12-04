@@ -776,16 +776,27 @@ def convert_montage_to_mri(montage, subject, subjects_dir=None, verbose=None):
         )
     T1 = nib.load(T1_fname)
 
-    # transform from "ras" (scanner RAS) to "mri" (Freesurfer surface RAS)
-    ras_vox_t = T1.header.get_ras2vox()
-    ras_vox_t[:3, :3] *= 1000  # scale from mm to m
+    # Get transformation from voxel to scanner RAS (mm->mm)
+    vox_ras_t = T1.header.get_vox2ras()
+    
+    # Create transform from ras to voxel (m->m)
+    ras_vox_t = np.linalg.inv(vox_ras_t)
+    ras_vox_t[:3] *= 1000  # scale m to mm
     ras_vox_trans = mne.transforms.Transform(fro="ras", to="mri_voxel", trans=ras_vox_t)
 
+    # Get transformation from voxel to surface RAS (mm->mm)
     vox_mri_t = T1.header.get_vox2ras_tkr()
-    vox_mri_t[:3] /= 1000  # scale from mm to m
+    
+    # Create transform from voxel to mri (mm->m)
+    vox_mri_t[:3, :3] /= 1000  # scale mm to m
     vox_mri_trans = mne.transforms.Transform(fro="mri_voxel", to="mri", trans=vox_mri_t)
-    montage.apply_trans(  # ras->vox + vox->mri = ras->mri
-        mne.transforms.combine_transforms(
-            ras_vox_trans, vox_mri_trans, fro="ras", to="mri"
-        )
+
+    # Combine transforms: ras->voxel + voxel->mri = ras->mri
+    ras_mri_trans = mne.transforms.combine_transforms(
+        ras_vox_trans, vox_mri_trans, fro="ras", to="mri"
     )
+    
+    # Apply transformation to montage
+    montage.apply_trans(ras_mri_trans)
+
+    return ras_mri_trans
