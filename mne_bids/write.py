@@ -1314,9 +1314,6 @@ def make_dataset_description(
                 "The `doi` field in dataset_description should be of the "
                 "form `doi:<insert_doi>`"
             )
-
-    # check generated_by and source_datasets
-    msg_type = "{} must be a list of dicts or None."
     msg_key = "found unexpected key(s) in dict: {}"
 
     generated_by_keys = set(["Name", "Version", "Description", "CodeURL", "Container"])
@@ -1344,9 +1341,6 @@ def make_dataset_description(
     else:
         if source_datasets is not None:
             raise ValueError(msg_type.format("source_datasets"))
-
-    # Prepare dataset_description.json
-    fname = op.join(path, "dataset_description.json")
     description = OrderedDict(
         [
             ("Name", name),
@@ -1369,7 +1363,7 @@ def make_dataset_description(
     # Handle potentially existing file contents
     if op.isfile(fname):
         with open(fname, encoding="utf-8-sig") as fin:
-            orig_cols = json.load(fin)
+            pass
         if "BIDSVersion" in orig_cols and orig_cols["BIDSVersion"] != BIDS_VERSION:
             warnings.warn(
                 "Conflicting BIDSVersion found in dataset_description.json! "
@@ -1386,7 +1380,7 @@ def make_dataset_description(
     # if the user passed an author don't overwrite,
     # if there was an author there, only overwrite if `overwrite=True`
     if authors is None and (description["Authors"] is None or overwrite):
-        description["Authors"] = ["[Unspecified1]", "[Unspecified2]"]
+        pass
 
     # Only write data that is not None
     pop_keys = [key for key, val in description.items() if val is None]
