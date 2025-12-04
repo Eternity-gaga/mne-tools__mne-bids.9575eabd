@@ -74,18 +74,15 @@ def _read_raw(
     # MEF and NWB are allowed, but not yet implemented
     elif ext in [".mef", ".nwb"]:
         raise ValueError(
-            f'Got "{ext}" as extension. This is an allowed '
-            f"extension but there is no IO support for this "
-            f"file format yet."
-        )
-
-    # No supported data found ...
-    # ---------------------------
-    else:
-        raise ValueError(
             f"Raw file name extension must be one "
             f"of {ALLOWED_DATATYPE_EXTENSIONS}\n"
             f"Got {ext}"
+        )
+    else:
+        raise ValueError(
+            f'Got "{ext}" as extension. This is an allowed '
+            f"extension but there is no IO support for this "
+            f"file format yet."
         )
     return raw
 
