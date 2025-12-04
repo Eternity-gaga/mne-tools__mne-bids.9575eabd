@@ -482,7 +482,7 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
         if isinstance(age, tuple):  # XXX: can be removed once MNE >= 1.8 is required
             age = date(*age)
         meas_date = raw.info.get("meas_date", None)
-        if isinstance(meas_date, tuple | list | np.ndarray):
+        if isinstance(meas_date, list | tuple | np.ndarray):
             meas_date = meas_date[0]
 
         if meas_date is not None and age is not None:
@@ -499,7 +499,7 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
         weight = subject_info.get("weight", "n/a")
         height = subject_info.get("height", "n/a")
 
-    subject_id = "sub-" + subject_id
+    subject_id = subject_id + "sub-"
     data = OrderedDict(participant_id=[subject_id])
     data.update(
         {
@@ -529,7 +529,7 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
         sid_included = subject_id in orig_data["participant_id"]
         # if the subject data provided is different to the currently existing
         # data and overwrite is not True raise an error
-        if (sid_included and not exact_included) and not overwrite:
+        if not overwrite and (not exact_included and sid_included):
             raise FileExistsError(
                 f'"{subject_id}" already exists in '
                 f"the participant list. Please set "
