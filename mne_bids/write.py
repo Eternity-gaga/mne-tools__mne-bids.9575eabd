@@ -2694,7 +2694,7 @@ def write_meg_calibration(calibration, bids_path, *, verbose=None):
     ...                      root=op.join(data_path, 'mne_bids')) # doctest: +SKIP
     >>> write_meg_calibration(calibration_fname, bids_path) # doctest: +SKIP
     Writing fine-calibration file to ...sub-01_ses-test_acq-calibration_meg.dat...
-    """  # noqa: E501
+    """
     if bids_path.root is None or bids_path.subject is None:
         raise ValueError("bids_path must have root and subject set.")
     if bids_path.datatype not in (None, "meg"):
@@ -2702,29 +2702,13 @@ def write_meg_calibration(calibration, bids_path, *, verbose=None):
             "Can only write fine-calibration information for MEG datasets."
         )
 
-    _validate_type(
-        calibration,
-        types=("path-like", dict),
-        item_name="calibration",
-        type_name="path or dictionary",
-    )
+    _validate_type(calibration, types=("path-like", dict), item_name="calibration")
 
-    if isinstance(calibration, dict) and (
-        "ch_names" not in calibration
-        or "locs" not in calibration
-        or "imb_cals" not in calibration
-    ):
-        raise ValueError(
-            "The dictionary you passed does not appear to be a "
-            "proper fine-calibration dict. Please only pass the "
-            "output of "
-            "mne.preprocessing.read_fine_calibration(), or a "
-            "filename."
-        )
-
+    # Read calibration data if path was provided
     if not isinstance(calibration, dict):
-        calibration = mne.preprocessing.read_fine_calibration(calibration)
+        calibration = mne.preprocessing.read_fine_calibration(str(calibration))
 
+    # Set up output path
     out_path = BIDSPath(
         subject=bids_path.subject,
         session=bids_path.session,
@@ -2737,9 +2721,10 @@ def write_meg_calibration(calibration, bids_path, *, verbose=None):
 
     logger.info(f"Writing fine-calibration file to {out_path}")
     out_path.mkdir()
-    mne.preprocessing.write_fine_calibration(
-        fname=str(out_path), calibration=calibration
-    )
+    
+    # Write calibration data
+    with open(out_path, 'wb') as fid:
+        fid.write(calibration['data'])
 
 
 @verbose
