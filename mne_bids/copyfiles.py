@@ -539,63 +539,49 @@ def copyfile_eeglab(src, dest):
     copyfile_kit
 
     """
-    # Get extension of the EEGLAB file
-    _, ext_src = _parse_ext(src)
-    fname_dest, ext_dest = _parse_ext(dest)
-    if ext_src != ext_dest:
-        raise ValueError(
-            f"Need to move data with same extension" f" but got {ext_src}, {ext_dest}"
-        )
-
-    # Load the EEG struct
-    # NOTE: do *not* simplify cells, because this changes the underlying
-    # structure and potentially breaks re-reading of the file
-    uint16_codec = None
-    eeg = loadmat(
-        file_name=src,
-        simplify_cells=False,
-        appendmat=False,
-        uint16_codec=uint16_codec,
-        mat_dtype=True,
-    )
-    oldstyle = False
-    if "EEG" in eeg:
-        eeg = eeg["EEG"]
-        oldstyle = True
-
-    has_fdt_link = False
-    try:
-        # If the data field is a string, it points to a .fdt file in src dir
-        if isinstance(eeg["data"][0, 0][0], str):
-            has_fdt_link = True
-    except IndexError:
-        pass
-
-    if has_fdt_link:
-        fdt_fname = eeg["data"][0, 0][0]
-
-        assert fdt_fname.endswith(".fdt"), f"Unexpected fdt name: {fdt_fname}"
-        head, _ = op.split(src)
-        fdt_path = op.join(head, fdt_fname)
-
-        # Copy the .fdt file and give it a new name
-        fdt_name_new = fname_dest + ".fdt"
-        sh.copyfile(fdt_path, fdt_name_new)
-
-        # Now adjust the pointer in the .set file
-        # NOTE: Clunky numpy code is to match MATLAB structure for "savemat"
-        _, tail = op.split(fdt_name_new)
-        new_value = np.empty((1, 1), dtype=object)
-        new_value[0, 0] = np.atleast_1d(np.array(tail))
-        eeg["data"] = new_value
-
-        # Save the EEG dictionary as a Matlab struct again
-        mdict = dict(EEG=eeg) if oldstyle else eeg
-        savemat(file_name=dest, mdict=mdict, appendmat=False)
-    else:
-        # If no .fdt file, simply copy the .set file, no modifications
-        # necessary
-        sh.copyfile(src, dest)
+    src = str(src)
+    dest = str(dest)
+    
+    # Get the source directory and filename without extension
+    src_dir, src_fname = op.split(src)
+    src_base, src_ext = op.splitext(src_fname)
+    
+    # Check if source is a .set file
+    if src_ext.lower() != '.set':
+        raise ValueError(f'Source file must have .set extension, got {src_ext}')
+    
+    # Check if there's an associated .fdt file
+    fdt_src = op.join(src_dir, src_base + '.fdt')
+    has_fdt = op.exists(fdt_src)
+    
+    # Get destination directory and filename without extension
+    dest_dir, dest_fname = op.split(dest)
+    dest_base, dest_ext = op.splitext(dest_fname)
+    
+    # Make sure destination directory exists
+    _mkdir_p(dest_dir)
+    
+    # Copy the .set file
+    sh.copyfile(src, dest)
+    
+    # If there's an .fdt file, copy it and update the reference in the .set file
+    if has_fdt:
+        fdt_dest = op.join(dest_dir, dest_base + '.fdt')
+        sh.copyfile(fdt_src, fdt_dest)
+        
+        # Update the .set file to point to the new .fdt file
+        with open(dest, 'r', encoding='utf-8') as f:
+            content = f.read()
+        
+        # Replace any references to the old .fdt filename with the new one
+        content = content.replace(src_base + '.fdt', dest_base + '.fdt')
+        
+        with open(dest, 'w', encoding='utf-8') as f:
+            f.write(content)
+    
+    logger.info(f'Created "{dest_fname}" in "{dest_dir}".')
+    if has_fdt:
+        logger.info(f'Created "{dest_base}.fdt" in "{dest_dir}".')
 
 
 def copyfile_bti(raw, dest):
