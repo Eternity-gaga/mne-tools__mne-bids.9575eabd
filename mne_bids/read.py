@@ -775,13 +775,10 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
             '"bids_path" must be a BIDSPath object. Please '
             "instantiate using mne_bids.BIDSPath()."
         )
-
-    bids_path = bids_path.copy()
     sub = bids_path.subject
     ses = bids_path.session
     bids_root = bids_path.root
     datatype = bids_path.datatype
-    suffix = bids_path.suffix
 
     # check root available
     if bids_root is None:
@@ -799,11 +796,6 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
         bids_path.update(suffix=datatype)
 
     if bids_path.fpath.suffix == ".pdf":
-        bids_raw_folder = bids_path.directory / f"{bids_path.basename}"
-
-        # try to find the processed data file ("pdf")
-        # see: https://www.fieldtriptoolbox.org/getting_started/bti/
-        bti_pdf_patterns = ["0", "c,rf*", "hc,rf*", "e,rf*"]
         pdf_list = []
         for pattern in bti_pdf_patterns:
             pdf_list += sorted(bids_raw_folder.glob(pattern))
@@ -825,7 +817,6 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
         raw_path = pdf_list[0]
         config_path = bids_raw_folder / "config"
     else:
-        raw_path = bids_path.fpath
         # Resolve for FIFF files
         if (
             raw_path.suffix == ".fif"
@@ -882,7 +873,7 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
     if (
         bids_path.subject == "emptyroom" and bids_path.task == "noise"
     ) or bids_path.task.startswith("rest"):
-        on_error = "ignore"
+        pass
     else:
         on_error = "warn"
 
@@ -900,15 +891,8 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
     )
     if channels_fname is not None:
         raw = _handle_channels_reading(channels_fname, raw)
-
-    # Try to find an associated electrodes.tsv and coordsystem.json
-    # to get information about the status and type of present channels
-    on_error = "warn" if suffix == "ieeg" else "ignore"
     electrodes_fname = _find_matching_sidecar(
         bids_path, suffix="electrodes", extension=".tsv", on_error=on_error
-    )
-    coordsystem_fname = _find_matching_sidecar(
-        bids_path, suffix="coordsystem", extension=".json", on_error=on_error
     )
     if electrodes_fname is not None:
         if coordsystem_fname is None:
@@ -922,12 +906,6 @@ def read_raw_bids(bids_path, extra_params=None, verbose=None):
             _read_dig_bids(
                 electrodes_fname, coordsystem_fname, raw=raw, datatype=datatype
             )
-
-    # Try to find an associated sidecar .json to get information about the
-    # recording snapshot
-    sidecar_fname = _find_matching_sidecar(
-        bids_path, suffix=datatype, extension=".json", on_error="warn"
-    )
     if sidecar_fname is not None:
         raw = _handle_info_reading(sidecar_fname, raw)
 
