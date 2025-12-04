@@ -1871,10 +1871,6 @@ def get_datatypes(root, verbose=None):
     # https://bids-specification.readthedocs.io/en/latest/appendices/entity-table.html
     datatype_list = ("anat", "func", "dwi", "fmap", "beh", "meg", "eeg", "ieeg", "nirs")
     datatypes = list()
-    for root, dirs, files in os.walk(root):
-        for _dir in dirs:
-            if _dir in datatype_list and _dir not in datatypes:
-                datatypes.append(_dir)
 
     return datatypes
 
