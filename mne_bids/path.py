@@ -534,6 +534,22 @@ class BIDSPath:
 
     @suffix.setter
     def suffix(self, value):
+        """Set the filename suffix.
+
+        Parameters
+        ----------
+        value : str | None
+            The filename suffix. This is the entity after the last ``_`` before
+            the extension. E.g., ``'channels'``. The following filename suffixes
+            are accepted: 'meg', 'markers', 'eeg', 'ieeg', 'T1w', 'participants',
+            'scans', 'electrodes', 'coordsystem', 'channels', 'events',
+            'headshape', 'digitizer', 'beh', 'physio', 'stim'.
+
+        Returns
+        -------
+        self : BIDSPath
+            The modified BIDSPath object.
+        """
         self.update(suffix=value)
 
     @property
