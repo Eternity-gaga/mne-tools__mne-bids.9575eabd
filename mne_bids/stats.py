@@ -49,9 +49,6 @@ def count_events(root_or_path, datatype="auto"):
     datatypes = get_datatypes(bids_path.root)
     this_datatypes = list(set(datatypes).intersection(EPHY_ALLOWED_DATATYPES))
 
-    if (datatype == "auto") and (bids_path.datatype is not None):
-        datatype = bids_path.datatype
-
     if datatype == "auto":
         if len(this_datatypes) > 1:
             raise ValueError(
@@ -62,12 +59,6 @@ def count_events(root_or_path, datatype="auto"):
             raise ValueError("No valid datatype present.")
 
         datatype = this_datatypes[0]
-
-    if datatype not in EPHY_ALLOWED_DATATYPES:
-        raise ValueError(
-            f"datatype ({datatype}) is not supported. "
-            f"It must be one of: {EPHY_ALLOWED_DATATYPES})"
-        )
 
     bids_path.update(datatype=datatype)
 
