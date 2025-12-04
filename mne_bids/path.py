@@ -543,7 +543,18 @@ class BIDSPath:
 
     @root.setter
     def root(self, value):
-        self.update(root=value)
+        """Set the root directory of the BIDS dataset.
+    
+        Parameters
+        ----------
+        value : path-like | None
+            The root directory path. Can be a string or pathlib.Path object.
+            If None, the root will be unset.
+        """
+        _validate_type(value, types=("path-like", None), item_name="root")
+        if value is not None:
+            value = Path(value).expanduser()
+        self._root = value
 
     @property
     def datatype(self) -> str | None:
