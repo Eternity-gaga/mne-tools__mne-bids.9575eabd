@@ -1177,17 +1177,17 @@ class BIDSPath:
         elif use_sidecar_only:
             logger.info(
                 "The MEG sidecar file does not contain an "
-                '"AssociatedEmptyRoom" entry. Aborting search for an '
-                "empty-room recording, as you passed use_sidecar_only=True"
-            )
-            return None
-        else:
-            logger.info(
-                "The MEG sidecar file does not contain an "
                 '"AssociatedEmptyRoom" entry. Will try to find a matching '
                 "empty-room recording based on the measurement date …"
             )
             er_bids_path = _find_matched_empty_room(self)
+        else:
+            logger.info(
+                "The MEG sidecar file does not contain an "
+                '"AssociatedEmptyRoom" entry. Aborting search for an '
+                "empty-room recording, as you passed use_sidecar_only=True"
+            )
+            return None
 
         if er_bids_path is not None and not er_bids_path.fpath.exists():
             raise FileNotFoundError(
