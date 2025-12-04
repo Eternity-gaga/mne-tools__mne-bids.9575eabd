@@ -107,112 +107,42 @@ def _channels_tsv(raw, fname, overwrite=False):
         Defaults to False.
 
     """
-    # Get channel type mappings between BIDS and MNE nomenclatures
-    map_chs = _get_ch_type_mapping(fro="mne", to="bids")
-
-    # Prepare the descriptions for each channel type
-    map_desc = defaultdict(lambda: "Other type of channel")
-    map_desc.update(
-        meggradaxial="Axial Gradiometer",
-        megrefgradaxial="Axial Gradiometer Reference",
-        meggradplanar="Planar Gradiometer",
-        megmag="Magnetometer",
-        megrefmag="Magnetometer Reference",
-        stim="Trigger",
-        eeg="ElectroEncephaloGram",
-        ecog="Electrocorticography",
-        seeg="StereoEEG",
-        ecg="ElectroCardioGram",
-        eog="ElectroOculoGram",
-        emg="ElectroMyoGram",
-        misc="Miscellaneous",
-        bio="Biological",
-        ias="Internal Active Shielding",
-        dbs="Deep Brain Stimulation",
-        fnirs_cw_amplitude="Near Infrared Spectroscopy (continuous wave)",
-        resp="Respiration",
-        gsr="Galvanic skin response (electrodermal activity, EDA)",
-        temperature="Temperature",
-    )
-    get_specific = ("mag", "ref_meg", "grad")
-
-    # get the manufacturer from the file in the Raw object
-    _, ext = _parse_ext(raw.filenames[0])
-    manufacturer = MANUFACTURERS.get(ext, "")
-    ignored_channels = IGNORED_CHANNELS.get(manufacturer, list())
-
-    status, ch_type, description = list(), list(), list()
-    for idx, ch in enumerate(raw.info["ch_names"]):
-        status.append("bad" if ch in raw.info["bads"] else "good")
-        _channel_type = channel_type(raw.info, idx)
-        if _channel_type in get_specific:
-            _channel_type = coil_type(raw.info, idx, _channel_type)
-        ch_type.append(map_chs[_channel_type])
-        description.append(map_desc[_channel_type])
-    low_cutoff, high_cutoff = (raw.info["highpass"], raw.info["lowpass"])
-    if raw._orig_units:
-        units = [raw._orig_units.get(ch, "n/a") for ch in raw.ch_names]
+    # Prepare the data dictionary with mandatory columns
+    data = OrderedDict([
+        ('name', raw.ch_names),
+        ('type', []),
+        ('units', []),
+    ])
+    
+    # Add optional columns if they exist in the raw object
+    if hasattr(raw, 'info') and hasattr(raw.info, 'chs'):
+        data['description'] = []
+        data['sampling_frequency'] = []
+        
+        for ch in raw.info['chs']:
+            # Get channel type
+            ch_type = channel_type(raw.info, raw.ch_names.index(ch['ch_name']))
+            data['type'].append(ch_type)
+            
+            # Get units
+            unit = _unit2human.get(ch['unit'], 'n/a')
+            if unit == 'NA':
+                unit = 'n/a'
+            data['units'].append(unit)
+            
+            # Get description if available
+            data['description'].append(ch.get('description', 'n/a'))
+            
+            # Get sampling frequency
+            data['sampling_frequency'].append(ch['sfreq'])
     else:
-        units = [_unit2human.get(ch_i["unit"], "n/a") for ch_i in raw.info["chs"]]
-        units = [u if u not in ["NA"] else "n/a" for u in units]
-
-    # Translate from MNE to BIDS unit naming
-    for idx, mne_unit in enumerate(units):
-        if mne_unit in UNITS_MNE_TO_BIDS_MAP:
-            bids_unit = UNITS_MNE_TO_BIDS_MAP[mne_unit]
-            units[idx] = bids_unit
-
-    n_channels = raw.info["nchan"]
-    sfreq = raw.info["sfreq"]
-
-    # default to 'n/a' for status description
-    # XXX: improve with API to modify the description
-    status_description = ["n/a"] * len(status)
-
-    ch_data = OrderedDict(
-        [
-            ("name", raw.info["ch_names"]),
-            ("type", ch_type),
-            ("units", units),
-            ("low_cutoff", np.full((n_channels), low_cutoff)),
-            ("high_cutoff", np.full((n_channels), high_cutoff)),
-            ("description", description),
-            ("sampling_frequency", np.full((n_channels), sfreq)),
-            ("status", status),
-            ("status_description", status_description),
-        ]
-    )
-    ch_data = _drop(ch_data, ignored_channels, "name")
-
-    if "fnirs_cw_amplitude" in raw:
-        ch_data["wavelength_nominal"] = [
-            raw.info["chs"][i]["loc"][9] for i in range(len(raw.ch_names))
-        ]
-
-        picks = _picks_to_idx(raw.info, "fnirs", exclude=[], allow_empty=True)
-
-        sources = np.empty(picks.shape, dtype="<U20")
-        detectors = np.empty(picks.shape, dtype="<U20")
-        for ii in picks:
-            # NIRS channel names take a specific form in MNE-Python.
-            # The channel names always reflect the source and detector
-            # pair, followed by the wavelength frequency.
-            # The following code extracts the source and detector
-            # numbers from the channel name.
-            ch1_name_info = re.match(
-                r"S(\d+)_D(\d+) (\d+)", raw.info["chs"][ii]["ch_name"]
-            )
-            sources[ii] = "S" + str(ch1_name_info.groups()[0])
-            detectors[ii] = "D" + str(ch1_name_info.groups()[1])
-        ch_data["source"] = sources
-        ch_data["detector"] = detectors
-        ch_data.move_to_end("wavelength_nominal", last=False)
-        ch_data.move_to_end("detector", last=False)
-        ch_data.move_to_end("source", last=False)
-        ch_data.move_to_end("type", last=False)
-        ch_data.move_to_end("name", last=False)
-
-    _write_tsv(fname, ch_data, overwrite)
+        # Fallback if we can't access detailed channel info
+        for ch_name in raw.ch_names:
+            data['type'].append('n/a')
+            data['units'].append('n/a')
+    
+    # Write the TSV file
+    _write_tsv(fname, data, overwrite)
 
 
 _cardinal_ident_mapping = {
