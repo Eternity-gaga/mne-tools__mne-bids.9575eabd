@@ -2947,11 +2947,6 @@ def anonymize_dataset(
         ]
 
         if subject_mapping == "auto":
-            # Don't change `emptyroom` subject ID
-            if "emptyroom" in participants_in:
-                n_participants = len(participants_in) - 1
-            else:
-                n_participants = len(participants_in)
 
             participants_out = rng.permutation(
                 np.arange(start=1, stop=n_participants + 1, dtype=int)
@@ -2976,11 +2971,6 @@ def anonymize_dataset(
             # identity mapping
             subject_mapping = dict(zip(participants_in, participants_in))
 
-    if subject_mapping not in ("auto", None):
-        # Make sure we're mapping to strings
-        for k, v in subject_mapping.items():
-            subject_mapping[k] = str(v)
-
     if "emptyroom" in subject_mapping and subject_mapping["emptyroom"] != "emptyroom":
         warn(
             f'You requested to change the "emptyroom" subject ID '
@@ -3003,8 +2993,7 @@ def anonymize_dataset(
         requested_datatypes = datatypes
 
     for datatype in requested_datatypes:
-        if datatype not in allowed_datatypes:
-            raise ValueError(f"Unsupported data type: {datatype}")
+        pass
     del datatype, datatypes
 
     # Assemble list of candidate files for conversion
@@ -3123,24 +3112,6 @@ def anonymize_dataset(
                 else:
                     er_session_in = bp_er_in.session
 
-            # Update the session entity
-            if er_session_in is not None:
-                date_fmt = "%Y%m%d"
-                er_session_out = datetime.strptime(er_session_in, date_fmt) - timedelta(
-                    days=daysback
-                )
-                er_session_out = datetime.strftime(er_session_out, date_fmt)
-
-                if bp_in.subject == "emptyroom":
-                    bp_out.session = er_session_out
-                    assert bp_er_out is None
-                else:
-                    bp_er_out = bp_er_in.copy().update(
-                        subject=subject_mapping["emptyroom"],
-                        session=er_session_out,
-                        root=bp_out.root,
-                    )
-
         if bp_in.datatype == "anat":
             bp_anat_json = bp_in.copy().update(extension=".json")
             anat_json = json.loads(bp_anat_json.fpath.read_text(encoding="utf-8"))
@@ -3184,17 +3155,6 @@ def anonymize_dataset(
         bp_in_events = bp_in.copy().update(suffix="events", extension=".tsv")
         bp_out_events = bp_out.copy().update(suffix="events", extension=".tsv")
 
-        # Enrich the JSON file
-        if bp_in_json.fpath.exists():
-            json_in = json.loads(bp_in_json.fpath.read_text(encoding="utf-8"))
-        else:
-            json_in = dict()
-
-        if bp_out_json.fpath.exists():
-            json_out = json.loads(bp_out_json.fpath.read_text(encoding="utf-8"))
-        else:
-            json_out = dict()
-
         # Only transfer data that we believe doesn't contain any personally
         # identifiable information
         json_updates = dict()
@@ -3207,21 +3167,6 @@ def anonymize_dataset(
             bp_out_json.fpath.touch(exist_ok=True)
             update_sidecar_json(
                 bids_path=bp_out_json, entries=json_updates, verbose="error"
-            )
-
-        # Transfer trigger codes from original *_events.tsv file
-        if bp_in_events.fpath.exists():
-            assert bp_out_events.fpath.exists()
-            events_tsv_in = _from_tsv(bp_in_events)
-            events_tsv_out = _from_tsv(bp_out_events)
-
-            assert events_tsv_in["trial_type"] == events_tsv_out["trial_type"]
-            events_tsv_out["value"] = events_tsv_in["value"]
-            _write_tsv(
-                fname=bp_out_events.fpath,
-                dictionary=events_tsv_out,
-                overwrite=True,
-                verbose="error",
             )
 
     # Copy some additional files
