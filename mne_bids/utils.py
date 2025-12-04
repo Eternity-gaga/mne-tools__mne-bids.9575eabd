@@ -518,19 +518,13 @@ def _import_nibabel(why="work with MRI data"):
         return nibabel
 
 
-def warn(
-    message,
-    category=RuntimeWarning,
-    module="mne_bids",
-    ignore_namespaces=("mne", "mne_bids"),
-):
+def warn(message, category=RuntimeWarning, module='mne_bids',
+    ignore_namespaces=('mne', 'mne_bids')):
     """Emit a warning."""
-    _warn(
-        message,
-        category=category,
-        module=module,
-        ignore_namespaces=ignore_namespaces,
-    )
+    # Check if the warning should be ignored based on module namespace
+    if any(module.startswith(ns) for ns in ignore_namespaces):
+        return
+    _warn(message, category, module)
 
 
 # Some of the defaults here will be wrong but it should be close enough
