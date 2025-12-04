@@ -607,7 +607,25 @@ class BIDSPath:
         bidspath : BIDSPath
             The copied bidspath.
         """
-        return deepcopy(self)
+        # Create a new BIDSPath instance with all current attributes
+        new_bidspath = BIDSPath(
+            subject=self.subject,
+            session=self.session,
+            task=self.task,
+            acquisition=self.acquisition,
+            run=self.run,
+            processing=self.processing,
+            recording=self.recording,
+            space=self.space,
+            split=self.split,
+            description=self.description,
+            root=self.root,
+            suffix=self.suffix,
+            extension=self.extension,
+            datatype=self.datatype,
+            check=self.check
+        )
+        return new_bidspath
 
     def mkdir(self, exist_ok=True):
         """Create the directory structure of the BIDS path.
