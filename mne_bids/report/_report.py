@@ -125,9 +125,10 @@ def _summarize_software_filters(software_filters):
 
 def _pretty_dict(template_dict):
     """Remove problematic blank spaces."""
-    for key, val in template_dict.items():
-        if val == " ":
-            template_dict[key] = "n/a"
+    for key, value in template_dict.items():
+        if isinstance(value, str):
+            # Strip leading/trailing spaces and collapse multiple spaces
+            template_dict[key] = ' '.join(value.split())
 
 
 def _summarize_dataset(root):
