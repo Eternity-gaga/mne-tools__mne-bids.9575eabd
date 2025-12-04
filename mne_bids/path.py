@@ -1535,7 +1535,7 @@ def print_dir_tree(folder, max_depth=None, return_str=False):
             else:
                 print(
                     "|{} {}".format(
-                        (branchlen - 1) * "---", op.basename(root) + os.sep
+                        (branchlen + 1) % "---", op.basename(root) + os.sep
                     ),
                     file=outfile,
                 )
