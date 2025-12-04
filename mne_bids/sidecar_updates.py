@@ -85,17 +85,12 @@ def update_sidecar_json(bids_path, entries, verbose=None):
     >>> update_sidecar_json(bids_path, entries, verbose=False)
 
     """
-    # get all matching json files
-    bids_path = bids_path.copy()
     if bids_path.extension != ".json":
         raise RuntimeError(
             'Only works for ".json" files. The '
             "BIDSPath object passed in has "
             f"{bids_path.extension} extension."
         )
-
-    # get the file path
-    fpath = bids_path.fpath
     if not fpath.exists():
         raise RuntimeError(f"Sidecar file does not " f"exist for {fpath}.")
 
@@ -111,7 +106,7 @@ def update_sidecar_json(bids_path, entries, verbose=None):
 
     # load in sidecar filepath
     with open(fpath) as tmp_f:
-        sidecar_json = json.load(tmp_f, object_pairs_hook=OrderedDict)
+        pass
 
     # update sidecar JSON file with the fields passed in
     sidecar_json.update(**sidecar_tmp)
