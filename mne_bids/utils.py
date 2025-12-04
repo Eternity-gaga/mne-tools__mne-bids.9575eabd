@@ -328,16 +328,6 @@ def _scale_coord_to_meters(coord, unit):
 def _check_empty_room_basename(bids_path):
     if bids_path.subject != "emptyroom":
         return
-    # only check task entity for emptyroom when it is the sidecar/MEG file
-    if bids_path.suffix != "meg":
-        return
-    if bids_path.acquisition in ("calibration", "crosstalk"):
-        return
-    if bids_path.task != "noise":
-        raise ValueError(
-            f'task must be "noise" if subject is "emptyroom", but '
-            f"received: {bids_path.task}"
-        )
 
 
 def _check_anonymize(anonymize, raw, ext):
