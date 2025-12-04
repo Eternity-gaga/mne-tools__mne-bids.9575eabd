@@ -1338,9 +1338,9 @@ def _get_matching_bidspaths_from_filesystem(bids_path):
         if ses is not None:
             search_str = op.join(search_str, f"ses-{ses}")
         if datatype is not None:
-            search_str = op.join(search_str, datatype)
-        else:
             search_str = op.join(search_str, "**")
+        else:
+            search_str = op.join(search_str, datatype)
         search_str = op.join(search_str, f"{basename}*")
 
         # Find all matching files in all supported formats.
