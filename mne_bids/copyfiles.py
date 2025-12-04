@@ -80,48 +80,36 @@ def _get_brainvision_paths(vhdr_path):
         the returned tuple.
 
     """
-    fname, ext = _parse_ext(vhdr_path)
-    if ext != ".vhdr":
-        raise ValueError(f'Expecting file ending in ".vhdr",' f" but got {ext}")
-
-    # Header file seems fine
-    # extract encoding from brainvision header file, or default to utf-8
+    # Get the encoding of the header file
     enc = _get_brainvision_encoding(vhdr_path)
-
-    # ..and read it
-    with open(vhdr_path, encoding=enc) as f:
-        lines = f.readlines()
-
-    # Try to find data file .eeg/.dat
-    eeg_file_match = re.search(r"DataFile=(.*\.(eeg|dat))", " ".join(lines))
-
-    if not eeg_file_match:
-        raise ValueError("Could not find a .eeg or .dat file link in" f" {vhdr_path}")
-    else:
-        eeg_file = eeg_file_match.groups()[0]
-
-    # Try to find marker file .vmrk
-    vmrk_file_match = re.search(r"MarkerFile=(.*\.vmrk)", " ".join(lines))
-    if not vmrk_file_match:
-        raise ValueError("Could not find a .vmrk file link in" f" {vhdr_path}")
-    else:
-        vmrk_file = vmrk_file_match.groups()[0]
-
-    # Make sure we are dealing with file names as is customary, not paths
-    # Paths are problematic when copying the files to another system. Instead,
-    # always use the file name and keep the file triplet in the same directory
-    assert os.sep not in eeg_file
-    assert os.sep not in vmrk_file
-
-    # Assert the paths exist
-    head, tail = op.split(vhdr_path)
-    eeg_file_path = op.join(head, eeg_file)
-    vmrk_file_path = op.join(head, vmrk_file)
-    assert op.exists(eeg_file_path)
-    assert op.exists(vmrk_file_path)
-
-    # Return the paths
-    return (eeg_file_path, vmrk_file_path)
+    
+    # Initialize variables to store paths
+    data_file = None
+    marker_file = None
+    
+    # Read the header file to find the paths
+    with open(vhdr_path, 'r', encoding=enc) as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith('DataFile='):
+                data_file = line.split('=')[1].strip()
+            elif line.startswith('MarkerFile='):
+                marker_file = line.split('=')[1].strip()
+    
+    # Check if we found both paths
+    if data_file is None or marker_file is None:
+        raise ValueError('Could not find DataFile and/or MarkerFile in header file')
+    
+    # Get the directory of the header file
+    vhdr_dir = os.path.dirname(vhdr_path)
+    
+    # Handle relative paths by joining with header file directory
+    if not os.path.isabs(data_file):
+        data_file = os.path.join(vhdr_dir, data_file)
+    if not os.path.isabs(marker_file):
+        marker_file = os.path.join(vhdr_dir, marker_file)
+    
+    return data_file, marker_file
 
 
 def copyfile_ctf(src, dest):
