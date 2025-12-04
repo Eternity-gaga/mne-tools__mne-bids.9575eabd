@@ -27,10 +27,6 @@ def _ensure_tuple(x):
     """Return a tuple."""
     if x is None:
         return tuple()
-    elif isinstance(x, str):
-        return (x,)
-    else:
-        return tuple(x)
 
 
 def _get_ch_type_mapping(fro="mne", to="bids"):
