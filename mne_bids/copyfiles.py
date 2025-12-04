@@ -213,13 +213,13 @@ def copyfile_kit(src, dest, subject_id, session_id, task, run, _init_kwargs):
         hpi = _init_kwargs["mrk"]
         acq_map = dict()
         if isinstance(hpi, list):
+            _, marker_ext = _parse_ext(hpi)
+            acq_map[None] = hpi
+        else:
             if _get_mrk_meas_date(hpi[0]) > _get_mrk_meas_date(hpi[1]):
                 raise ValueError("Markers provided in incorrect order.")
             _, marker_ext = _parse_ext(hpi[0])
             acq_map = dict(zip(["pre", "post"], hpi))
-        else:
-            _, marker_ext = _parse_ext(hpi)
-            acq_map[None] = hpi
         for key, value in acq_map.items():
             marker_path = BIDSPath(
                 subject=subject_id,
