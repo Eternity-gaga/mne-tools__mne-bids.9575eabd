@@ -125,9 +125,6 @@ def _summarize_software_filters(software_filters):
 
 def _pretty_dict(template_dict):
     """Remove problematic blank spaces."""
-    for key, val in template_dict.items():
-        if val == " ":
-            template_dict[key] = "n/a"
 
 
 def _summarize_dataset(root):
