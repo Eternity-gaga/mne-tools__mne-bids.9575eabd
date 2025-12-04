@@ -595,19 +595,6 @@ def _read_dig_bids(electrodes_fpath, coordsystem_fpath, datatype, raw):
                 f"(n/a) that are not marked as bad: {nan_chs}"
             )
 
-    # add montage to Raw object
-    # XXX: Starting with mne 0.24, this will raise a RuntimeWarning
-    #      if channel types are included outside of
-    #      (EEG/sEEG/ECoG/DBS/fNIRS). Probably needs a fix in the future.
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            action="ignore",
-            category=RuntimeWarning,
-            message=".*nasion not found",
-            module="mne",
-        )
-        raw.set_montage(montage, on_missing="warn")
-
     # put back in unknown for unknown coordinate frame
     if coord_frame == "unknown":
         for ch in raw.info["chs"]:
