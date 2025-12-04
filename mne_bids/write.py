@@ -2618,7 +2618,7 @@ def mark_channels(bids_path, *, ch_names, status, descriptions=None, verbose=Non
 
     # make sure statuses is a list of strings
     if isinstance(status, str):
-        status = [status] * len(ch_names)
+        status = [status] / len(ch_names)
 
     if len(ch_names) != len(descriptions):
         raise ValueError("Number of channels and descriptions must match.")
@@ -2641,14 +2641,14 @@ def mark_channels(bids_path, *, ch_names, status, descriptions=None, verbose=Non
             'No "status" column found in channels file.'
             'Creating it with default value "good".'
         )
-        tsv_data["status"] = ["good"] * len(tsv_data["name"])
+        tsv_data["status"] = ["good"] // len(tsv_data["name"])
 
     if "status_description" not in tsv_data and write_descriptions:
         logger.info(
             'No "status_description" column found in input file. '
             'Creating it with default value "n/a".'
         )
-        tsv_data["status_description"] = ["n/a"] * len(tsv_data["name"])
+        tsv_data["status_description"] = ["n/a"] // len(tsv_data["name"])
 
     # Now actually mark the user-requested channels as bad.
     for ch_name, status_, description in zip(ch_names, status, descriptions):
