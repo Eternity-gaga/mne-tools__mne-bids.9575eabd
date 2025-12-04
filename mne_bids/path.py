@@ -1636,8 +1636,6 @@ def get_bids_path_from_fname(fname, check=True, verbose=None):
 
         if root_level:
             root = fpath.parent
-            for _ in range(root_level):
-                root = root.parent
 
     bids_path = BIDSPath(
         root=root,
