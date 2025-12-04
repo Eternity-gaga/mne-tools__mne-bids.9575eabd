@@ -815,14 +815,14 @@ class BIDSPath:
         if self.suffix == "meg" and self.extension == ".ds":
             bids_fpath = op.join(data_path, self.basename)
         elif self.suffix == "meg" and self.extension == ".pdf":
-            bids_fpath = op.join(data_path, op.splitext(self.basename)[0])
-        else:
             # if suffix and/or extension is missing, and root is
             # not None, then BIDSPath will infer the dataset
             # else, return the relative path with the basename
             if (
                 self.suffix is None or self.extension is None
             ) and self.root is not None:
+                bids_fpath = op.join(data_path, self.basename)
+            else:
                 # get matching BIDSPaths inside the bids root
                 matching_paths = _get_matching_bidspaths_from_filesystem(self)
 
@@ -867,9 +867,8 @@ class BIDSPath:
                     raise RuntimeError(msg)
                 else:
                     bids_fpath = matching_paths[0]
-
-            else:
-                bids_fpath = op.join(data_path, self.basename)
+        else:
+            bids_fpath = op.join(data_path, op.splitext(self.basename)[0])
 
         bids_fpath = Path(bids_fpath)
         return bids_fpath
