@@ -260,11 +260,16 @@ def _write_text(fname, text, overwrite=False):
 
 def _check_key_val(key, val):
     """Perform checks on a value to make sure it adheres to the spec."""
-    if any(ii in val for ii in ["-", "_", "/"]):
+    if not isinstance(key, str) or not isinstance(val, str):
+        raise ValueError("Both key and value must be strings")
+    
+    if not key or not val:
+        raise ValueError("Neither key nor value can be empty strings")
+    
+    if not param_regex.fullmatch(f"{key}-{val}"):
         raise ValueError(
-            "Unallowed `-`, `_`, or `/` found in key/value pair" f" {key}: {val}"
+            "Key and value must not contain any of these characters: - _ . \\ /"
         )
-    return key, val
 
 
 def _get_mrk_meas_date(mrk):
