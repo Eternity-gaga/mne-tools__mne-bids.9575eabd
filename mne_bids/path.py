@@ -546,7 +546,7 @@ class BIDSPath:
         self.update(root=value)
 
     @property
-    def datatype(self) -> str | None:
+    def datatype(self) ->(str | None):
         """The BIDS data type, e.g. ``'anat'``, ``'meg'``, ``'eeg'``."""
         return self._datatype
 
