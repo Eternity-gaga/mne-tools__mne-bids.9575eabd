@@ -84,23 +84,41 @@ def _summarize_participant_sex(sexs):
 
 
 def _length_recording_str(length_recordings):
-    import numpy as np
-
-    if length_recordings is None:
-        return ""
-
-    min_record_length = round(np.min(length_recordings), 2)
-    max_record_length = round(np.max(length_recordings), 2)
-    mean_record_length = round(np.mean(length_recordings), 2)
-    std_record_length = round(np.std(length_recordings), 2)
-    total_record_length = round(sum(length_recordings), 2)
-
+    """Create a summary string for recording durations.
+    
+    Parameters
+    ----------
+    length_recordings : list of float or None
+        List of recording durations in seconds. May contain None values.
+    
+    Returns
+    -------
+    str
+        Formatted string summarizing the recording durations.
+    """
+    if not length_recordings:
+        return "n/a"
+    
+    # Convert to numpy array for calculations
+    durations = np.array([d for d in length_recordings if d != "n/a"], dtype=float)
+    
+    if len(durations) == 0:
+        return "recording durations all unknown"
+    
+    min_dur = np.min(durations)
+    max_dur = np.max(durations)
+    mean_dur = np.mean(durations)
+    std_dur = np.std(durations)
+    n_unknown = len([d for d in length_recordings if d == "n/a"])
+    
+    if n_unknown > 0:
+        unknown_str = f"; {n_unknown} with unknown duration"
+    else:
+        unknown_str = ""
+    
     return (
-        f"Recording durations ranged from {min_record_length} to "
-        f"{max_record_length} seconds "
-        f"(mean = {mean_record_length}, std = {std_record_length}), "
-        f"for a total of {total_record_length} seconds of data recorded "
-        f"over all scans."
+        f"recording durations ranged from {round(min_dur, 2)} to {round(max_dur, 2)} "
+        f"(mean = {round(mean_dur, 2)}, std = {round(std_dur, 2)}{unknown_str})"
     )
 
 
