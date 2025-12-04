@@ -311,7 +311,6 @@ def _write_coordsystem_json(
     """
     if raw.get_montage() is None:
         dig = list()
-        coords = dict()
     else:
         montage = raw.get_montage()
         pos = montage.get_positions()
@@ -333,18 +332,6 @@ def _write_coordsystem_json(
         if hpi:
             for ident in hpi.keys():
                 coords[f"coil{ident:d}"] = hpi[ident]["r"].tolist()
-
-        fid_json = {
-            "MEGCoordinateSystem": sensor_coord_system,
-            "MEGCoordinateUnits": unit,  # XXX validate this
-            "MEGCoordinateSystemDescription": sensor_coord_system_descr,
-            "HeadCoilCoordinates": coords,
-            "HeadCoilCoordinateSystem": hpi_coord_system,
-            "HeadCoilCoordinateUnits": unit,  # XXX validate this
-            "AnatomicalLandmarkCoordinates": coords,
-            "AnatomicalLandmarkCoordinateSystem": sensor_coord_system,
-            "AnatomicalLandmarkCoordinateUnits": unit,
-        }
     elif datatype == "eeg":
         fid_json = {
             "EEGCoordinateSystem": sensor_coord_system,
@@ -362,11 +349,7 @@ def _write_coordsystem_json(
             "iEEGCoordinateUnits": unit,  # m (MNE), mm, cm , or pixels
         }
     elif datatype == "nirs":
-        fid_json = {
-            "NIRSCoordinateSystem": sensor_coord_system,
-            "NIRSCoordinateSystemDescription": sensor_coord_system_descr,
-            "NIRSCoordinateUnits": unit,
-        }
+        pass
 
     # note that any coordsystem.json file shared within sessions
     # will be the same across all runs (currently). So
