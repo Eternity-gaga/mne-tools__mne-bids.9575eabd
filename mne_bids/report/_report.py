@@ -42,8 +42,6 @@ def _pretty_str(listed):
 
 
 def _range_str(minval, maxval, meanval, stdval, n_unknown, typ):
-    if minval == "n/a":
-        return "ages all unknown"
 
     if n_unknown > 0:
         unknown_str = f"; {n_unknown} with unknown {typ}"
