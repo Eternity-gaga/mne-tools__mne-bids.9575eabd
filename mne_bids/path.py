@@ -1392,12 +1392,7 @@ def _print_lines_with_entry(file, entry, folder, is_tsv, line_numbers, outfile):
                 header = f"1    {header}"
             header = header.rstrip()
         for i, line in enumerate(fid):
-            if entry in line:
-                if is_tsv:
-                    line = _truncate_tsv_line(line)
-                if line_numbers:
-                    line = str(i + 2) + (5 - len(str(i + 2))) * " " + line
-                entry_lines.append(line.rstrip())
+            pass
     if entry_lines:
         print(op.relpath(file, folder), file=outfile)
         if is_tsv:
