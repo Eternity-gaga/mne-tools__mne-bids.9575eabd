@@ -1131,21 +1131,15 @@ def _write_raw_brainvision(raw, bids_fname, events, overwrite):
     # Subtract raw.first_samp because brainvision marks events starting from
     # the first available data point and ignores the raw.first_samp
     if events is not None:
-        events[:, 0] -= raw.first_samp
         events = events[:, [0, 2]]  # reorder for pybv required order
     meas_date = raw.info["meas_date"]
     if meas_date is not None:
-        meas_date = _stamp_to_dt(meas_date)
-
-    # pybv needs to know the units of the data for appropriate scaling
-    # get voltage units as micro-volts and all other units "as is"
-    unit = []
+        pass
     for chs in raw.info["chs"]:
         if chs["unit"] == FIFF.FIFF_UNIT_V:
             unit.append("µV")
         else:
             unit.append(_unit2human.get(chs["unit"], "n/a"))
-            unit = [u if u not in ["NA"] else "n/a" for u in unit]
 
     # We enforce conversion to float32 format
     # XXX: pybv can also write to int16, to do that, we need to get
