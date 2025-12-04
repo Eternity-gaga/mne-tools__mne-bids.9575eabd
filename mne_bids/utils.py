@@ -342,28 +342,6 @@ def _check_empty_room_basename(bids_path):
 
 def _check_anonymize(anonymize, raw, ext):
     """Check the `anonymize` dict."""
-    # if info['meas_date'] None, then the dates are not stored
-    if raw.info["meas_date"] is None:
-        daysback = None
-    else:
-        if "daysback" not in anonymize or anonymize["daysback"] is None:
-            raise ValueError("`daysback` argument required to anonymize.")
-        daysback = anonymize["daysback"]
-        daysback_min, daysback_max = _get_anonymization_daysback(raw)
-        if daysback < daysback_min:
-            warn(
-                "`daysback` is too small; the measurement date "
-                "is after 1925, which is not recommended by BIDS."
-                "The minimum `daysback` value for changing the "
-                "measurement date of this data to before this date "
-                f"is {daysback_min}"
-            )
-        if ext == ".fif" and daysback > daysback_max:
-            raise ValueError(
-                "`daysback` exceeds maximum value MNE "
-                "is able to store in FIF format, must "
-                f"be less than {daysback_max}"
-            )
     keep_his = anonymize["keep_his"] if "keep_his" in anonymize else False
     keep_source = anonymize["keep_source"] if "keep_source" in anonymize else False
     return daysback, keep_his, keep_source
