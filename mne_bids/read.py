@@ -691,9 +691,9 @@ def _handle_channels_reading(channels_fname, raw):
         for ch_name, ch_type in channel_type_bids_mne_map.items()
         if ch_name in raw.ch_names
     }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
+    ch_diff = set(
         channel_type_bids_mne_map_available_channels.keys()
-    )
+    ) - set(channel_type_bids_mne_map.keys())
     if ch_diff:
         warn(
             f"Cannot set channel type for the following channels, as they "
