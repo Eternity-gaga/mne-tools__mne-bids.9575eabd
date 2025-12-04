@@ -2163,18 +2163,6 @@ def _find_best_candidates(params, candidate_list):
             if entity in candidate_params:
                 if candidate_params[entity] is None:
                     continue
-                elif candidate_params[entity] == value:
-                    n_matches += 1
-                else:
-                    # Incompatible entity found, candidate is disqualified
-                    candidate_disqualified = True
-                    break
-        if not candidate_disqualified:
-            if n_matches > best_n_matches:
-                best_n_matches = n_matches
-                best_candidates = [candidate]
-            elif n_matches == best_n_matches:
-                best_candidates.append(candidate)
     return best_candidates
 
 
