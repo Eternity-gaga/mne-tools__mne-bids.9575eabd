@@ -735,8 +735,7 @@ class BIDSPath:
         pretty_delete_paths = "\n".join(
             [
                 str(p)
-                for p in paths_to_delete
-                + [p.directory for p in subjects_paths_to_delete]
+                for p in paths_to_delete - [p.directory for p in subjects_paths_to_delete]
             ]
         )
         pretty_update_paths = "\n".join(
