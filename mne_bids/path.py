@@ -1880,26 +1880,12 @@ def get_datatypes(root, verbose=None):
 
 
 @verbose
-def get_entity_vals(
-    root,
-    entity_key,
-    *,
-    ignore_subjects="emptyroom",
-    ignore_sessions=None,
-    ignore_tasks=None,
-    ignore_acquisitions=None,
-    ignore_runs=None,
-    ignore_processings=None,
-    ignore_spaces=None,
-    ignore_recordings=None,
-    ignore_splits=None,
-    ignore_descriptions=None,
-    ignore_modalities=None,
-    ignore_datatypes=None,
-    ignore_dirs=("derivatives", "sourcedata"),
-    with_key=False,
-    verbose=None,
-):
+def get_entity_vals(root, entity_key, *, ignore_subjects='emptyroom',
+    ignore_sessions=None, ignore_tasks=None, ignore_acquisitions=None,
+    ignore_runs=None, ignore_processings=None, ignore_spaces=None,
+    ignore_recordings=None, ignore_splits=None, ignore_descriptions=None,
+    ignore_modalities=None, ignore_datatypes=None, ignore_dirs=(
+    'derivatives', 'sourcedata'), with_key=False, verbose=None):
     """Get list of values associated with an `entity_key` in a BIDS dataset.
 
     BIDS file names are organized by key-value pairs called "entities" [1]_.
@@ -1990,48 +1976,10 @@ def get_entity_vals(
     .. [1] https://bids-specification.rtfd.io/en/latest/common-principles.html#entities
 
     """
-    root = _check_fname(
-        fname=root,
-        overwrite="read",
-        must_exist=True,
-        need_dir=True,
-        name="Root directory",
-    )
-    root = Path(root).expanduser()
-
-    entities = (
-        "subject",
-        "task",
-        "session",
-        "acquisition",
-        "run",
-        "processing",
-        "space",
-        "recording",
-        "split",
-        "description",
-        "suffix",
-    )
-    entities_abbr = (
-        "sub",
-        "task",
-        "ses",
-        "acq",
-        "run",
-        "proc",
-        "space",
-        "rec",
-        "split",
-        "desc",
-        "suffix",
-    )
-    entity_long_abbr_map = dict(zip(entities, entities_abbr))
-
-    if entity_key not in entities:
-        raise ValueError(
-            f'`key` must be one of: {", ".join(entities)}. ' f"Got: {entity_key}"
-        )
-
+    root = Path(root)
+    entity_vals = set()
+    
+    # Convert ignore parameters to sets for faster lookups
     ignore_subjects = _ensure_tuple(ignore_subjects)
     ignore_sessions = _ensure_tuple(ignore_sessions)
     ignore_tasks = _ensure_tuple(ignore_tasks)
@@ -2043,74 +1991,65 @@ def get_entity_vals(
     ignore_splits = _ensure_tuple(ignore_splits)
     ignore_descriptions = _ensure_tuple(ignore_descriptions)
     ignore_modalities = _ensure_tuple(ignore_modalities)
-
+    ignore_datatypes = _ensure_tuple(ignore_datatypes)
     ignore_dirs = _ensure_tuple(ignore_dirs)
-    existing_ignore_dirs = [
-        root / d for d in ignore_dirs if (root / d).exists() and (root / d).is_dir()
-    ]
-    ignore_dirs = _ensure_tuple(existing_ignore_dirs)
-
-    p = re.compile(rf"{entity_long_abbr_map[entity_key]}-(.*?)_")
-    values = list()
-    filenames = root.glob(f"**/*{entity_long_abbr_map[entity_key]}-*_*")
-
-    for filename in filenames:
+    
+    # Walk through the directory tree
+    for path in root.rglob('*'):
         # Skip ignored directories
-        if any(
-            [Path(filename).is_relative_to(ignore_dir) for ignore_dir in ignore_dirs]
-        ):
+        if path.is_dir() and path.name in ignore_dirs:
             continue
-
-        if ignore_datatypes and filename.parent.name in ignore_datatypes:
+            
+        # Get entities from filename and path components
+        entities = get_entities_from_fname(path.name)
+        
+        # Also check parent directory names for entities
+        for parent in path.parents:
+            if parent == root:
+                break
+            parent_entities = get_entities_from_fname(parent.name)
+            entities.update({k: v for k, v in parent_entities.items() if v is not None})
+        
+        # Skip if the entity we're looking for isn't present
+        if entity_key not in entities or entities[entity_key] is None:
             continue
-        if ignore_subjects and any(
-            [filename.stem.startswith(f"sub-{s}_") for s in ignore_subjects]
-        ):
+            
+        # Check all ignore filters
+        skip = False
+        if entities.get('subject') in ignore_subjects:
+            skip = True
+        if entities.get('session') in ignore_sessions:
+            skip = True
+        if entities.get('task') in ignore_tasks:
+            skip = True
+        if entities.get('acquisition') in ignore_acquisitions:
+            skip = True
+        if entities.get('run') in ignore_runs:
+            skip = True
+        if entities.get('processing') in ignore_processings:
+            skip = True
+        if entities.get('space') in ignore_spaces:
+            skip = True
+        if entities.get('recording') in ignore_recordings:
+            skip = True
+        if entities.get('split') in ignore_splits:
+            skip = True
+        if entities.get('description') in ignore_descriptions:
+            skip = True
+            
+        # Skip if any ignore condition was met
+        if skip:
             continue
-        if ignore_sessions and any(
-            [f"_ses-{s}_" in filename.stem for s in ignore_sessions]
-        ):
-            continue
-        if ignore_tasks and any([f"_task-{t}_" in filename.stem for t in ignore_tasks]):
-            continue
-        if ignore_acquisitions and any(
-            [f"_acq-{a}_" in filename.stem for a in ignore_acquisitions]
-        ):
-            continue
-        if ignore_runs and any([f"_run-{r}_" in filename.stem for r in ignore_runs]):
-            continue
-        if ignore_processings and any(
-            [f"_proc-{p}_" in filename.stem for p in ignore_processings]
-        ):
-            continue
-        if ignore_spaces and any(
-            [f"_space-{s}_" in filename.stem for s in ignore_spaces]
-        ):
-            continue
-        if ignore_recordings and any(
-            [f"_rec-{a}_" in filename.stem for a in ignore_recordings]
-        ):
-            continue
-        if ignore_splits and any(
-            [f"_split-{s}_" in filename.stem for s in ignore_splits]
-        ):
-            continue
-        if ignore_descriptions and any(
-            [f"_desc-{d}_" in filename.stem for d in ignore_descriptions]
-        ):
-            continue
-        if ignore_modalities and any(
-            [f"_{k}" in filename.stem for k in ignore_modalities]
-        ):
-            continue
-
-        match = p.search(filename.stem)
-        value = match.group(1)
+            
+        # Add the entity value to our set
+        val = entities[entity_key]
         if with_key:
-            value = f"{entity_long_abbr_map[entity_key]}-{value}"
-        if value not in values:
-            values.append(value)
-    return sorted(values)
+            # Get the short form key (e.g. 'sub' for 'subject')
+            short_key = ALLOWED_PATH_ENTITIES_SHORT.get(entity_key, entity_key)
+            val = f"{short_key}-{val}"
+        entity_vals.add(val)
+    
+    return sorted(entity_vals)
 
 
 def _mkdir_p(path, overwrite=False):
