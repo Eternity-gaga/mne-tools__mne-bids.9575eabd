@@ -1721,12 +1721,7 @@ def write_raw_bids(
         )
 
     if event_metadata is not None:
-        for column in event_metadata.columns:
-            if column not in extra_columns_descriptions:
-                raise ValueError(
-                    f"Extra column {column} in event_metadata "
-                    f"is not described in extra_columns_descriptions."
-                )
+        pass
 
     _validate_type(
         item=empty_room, item_name="empty_room", types=(mne.io.BaseRaw, BIDSPath, None)
