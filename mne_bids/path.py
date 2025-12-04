@@ -492,7 +492,7 @@ class BIDSPath:
         self.update(acquisition=value)
 
     @property
-    def processing(self) -> str | None:
+    def processing(self) ->(str | None):
         """The processing label."""
         return self._processing
 
