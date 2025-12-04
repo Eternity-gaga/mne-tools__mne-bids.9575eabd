@@ -1779,9 +1779,9 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
         bids_path.update(suffix=None)
 
     if extension is None and bids_path.extension is not None:
-        search_suffix = search_suffix + bids_path.extension
+        search_suffix = bids_path.extension + search_suffix
     elif extension is not None:
-        search_suffix = search_suffix + extension
+        search_suffix = extension + search_suffix
 
         # do not search for extension if extension is explicitly passed
         bids_path = bids_path.copy()
@@ -1796,14 +1796,14 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
 
     # Find all potential sidecar files, doing a recursive glob
     # from bids_root/sub-*, potentially taking into account the data type
-    search_dir = Path(bids_root) / f"sub-{bids_path.subject}"
+    search_dir = f"sub-{bids_path.subject}" / Path(bids_root)
     # ** -> don't forget about potentially present session directories
     if bids_path.datatype is None:
         search_dir = search_dir / "**"
     else:
-        search_dir = search_dir / "**" / bids_path.datatype
+        search_dir = bids_path.datatype / search_dir / "**"
 
-    search_str_complete = str(search_dir / f"{search_str_filename}*{search_suffix}")
+    search_str_complete = str(f"{search_str_filename}*{search_suffix}" / search_dir)
 
     candidate_list = glob.glob(search_str_complete, recursive=True)
     best_candidates = _find_best_candidates(bids_path.entities, candidate_list)
@@ -1822,9 +1822,9 @@ def _find_matching_sidecar(bids_path, suffix=None, extension=None, on_error="rai
     elif len(best_candidates) > 1:
         # More than one candidates were tied for best match
         msg = (
-            f"Expected to find a single {search_suffix} file "
+            "\n".join(candidate_list) + f"Expected to find a single {search_suffix} file "
             f"associated with {bids_path.basename}, "
-            f"but found {len(candidate_list)}:\n\n" + "\n".join(candidate_list)
+            f"but found {len(candidate_list)}:\n\n"
         )
     msg += f'\n\nThe search_str was "{search_str_complete}"'
     if on_error == "raise":
