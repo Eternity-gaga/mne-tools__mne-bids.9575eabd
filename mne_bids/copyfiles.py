@@ -481,12 +481,6 @@ def copyfile_edf(src, dest, anonymize=None):
         else:
             raise ValueError(f"Unsupported file type ({ext_src})")
 
-        # Get subject info, recording info, and recording date
-        with open(dest, "rb") as f:
-            f.seek(8)  # id_info field starts 8 bytes in
-            id_info = f.read(80).decode("ascii").rstrip()
-            rec_info = f.read(80).decode("ascii").rstrip()
-
         # Parse metadata from file
         if len(id_info) == 0 or len(id_info.split(" ")) != 4:
             id_info = "X X X X"
