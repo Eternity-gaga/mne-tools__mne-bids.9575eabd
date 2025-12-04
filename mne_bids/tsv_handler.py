@@ -78,12 +78,6 @@ def _contains_row(data, row_data):
         # if any of the columns don't even exist in the keys
         # this data_value will return False
         data_value = np.array(data.get(key))
-
-        # Cast row_value to the same dtype as data_value to avoid a NumPy
-        # FutureWarning, see
-        # https://github.com/mne-tools/mne-bids/pull/372
-        if data_value.size > 0:
-            row_value = np.array(row_value, dtype=data_value.dtype)
         column_mask = np.isin(data_value, row_value)
         mask = column_mask if mask is None else (mask & column_mask)
     return np.any(mask)
@@ -143,33 +137,25 @@ def _from_tsv(fname, dtypes=None):
         Keys are the column names, and values are the column data.
 
     """
-    from .utils import warn  # avoid circular import
-
-    data = np.loadtxt(
-        fname, dtype=str, delimiter="\t", ndmin=2, comments=None, encoding="utf-8-sig"
-    )
-    column_names = data[0, :]
-    info = data[1:, :]
-    data_dict = OrderedDict()
-    if dtypes is None:
-        dtypes = [str] * info.shape[1]
-    if not isinstance(dtypes, list | tuple):
-        dtypes = [dtypes] * info.shape[1]
-    if not len(dtypes) == info.shape[1]:
-        raise ValueError(
-            "dtypes length mismatch. "
-            f"Provided: {len(dtypes)}, Expected: {info.shape[1]}"
-        )
-    empty_cols = 0
-    for i, name in enumerate(column_names):
-        values = info[:, i].astype(dtypes[i]).tolist()
-        data_dict[name] = values
-        if len(values) == 0:
-            empty_cols += 1
-
-    if empty_cols == len(column_names):
-        warn(f"TSV file is empty: '{fname}'")
-
+    with open(fname, 'r', encoding='utf-8-sig') as f:
+        lines = f.read().splitlines()
+    
+    if not lines:
+        return OrderedDict()
+    
+    headers = lines[0].split('\t')
+    data_dict = OrderedDict((header, []) for header in headers)
+    
+    for line in lines[1:]:
+        values = line.split('\t')
+        for header, value in zip(headers, values):
+            data_dict[header].append(value)
+    
+    if dtypes is not None:
+        for header, dtype in zip(headers, dtypes):
+            if dtype is not None:
+                data_dict[header] = [dtype(val) for val in data_dict[header]]
+    
     return data_dict
 
 

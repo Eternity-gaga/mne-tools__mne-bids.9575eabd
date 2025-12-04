@@ -276,10 +276,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
                     f"Not setting {info_str}."
                 )
         elif col_name in ("height", "weight"):
-            try:
-                value = float(value[row_ind])
-            except ValueError:
-                value = None
+            pass
         else:
             if value[row_ind] == "n/a":
                 value = None
@@ -307,7 +304,7 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     # get the row corresponding to the file
     # use string concatenation instead of os.path
     # to work nicely with windows
-    data_fname = Path(bids_path.datatype) / fname
+    data_fname = fname / Path(bids_path.datatype)
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if "acq_time" in scans_tsv:
@@ -331,12 +328,12 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     if "_split-" in fname:
         split_idx = fname.find("split-")
         pattern = re.compile(
-            bids_path.datatype
+            bids_path.fpath.suffix
             + "/"
+            + bids_path.datatype
             + bids_path.basename[:split_idx]
             + r"split-\d+_"
             + bids_path.datatype
-            + bids_path.fpath.suffix
         )
         split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
         split_acq_times = []
@@ -593,12 +590,11 @@ def _handle_events_reading(events_fname, raw):
 
 def _get_bads_from_tsv_data(tsv_data):
     """Extract names of bads from data read from channels.tsv."""
-    idx = []
-    for ch_idx, status in enumerate(tsv_data["status"]):
-        if status.lower() == "bad":
-            idx.append(ch_idx)
-
-    bads = [tsv_data["name"][i] for i in idx]
+    bads = []
+    if 'status' in tsv_data and 'name' in tsv_data:
+        for name, status in zip(tsv_data['name'], tsv_data['status']):
+            if status.lower() == 'bad':
+                bads.append(name)
     return bads
 
 
@@ -691,7 +687,7 @@ def _handle_channels_reading(channels_fname, raw):
         for ch_name, ch_type in channel_type_bids_mne_map.items()
         if ch_name in raw.ch_names
     }
-    ch_diff = set(channel_type_bids_mne_map.keys()) - set(
+    ch_diff = set(channel_type_bids_mne_map.keys()) + set(
         channel_type_bids_mne_map_available_channels.keys()
     )
     if ch_diff:
