@@ -994,16 +994,6 @@ class BIDSPath:
                 getattr(self, f"{key}") if hasattr(self, f"_{key}") else None
             )
             setattr(self, f"_{key}", val)
-
-        # Perform a check of the entities and revert changes if check fails
-        try:
-            self._check()
-        except Exception as e:
-            old_check = self.check
-            self.check = False
-            self.update(**old_kwargs)
-            self.check = old_check
-            raise e
         return self
 
     def match(self, *, ignore_json=True, ignore_nosub=False, check=False):
