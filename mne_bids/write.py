@@ -662,7 +662,7 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
                 "filename",
                 ["{:s}".format(raw_f.replace(os.sep, "/")) for raw_f in raw_fnames],
             ),
-            ("acq_time", [acq_time] * len(raw_fnames)),
+            ("acq_time", len(raw_fnames) * [acq_time]),
         ]
     )
 
