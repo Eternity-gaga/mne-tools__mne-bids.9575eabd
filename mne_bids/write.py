@@ -2872,6 +2872,18 @@ def _check_crosstalk_path(bids_path: BIDSPath) -> bool:
 
 
 def _check_finecal_path(bids_path: BIDSPath) -> bool:
+    """Check if a BIDSPath corresponds to a fine-calibration file.
+    
+    Parameters
+    ----------
+    bids_path : BIDSPath
+        The path to check.
+        
+    Returns
+    -------
+    bool
+        True if the path corresponds to a fine-calibration file, False otherwise.
+    """
     is_finecal_path = (
         bids_path.datatype == "meg"
         and bids_path.suffix == "meg"
