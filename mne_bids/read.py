@@ -620,35 +620,10 @@ def _handle_channels_reading(channels_fname, raw):
     bids_to_mne_ch_types = _get_ch_type_mapping(fro="bids", to="mne")
     ch_types_json = channels_dict["type"]
     for ch_name, ch_type in zip(ch_names_tsv, ch_types_json):
-        # We don't map MEG channels for now, as there's no clear 1:1 mapping
-        # from BIDS to MNE coil types.
-        if ch_type.upper() in (
-            "MEGGRADAXIAL",
-            "MEGMAG",
-            "MEGREFGRADAXIAL",
-            "MEGGRADPLANAR",
-            "MEGREFMAG",
-            "MEGOTHER",
-        ):
-            continue
 
         # Try to map from BIDS nomenclature to MNE, leave channel type
         # untouched if we are uncertain
         updated_ch_type = bids_to_mne_ch_types.get(ch_type, None)
-
-        if updated_ch_type is None:
-            # XXX Try again with uppercase spelling – this should be removed
-            # XXX once https://github.com/bids-standard/bids-validator/issues/1018
-            # XXX has been resolved.
-            # XXX x-ref https://github.com/mne-tools/mne-bids/issues/481
-            updated_ch_type = bids_to_mne_ch_types.get(ch_type.upper(), None)
-            if updated_ch_type is not None:
-                msg = (
-                    "The BIDS dataset contains channel types in lowercase "
-                    "spelling. This violates the BIDS specification and "
-                    "will raise an error in the future."
-                )
-                warn(msg)
 
         if updated_ch_type is None:
             # We don't have an appropriate mapping, so make it a "misc" channel
@@ -673,17 +648,6 @@ def _handle_channels_reading(channels_fname, raw):
             f"channel."
         )
         raw.drop_channels([synthesized_stim_ch_name])
-
-    # Rename channels in loaded Raw to match those read from the BIDS sidecar
-    if len(ch_names_tsv) != len(raw.ch_names):
-        warn(
-            f"The number of channels in the channels.tsv sidecar file "
-            f"({len(ch_names_tsv)}) does not match the number of channels "
-            f"in the raw data file ({len(raw.ch_names)}). Will not try to "
-            f"set channel names."
-        )
-    else:
-        raw.rename_channels(dict(zip(raw.ch_names, ch_names_tsv)))
 
     # Set the channel types in the raw data according to channels.tsv
     channel_type_bids_mne_map_available_channels = {
