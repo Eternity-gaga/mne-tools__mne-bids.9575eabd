@@ -509,32 +509,14 @@ SEX_MNE_TO_BIDS = {0: "n/a", 1: "M", 2: "F"}
 
 
 def _map_options(what, key, fro, to):
-    if what == "sex":
-        mapping_bids_mne = SEX_BIDS_TO_MNE
-        mapping_mne_bids = SEX_MNE_TO_BIDS
-    elif what == "hand":
-        mapping_bids_mne = HAND_BIDS_TO_MNE
-        mapping_mne_bids = HAND_MNE_TO_BIDS
-    else:
-        raise ValueError("Can only map `sex` and `hand`.")
-
-    if fro == "bids" and to == "mne":
-        # Many-to-one mapping
-        mapped_option = None
-        for bids_keys, mne_option in mapping_bids_mne.items():
-            if key in bids_keys:
-                mapped_option = mne_option
-                break
-    elif fro == "mne" and to == "bids":
-        # One-to-one mapping
-        mapped_option = mapping_mne_bids.get(key, None)
-    else:
-        raise RuntimeError(
-            f"fro value {fro} and to value {to} are not "
-            "accepted. Use 'mne', or 'bids'."
-        )
-
-    return mapped_option
+    """TODO: Implement this function"""
+    # Check if key is in any of the source mapping's key tuples
+    for src_keys, src_val in fro.items():
+        if key in src_keys:
+            # Return corresponding value from target mapping
+            return to[src_val]
+    # If not found, return None or raise an error?
+    return None
 
 
 # Which JSON data can safely be transferred from a non-anonymized to an
