@@ -2345,12 +2345,6 @@ def _get_landmarks(landmarks, image_nii, kind=""):
     if coord_frame not in (FIFF.FIFFV_MNE_COORD_MRI_VOXEL, FIFF.FIFFV_MNE_COORD_RAS):
         raise ValueError(f"Coordinate frame not supported: {coord_frame}")
 
-    # convert to voxels from scanner RAS to voxels
-    if coord_frame == FIFF.FIFFV_MNE_COORD_RAS:
-        # Make MGH image for header properties
-        img_mgh = nib.MGHImage(image_nii.dataobj, image_nii.affine)
-        landmarks = _mri_scanner_ras_to_mri_voxels(landmarks * 1e3, img_mgh)
-
     suffix = f"_{kind}" if kind else ""
 
     # Write sidecar.json
