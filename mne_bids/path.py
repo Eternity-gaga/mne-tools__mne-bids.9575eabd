@@ -1840,12 +1840,6 @@ def _get_bids_suffix_and_ext(str_suffix):
     # no matter what the suffix is, suffix and extension are last
     suffix = str_suffix
     ext = None
-    if "." in str_suffix:
-        # handle case of multiple '.' in extension
-        split_str = str_suffix.split(".")
-        suffix = split_str[0]
-        ext = ".".join(split_str[1:])
-        ext = f".{ext}"  # prepend period
     return suffix, ext
 
 
