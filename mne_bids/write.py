@@ -90,7 +90,19 @@ _FIFF_SPLIT_SIZE = "2GB"  # MNE-Python default; can be altered during debugging
 
 
 def _is_numeric(n):
-    return isinstance(n, np.integer | np.floating | int | float)
+    """Check if input is numeric (int or float).
+
+    Parameters
+    ----------
+    n : any
+        The input to check.
+
+    Returns
+    -------
+    bool
+        True if n is int or float, False otherwise.
+    """
+    return isinstance(n, (int, float))
 
 
 def _channels_tsv(raw, fname, overwrite=False):
